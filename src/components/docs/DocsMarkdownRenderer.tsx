@@ -1,333 +1,134 @@
-import React from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
+import { toBanglaDigits } from '../../utils/formatters';
 
-interface DocsMarkdownRendererProps {
-  markdown: string;
-  highlightQuery?: string;
+const TOKENS = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\))/g;
+const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/;
+const DIVIDER = /^\|?(\s*:?-{2,}:?\s*\|)+\s*(:?-{2,}:?\s*)?$/;
+
+/** Addresses a docs link may use. Anything else is shown as plain text. */
+function target(href: string): 'page' | 'jump' | 'out' | null {
+  if (/^\/(?!\/)/.test(href)) return 'page';
+  if (href.startsWith('#')) return 'jump';
+  return /^(https?:\/\/|mailto:|tel:)/i.test(href) ? 'out' : null;
 }
 
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function Marked({ text, find }: { text: string; find?: string }): ReactNode {
+  const q = find?.trim().toLowerCase();
+  if (!q || q.length < 2) return text;
+  const out: ReactNode[] = [];
+  const low = text.toLowerCase();
+  if (low.length !== text.length) return text; // a letter that changes length would shift the marks
+  let from = 0;
+  for (let at = low.indexOf(q); at >= 0; at = low.indexOf(q, from)) {
+    out.push(text.slice(from, at), <mark key={at} className="bg-mustard text-night">{text.slice(at, at + q.length)}</mark>);
+    from = at + q.length;
+  }
+  out.push(text.slice(from));
+  return out;
 }
 
-function renderInlineText(
-  text: string,
-  highlightQuery?: string,
-  keyPrefix = 'in'
-): React.ReactNode[] {
-  // Parse inline markdown: `code`, **bold**, *italic*, [label](url)
-  const tokenRegex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
-  const parts = text.split(tokenRegex);
-
-  const applyHighlight = (segment: string, idx: number): React.ReactNode => {
-    const q = highlightQuery?.trim();
-    if (!q || q.length < 2) return segment;
-    const regex = new RegExp(`(${escapeRegExp(q)})`, 'ig');
-    const chunks = segment.split(regex);
-    if (chunks.length === 1) return segment;
-    return chunks.map((c, j) =>
-      c.toLowerCase() === q.toLowerCase() ? (
-        <mark
-          key={`${keyPrefix}-hl-${idx}-${j}`}
-          className="bg-amber-200/80 dark:bg-amber-500/30 text-slate-950 dark:text-amber-100 rounded-xs px-0.5"
-        >
-          {c}
-        </mark>
-      ) : (
-        c
-      )
-    );
-  };
-
-  return parts.map((part, idx) => {
-    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      return (
-        <code
-          key={`${keyPrefix}-code-${idx}`}
-          className="font-mono text-[12px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-muted)] border border-[var(--border-subtle)] text-[#047857] dark:text-[#34d399]"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
+function Inline({ text, find }: { text: string; find?: string }) {
+  return text.split(TOKENS).map((part, i) => {
+    if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) return <code key={i} className="break-words bg-sunken px-1 py-0.5 font-mono text-[0.86em] text-ink"><Marked text={part.slice(1, -1)} find={find} /></code>;
+    if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i} className="font-semibold text-ink"><Marked text={part.slice(2, -2)} find={find} /></strong>;
+    const link = LINK.exec(part);
+    if (link) {
+      const kind = target(link[2]);
+      const label = <Marked text={link[1]} find={find} />;
+      const look = 'font-medium text-leaf underline decoration-1 underline-offset-4 hover:decoration-2';
+      if (kind === 'page') return <Link key={i} to={link[2]} className={look}>{label}</Link>;
+      if (kind) return <a key={i} href={link[2]} className={look} {...(/^http/i.test(link[2]) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{label}</a>;
+      return <Fragment key={i}>{label}</Fragment>;
     }
-    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
-      return (
-        <strong
-          key={`${keyPrefix}-b-${idx}`}
-          className="font-semibold text-[var(--text-primary)]"
-        >
-          {applyHighlight(part.slice(2, -2), idx)}
-        </strong>
-      );
-    }
-    if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
-      return (
-        <em key={`${keyPrefix}-i-${idx}`} className="italic">
-          {applyHighlight(part.slice(1, -1), idx)}
-        </em>
-      );
-    }
-    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (linkMatch) {
-      const href = linkMatch[2];
-      const isExternal = href.startsWith('http://') || href.startsWith('https://');
-      return (
-        <a
-          key={`${keyPrefix}-a-${idx}`}
-          href={href}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-          className="text-[#047857] dark:text-[#34d399] font-semibold underline decoration-[#10b981]/50 underline-offset-2 hover:decoration-[#047857]"
-        >
-          {linkMatch[1]}
-        </a>
-      );
-    }
-    return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{applyHighlight(part, idx)}</React.Fragment>;
+    if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) return <em key={i}><Marked text={part.slice(1, -1)} find={find} /></em>;
+    return <Fragment key={i}><Marked text={part} find={find} /></Fragment>;
   });
 }
 
-function isTableDivider(line: string): boolean {
-  const trimmed = line.trim();
-  return /^\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?$/.test(trimmed);
-}
+const cells = (line: string) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
 
-function splitTableRow(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim());
-}
-
-export default function DocsMarkdownRenderer({
-  markdown,
-  highlightQuery
-}: DocsMarkdownRendererProps) {
+/** Headings, lists, tables, code, quotes and links. `blocks` fills lines such as {{team}}. */
+export default function DocsMarkdown({ markdown, find, blocks = {} }: { markdown: string; find?: string; blocks?: Record<string, ReactNode> }) {
+  const { language, tr } = useLanguage();
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  const blocks: React.ReactNode[] = [];
-  let i = 0;
+  const at = (i: number) => (lines[i] ?? '').trim();
+  const out: ReactNode[] = [];
+  const isTable = (i: number) => at(i).includes('|') && DIVIDER.test(at(i + 1));
+  const starts = (i: number) => /^(#{1,4}\s|```|>\s?|[-*]\s|\d+[.)]\s|-{3,}$|\{\{\w+\}\}$)/.test(at(i)) || isTable(i);
+  const take = (i: number, test: (line: string) => boolean) => {
+    const got: string[] = [];
+    while (i + got.length < lines.length && test(at(i + got.length))) got.push(at(i + got.length));
+    return got;
+  };
 
-  while (i < lines.length) {
-    const rawLine = lines[i];
-    const line = rawLine.trim();
+  for (let i = 0; i < lines.length; ) {
+    const line = at(i);
+    const key = i;
+    if (!line) { i++; continue; }
 
-    if (!line) {
+    const token = /^\{\{(\w+)\}\}$/.exec(line);
+    if (token) {
+      out.push(<Fragment key={key}>{blocks[token[1]] ?? null}</Fragment>);
       i++;
-      continue;
-    }
-
-    // Fenced code block
-    if (line.startsWith('```')) {
-      const lang = line.slice(3).trim() || 'text';
-      const codeLines: string[] = [];
+    } else if (line.startsWith('```')) {
+      const code: string[] = [];
+      for (i++; i < lines.length && !at(i).startsWith('```'); i++) code.push(lines[i]);
       i++;
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i]);
-        i++;
-      }
-      i++; // skip closing fence
-      blocks.push(
-        <div
-          key={`pre-${i}`}
-          className="my-4 rounded-xl border border-[var(--border-subtle)] bg-slate-950 text-slate-100 overflow-hidden"
-        >
-          <div className="px-3.5 py-1.5 border-b border-slate-800 text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>{lang}</span>
-            <span>spec</span>
-          </div>
-          <pre className="p-3.5 text-xs font-mono leading-relaxed overflow-x-auto">
-            <code>{codeLines.join('\n')}</code>
-          </pre>
-        </div>
-      );
-      continue;
-    }
-
-    // Markdown Table
-    if (
-      line.includes('|') &&
-      i + 1 < lines.length &&
-      isTableDivider(lines[i + 1])
-    ) {
-      const headers = splitTableRow(lines[i]);
-      i += 2; // skip header & divider
-      const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
-        rows.push(splitTableRow(lines[i]));
-        i++;
-      }
-      blocks.push(
-        <div
-          key={`tbl-${i}`}
-          className="my-4 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-        >
-          <table className="w-full text-left border-collapse text-xs">
+      out.push(<pre key={key} tabIndex={0} className="my-5 overflow-x-auto bg-night p-4 font-mono text-[13px] leading-relaxed text-paper"><code>{code.join('\n')}</code></pre>);
+    } else if (isTable(i)) {
+      const head = cells(line);
+      const rows = take(i + 2, (l) => l.includes('|')).map(cells);
+      i += 2 + rows.length;
+      out.push(
+        <div key={key} role="region" tabIndex={0} aria-label={tr('Table, scrolls sideways', 'টেবিল, পাশে সরানো যায়')} className="my-6 overflow-x-auto border-y border-line">
+          <table className="w-full border-collapse text-left text-[0.9375rem]">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-                {headers.map((h, hIdx) => (
-                  <th
-                    key={`th-${hIdx}`}
-                    className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap"
-                  >
-                    {renderInlineText(h, highlightQuery, `th-${i}-${hIdx}`)}
-                  </th>
-                ))}
-              </tr>
+              <tr className="border-b border-line">{head.map((h, c) => <th key={c} scope="col" className="label whitespace-nowrap py-2.5 pr-6 font-normal text-ink-3 last:pr-0"><Inline text={h} find={find} /></th>)}</tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] tabular-nums">
-              {rows.map((row, rIdx) => (
-                <tr
-                  key={`tr-${rIdx}`}
-                  className="hover:bg-[var(--bg-surface-muted)]/60 transition-colors"
-                >
-                  {headers.map((_, cIdx) => (
-                    <td
-                      key={`td-${cIdx}`}
-                      className="py-2.5 px-3.5 text-[var(--text-secondary)] align-top leading-relaxed"
-                    >
-                      {renderInlineText(
-                        row[cIdx] || '',
-                        highlightQuery,
-                        `td-${i}-${rIdx}-${cIdx}`
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+            <tbody className="divide-y divide-line">
+              {rows.map((row, r) => <tr key={r}>{head.map((_, c) => <td key={c} className={`min-w-32 py-3 pr-6 align-top leading-relaxed last:pr-0 ${c ? 'text-ink-2' : 'text-ink'}`}><Inline text={row[c] ?? ''} find={find} /></td>)}</tr>)}
             </tbody>
           </table>
         </div>
       );
-      continue;
-    }
-
-    // Headings
-    if (line.startsWith('### ')) {
-      blocks.push(
-        <h4
-          key={`h4-${i}`}
-          className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight mt-5 mb-2"
-        >
-          {renderInlineText(line.slice(4), highlightQuery, `h4-${i}`)}
-        </h4>
-      );
+    } else if (/^#{1,4}\s/.test(line)) {
+      out.push(<h3 key={key} className="display mb-2 mt-9 text-[1.6rem] first:mt-0"><Inline text={line.replace(/^#+\s+/, '')} find={find} /></h3>);
       i++;
-      continue;
-    }
-
-    if (line.startsWith('## ')) {
-      blocks.push(
-        <h3
-          key={`h3-${i}`}
-          className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight mt-6 mb-2.5"
-        >
-          {renderInlineText(line.slice(3), highlightQuery, `h3-${i}`)}
-        </h3>
-      );
-      i++;
-      continue;
-    }
-
-    // Blockquote
-    if (line.startsWith('> ')) {
-      const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith('> ')) {
-        quoteLines.push(lines[i].trim().slice(2));
-        i++;
-      }
-      blocks.push(
-        <blockquote
-          key={`bq-${i}`}
-          className="my-3.5 pl-4 py-1 border-l-2 border-[#047857] dark:border-[#10b981] text-sm text-[var(--text-secondary)] italic leading-relaxed"
-        >
-          {renderInlineText(quoteLines.join(' '), highlightQuery, `bq-${i}`)}
-        </blockquote>
-      );
-      continue;
-    }
-
-    // Unordered list
-    if (/^[-*]\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
-        i++;
-      }
-      blocks.push(
-        <ul key={`ul-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
-          {items.map((item, idx) => (
-            <li key={`li-${idx}`} className="flex items-start gap-2.5">
-              <span
-                aria-hidden="true"
-                className="mt-2 w-1.5 h-1.5 rounded-full bg-[#047857] dark:bg-[#10b981] shrink-0"
-              />
-              <span>{renderInlineText(item, highlightQuery, `li-${i}-${idx}`)}</span>
-            </li>
-          ))}
+    } else if (/^>\s?/.test(line)) {
+      const quote = take(i, (l) => /^>/.test(l));
+      i += quote.length;
+      out.push(<blockquote key={key} className="display my-6 border-l border-grain pl-5 text-xl leading-snug text-ink"><Inline text={quote.map((q) => q.replace(/^>\s?/, '')).join(' ')} find={find} /></blockquote>);
+    } else if (/^[-*]\s/.test(line)) {
+      const items = take(i, (l) => /^[-*]\s/.test(l));
+      i += items.length;
+      out.push(
+        <ul key={key} className="my-5 divide-y divide-line border-y border-line">
+          {items.map((t, n) => <li key={n} className="py-2.5 leading-relaxed text-ink-2"><Inline text={t.replace(/^[-*]\s+/, '')} find={find} /></li>)}
         </ul>
       );
-      continue;
-    }
-
-    // Ordered list
-    if (/^\d+\.\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
-        i++;
-      }
-      blocks.push(
-        <ol key={`ol-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
-          {items.map((item, idx) => (
-            <li key={`oli-${idx}`} className="flex items-start gap-2.5">
-              <span className="font-mono text-xs font-semibold text-[#047857] dark:text-[#34d399] tabular-nums mt-0.5 shrink-0">
-                {String(idx + 1).padStart(2, '0')}.
-              </span>
-              <span>{renderInlineText(item, highlightQuery, `oli-${i}-${idx}`)}</span>
+    } else if (/^\d+[.)]\s/.test(line)) {
+      const items = take(i, (l) => /^\d+[.)]\s/.test(l));
+      i += items.length;
+      out.push(
+        <ol key={key} className="my-5 divide-y divide-line border-y border-line">
+          {items.map((t, n) => (
+            <li key={n} className="flex gap-4 py-3 leading-relaxed text-ink-2">
+              <span className="display w-6 shrink-0 text-xl leading-7 text-grain">{language === 'bn' ? toBanglaDigits(n + 1) : n + 1}</span>
+              <span className="min-w-0"><Inline text={t.replace(/^\d+[.)]\s+/, '')} find={find} /></span>
             </li>
           ))}
         </ol>
       );
-      continue;
-    }
-
-    // Horizontal rule
-    if (/^---+$/.test(line)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-5 border-[var(--border-subtle)]" />);
+    } else if (/^-{3,}$/.test(line)) {
+      out.push(<hr key={key} className="my-8 border-line" />);
       i++;
-      continue;
-    }
-
-    // Standard Paragraph (collect consecutive text lines)
-    const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== '' &&
-      !lines[i].trim().startsWith('#') &&
-      !lines[i].trim().startsWith('```') &&
-      !lines[i].trim().startsWith('> ') &&
-      !/^[-*]\s+/.test(lines[i].trim()) &&
-      !/^\d+\.\s+/.test(lines[i].trim()) &&
-      !(lines[i].trim().includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1]))
-    ) {
-      paraLines.push(lines[i].trim());
-      i++;
-    }
-
-    if (paraLines.length > 0) {
-      blocks.push(
-        <p
-          key={`p-${i}`}
-          className="my-3 text-[13.5px] sm:text-sm leading-[1.7] text-[var(--text-secondary)]"
-        >
-          {renderInlineText(paraLines.join(' '), highlightQuery, `p-${i}`)}
-        </p>
-      );
     } else {
-      i++;
+      const para = [line];
+      for (i++; i < lines.length && at(i) && !starts(i); i++) para.push(at(i));
+      out.push(<p key={key} className="my-4 leading-[1.7] text-ink-2 first:mt-0"><Inline text={para.join(' ')} find={find} /></p>);
     }
   }
-
-  return <div className="space-y-1">{blocks}</div>;
+  return <div className="text-[1.02rem]">{out}</div>;
 }

@@ -1,10 +1,5 @@
 <?php
-/**
- * =====================================================================
- * AgriHub - Application Configuration, Environment & Session Security
- * File: config/config.php
- * =====================================================================
- */
+/* Settings from the environment or .env, allowed origins, and the session cookie. */
 
 if (!defined('AGRIHUB_APP')) {
     define('AGRIHUB_APP', true);
@@ -100,35 +95,23 @@ function isHttpsRequest(): bool {
     return false;
 }
 
-// 1. Application Constants
-define('APP_NAME', 'AgriHub');
-define('APP_VERSION', '1.1.0');
-define('APP_TIMEZONE', agriEnv('APP_TIMEZONE', 'UTC') ?: 'UTC');
+// 1. Application constants
+// Stored times are Bangladesh time unless APP_TIMEZONE says otherwise; the database session uses the same offset.
 define('APP_ENV', strtolower(agriEnv('APP_ENV', 'development') ?: 'development'));
+date_default_timezone_set(agriEnv('APP_TIMEZONE', 'Asia/Dhaka') ?: 'Asia/Dhaka');
 
-date_default_timezone_set(APP_TIMEZONE);
+// Errors go to the server log, never into a response.
+ini_set('display_errors', PHP_SAPI === 'cli' ? '1' : '0');
+ini_set('log_errors', '1');
 
-// 2. Base URL Detection (prefers APP_URL env var, falls back to forwarded host)
-$configuredAppUrl = agriEnv('APP_URL');
-if ($configuredAppUrl && preg_match('#^https?://#i', $configuredAppUrl)) {
-    define('BASE_URL', rtrim($configuredAppUrl, '/'));
-} else {
-    $protocol = isHttpsRequest() ? 'https://' : 'http://';
-    $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $scriptDir = dirname($_SERVER['SCRIPT_NAME'] ?? '');
-    $scriptDir = str_replace('\\', '/', $scriptDir);
-    $baseDir = rtrim(preg_replace('#/(config|api|auth|farmer|supplier|buyer|admin|helpers|scripts).*#', '', $scriptDir), '/');
-    define('BASE_URL', rtrim($protocol . $host . $baseDir, '/'));
-}
-
-// 3. User Roles
+// 2. User roles
 define('ROLE_ADMIN', 'admin');
 define('ROLE_FARMER', 'farmer');
 define('ROLE_SUPPLIER', 'supplier');
 define('ROLE_BUYER', 'buyer');
 
-// 4. Environment-Driven CORS Allowlist
-// Never use wildcard '*' when Access-Control-Allow-Credentials is enabled.
+// 3. Origins that may call the API with a session cookie.
+// Exact origins only: a pattern such as *.vercel.app would let anyone's site act as a signed-in member.
 $corsOrigins = [];
 
 $envCorsList = agriEnv('CORS_ALLOWED_ORIGINS', '');
@@ -162,29 +145,27 @@ if (APP_ENV !== 'production') {
 }
 
 define('ALLOWED_CORS_ORIGINS', array_values(array_unique($corsOrigins)));
-define('ALLOW_VERCEL_PREVIEW_ORIGINS', agriEnvBool('ALLOW_VERCEL_PREVIEW_ORIGINS', true));
 
 function isOriginAllowed(string $origin): bool {
-    $normalized = rtrim(trim($origin), '/');
-    if ($normalized === '') {
-        return false;
+    return in_array(rtrim(trim($origin), '/'), ALLOWED_CORS_ORIGINS, true);
+}
+
+/** The visitor's address. Behind a proxy (TRUST_PROXY=true) it is the last hop the proxy added. */
+function clientIp(): string {
+    if (agriEnvBool('TRUST_PROXY') && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $hops = array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']));
+        $ip = (string)end($hops);
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
+        }
     }
-    if (in_array($normalized, ALLOWED_CORS_ORIGINS, true)) {
-        return true;
-    }
-    if (
-        ALLOW_VERCEL_PREVIEW_ORIGINS &&
-        preg_match('#^https://[a-z0-9.-]+\.(vercel\.app|netlify\.app|pages\.dev|onrender\.com|up\.railway\.app|github\.io|web\.app|firebaseapp\.com|surge\.sh)$#i', $normalized)
-    ) {
-        return true;
-    }
-    return false;
+    return (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 }
 
 /**
  * Configure and start a hardened PHP session.
- * Automatically switches to SameSite=None; Secure on HTTPS deployments so
- * Vercel frontend -> Render/Railway/Hostinger API cookies work cross-origin.
+ * On HTTPS the cookie is SameSite=None; Secure, because the site and the API usually
+ * live on different domains. Writes are protected by the Origin check in helpers/response.php.
  */
 function startSecureSession(): void {
     if (session_status() === PHP_SESSION_NONE) {
@@ -209,6 +190,7 @@ function startSecureSession(): void {
             'samesite' => $sameSite
         ];
 
+        session_name('agrihub_session');
         session_set_cookie_params($cookieParams);
         session_start();
     }

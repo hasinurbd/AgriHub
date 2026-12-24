@@ -18,7 +18,7 @@ export function useNetworkStatus(pollIntervalMs = 30000): NetworkStatusState {
   const [isBackendReachable, setIsBackendReachable] = useState<boolean>(false);
   const [checking, setChecking] = useState<boolean>(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>('Checking connectivity...');
+  const [statusMessage, setStatusMessage] = useState<string>('Checking the connection');
 
   const recheckConnectivity = useCallback(async (): Promise<boolean> => {
     const navOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -26,14 +26,14 @@ export function useNetworkStatus(pollIntervalMs = 30000): NetworkStatusState {
 
     if (!navOnline) {
       setIsBackendReachable(false);
-      setStatusMessage('Offline — Browser has no network connection.');
+      setStatusMessage('No connection. Changes are saved on this device.');
       setLastCheckedAt(new Date().toISOString());
       return false;
     }
 
     if (!hasConfiguredBackend()) {
       setIsBackendReachable(false);
-      setStatusMessage('Local mode active');
+      setStatusMessage('Saved on this device');
       setLastCheckedAt(new Date().toISOString());
       return false;
     }
@@ -47,7 +47,7 @@ export function useNetworkStatus(pollIntervalMs = 30000): NetworkStatusState {
       return res.connected;
     } catch {
       setIsBackendReachable(false);
-      setStatusMessage('Backend API unreachable — changes queued locally.');
+      setStatusMessage('The server is not answering. Changes are saved on this device.');
       setLastCheckedAt(new Date().toISOString());
       return false;
     } finally {
@@ -65,7 +65,7 @@ export function useNetworkStatus(pollIntervalMs = 30000): NetworkStatusState {
     const onOffline = () => {
       setIsNavigatorOnline(false);
       setIsBackendReachable(false);
-      setStatusMessage('Offline — Changes saved locally.');
+      setStatusMessage('No connection. Changes are saved on this device.');
       setLastCheckedAt(new Date().toISOString());
     };
 

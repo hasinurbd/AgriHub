@@ -1,5 +1,6 @@
 import type { OrderItem, OrderLineItem } from '../mockData';
 import type { Language } from '../context/LanguageContext';
+import { localStamp } from './formatters';
 import { calculateLineTotal, roundCurrency } from './pricing';
 
 export interface InvoiceData {
@@ -26,53 +27,48 @@ export interface InvoiceData {
 }
 
 export function formatPaymentMethodLabel(method: string | undefined, language: Language): string {
+  const bn = language === 'bn';
   switch (method) {
     case 'bkash_nagad':
-      return language === 'bn' ? 'বিকাশ / নগদ মোবাইল পেমেন্ট' : 'bKash / Nagad Mobile Pay';
-    case 'bank_escrow':
-      return language === 'bn' ? 'ব্যাংক ট্রান্সফার (সুরক্ষিত)' : 'Bank Transfer (Protected)';
+      return bn ? 'বিকাশ বা নগদ' : 'bKash or Nagad';
     case 'cod':
-      return language === 'bn' ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery';
+      return bn ? 'ক্যাশ অন ডেলিভারি' : 'Cash on delivery';
     default:
-      return language === 'bn' ? 'অ্যাগ্রিহাব নিরাপদ পেমেন্ট' : 'AgriHub Protected Trade Pay';
+      return bn ? 'ব্যাংক ট্রান্সফার' : 'Bank transfer';
   }
 }
 
-export function formatPaymentStatusLabel(
-  status: OrderItem['paymentStatus'] | string,
-  language: Language
-): string {
+export function formatPaymentStatusLabel(status: OrderItem['paymentStatus'] | string, language: Language): string {
+  const bn = language === 'bn';
   switch (status) {
     case 'paid':
-      return language === 'bn' ? 'পরিশোধিত' : 'Paid';
+      return bn ? 'পরিশোধিত' : 'Paid';
     case 'escrow_held':
-      return language === 'bn' ? 'সুরক্ষিত (এসক্রো)' : 'Paid (Protected)';
+      return bn ? 'ডেলিভারি পর্যন্ত জমা' : 'Held until delivery';
     case 'refunded':
-      return language === 'bn' ? 'ফেরত প্রদান' : 'Refunded';
+      return bn ? 'ফেরত দেওয়া হয়েছে' : 'Refunded';
     default:
-      return language === 'bn' ? 'অপেক্ষমাণ' : 'Pending';
+      return bn ? 'বাকি' : 'Not paid yet';
   }
 }
 
-export function formatOrderStatusLabel(
-  status: OrderItem['orderStatus'] | string,
-  language: Language
-): string {
+export function formatOrderStatusLabel(status: OrderItem['orderStatus'] | string, language: Language): string {
+  const bn = language === 'bn';
   switch (status) {
     case 'placed':
-      return language === 'bn' ? 'অর্ডার সম্পন্ন' : 'Placed';
+      return bn ? 'অর্ডার হয়েছে' : 'Placed';
     case 'confirmed':
-      return language === 'bn' ? 'নিশ্চিতকৃত' : 'Confirmed';
+      return bn ? 'নিশ্চিত' : 'Confirmed';
     case 'processing':
-      return language === 'bn' ? 'প্রক্রিয়াধীন' : 'Processing';
+      return bn ? 'প্রস্তুত হচ্ছে' : 'Being prepared';
     case 'shipped':
-      return language === 'bn' ? 'পরিবহনে রয়েছে' : 'Shipped';
+      return bn ? 'পথে আছে' : 'On the road';
     case 'delivered':
-      return language === 'bn' ? 'ডেলিভারি সম্পন্ন' : 'Delivered';
+      return bn ? 'পৌঁছেছে' : 'Delivered';
     case 'cancelled':
-      return language === 'bn' ? 'বাতিল' : 'Cancelled';
+      return bn ? 'বাতিল' : 'Cancelled';
     default:
-      return String(status || 'Placed');
+      return String(status || (bn ? 'অর্ডার হয়েছে' : 'Placed'));
   }
 }
 
@@ -93,11 +89,11 @@ export function normalizeApiOrderToOrderItem(raw: any): OrderItem {
               (qty > 0 && it.line_total ? Number(it.line_total) / qty : 0)
           );
           const lineTotal = roundCurrency(
-            Number(it.line_total ?? it.lineTotal ?? 0) || calculateLineTotal(unitPrice, qty)
+            Number(it.line_total ?? it.lineTotal ?? it.subtotal ?? 0) || calculateLineTotal(unitPrice, qty)
           );
           return {
             productId: Number(it.product_id ?? it.productId ?? 0) || undefined,
-            title: it.title || it.product_title || 'Agricultural Produce',
+            title: it.title || it.product_title || 'Produce',
             batchNumber: it.batch_number || it.batchNumber || '—',
             unitPrice,
             quantity: qty,
@@ -107,7 +103,7 @@ export function normalizeApiOrderToOrderItem(raw: any): OrderItem {
         })
       : [
           {
-            title: raw.productTitle || raw.product_title || 'Wholesale Produce Order',
+            title: raw.productTitle || raw.product_title || 'Produce',
             batchNumber: raw.batchNumber || raw.batch_number || '—',
             unitPrice:
               Number(raw.unitPrice ?? raw.unit_price ?? 0) ||
@@ -126,10 +122,7 @@ export function normalizeApiOrderToOrderItem(raw: any): OrderItem {
   const rawTotal = roundCurrency(Number(raw.totalAmount ?? raw.total_amount ?? computedSubtotal));
 
   const hasBreakdown =
-    raw.subtotal !== undefined ||
-    raw.shippingFee !== undefined ||
-    raw.taxAmount !== undefined ||
-    raw.discountAmount !== undefined;
+    [raw.subtotal, raw.shippingFee, raw.shipping_fee, raw.taxAmount, raw.tax_amount, raw.discountAmount, raw.discount_amount].some((v) => v !== undefined && v !== null);
 
   const subtotal = roundCurrency(Number(raw.subtotal ?? computedSubtotal));
   const shippingFee = roundCurrency(Number(raw.shippingFee ?? raw.shipping_fee ?? 0));
@@ -151,14 +144,14 @@ export function normalizeApiOrderToOrderItem(raw: any): OrderItem {
     id: idNum,
     invoiceNumber,
     orderNumber,
-    buyerName: raw.buyerName || raw.buyer?.business_name || raw.buyer?.name || 'Verified Buyer',
+    buyerName: raw.buyerName || raw.buyer?.business_name || raw.buyer?.name || '',
     buyerEmail: raw.buyerEmail || raw.buyer?.email || '',
     buyerPhone: raw.buyerPhone || raw.buyer?.phone || '',
     productTitle:
       raw.productTitle ||
       (mappedItems.length > 1
         ? `${mappedItems[0].title} (+${mappedItems.length - 1} more)`
-        : mappedItems[0]?.title || 'Agricultural Produce'),
+        : mappedItems[0]?.title || 'Produce'),
     batchNumber: raw.batchNumber || mappedItems[0]?.batchNumber || '—',
     unitPrice: raw.unitPrice ?? mappedItems[0]?.unitPrice ?? 0,
     quantity: Number(raw.quantity ?? firstItem?.quantity ?? mappedItems[0]?.quantity ?? 0),
@@ -173,9 +166,9 @@ export function normalizeApiOrderToOrderItem(raw: any): OrderItem {
     paymentMethod: raw.paymentMethod || raw.payment_method || 'bank_escrow',
     paymentStatus: (raw.paymentStatus || raw.payment_status || 'pending') as OrderItem['paymentStatus'],
     orderStatus: (raw.orderStatus || raw.order_status || 'placed') as OrderItem['orderStatus'],
-    deliveryAddress: raw.deliveryAddress || raw.delivery_address || 'Dhaka Distribution Hub, Bangladesh',
+    deliveryAddress: raw.deliveryAddress || raw.delivery_address || '',
     notes: raw.notes || '',
-    createdAt: raw.createdAt || raw.created_at || new Date().toISOString().replace('T', ' ').slice(0, 16)
+    createdAt: raw.createdAt || raw.created_at || localStamp()
   };
 }
 
@@ -227,15 +220,15 @@ export function buildInvoiceFromOrder(orderInput: OrderItem | any): InvoiceData 
     invoiceNumber:
       order.invoiceNumber || `INV-${String(order.orderNumber).replace(/[^0-9A-Z]/gi, '').slice(-8)}`,
     orderNumber: order.orderNumber,
-    issueDate: order.createdAt || new Date().toISOString().replace('T', ' ').slice(0, 16),
+    issueDate: order.createdAt || localStamp(),
     paymentMethod: order.paymentMethod || 'bank_escrow',
     paymentStatus: order.paymentStatus,
     orderStatus: order.orderStatus,
     customer: {
-      name: order.buyerName || 'Verified Buyer',
-      email: order.buyerEmail || 'buyer@agrihub.bd',
-      phone: order.buyerPhone || '+880 1700-000000',
-      address: order.deliveryAddress || 'Bangladesh Trade Hub'
+      name: order.buyerName || '',
+      email: order.buyerEmail || '',
+      phone: order.buyerPhone || '',
+      address: order.deliveryAddress || ''
     },
     items,
     subtotal,

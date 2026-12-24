@@ -1,104 +1,69 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - User Registration
- * File: api/auth/register.php
- * Method: POST
- * =====================================================================
- */
+/* POST /auth/register.php: a new farmer, buyer or carrier. Admin accounts are never made here. */
 
 require_once __DIR__ . '/../../helpers/response.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendJsonResponse(false, null, 'Method not allowed. Use POST.', 405);
-}
+requireMethod('POST');
 
 $input = getJsonInput();
-
-// 1. Sanitize & Validate Inputs
-$fullName     = trim((string)($input['full_name'] ?? ''));
-$email        = filter_var(strtolower(trim((string)($input['email'] ?? ''))), FILTER_VALIDATE_EMAIL);
-$password     = $input['password'] ?? '';
-$role         = trim((string)($input['role'] ?? 'buyer'));
-$phone        = trim((string)($input['phone'] ?? ''));
-$businessName = trim((string)($input['business_name'] ?? ''));
-$taxOrNid     = trim((string)($input['tax_or_nid_no'] ?? ''));
-$address      = trim((string)($input['address'] ?? ''));
+$fullName = textField($input, 'full_name');
+$email = filter_var(strtolower(textField($input, 'email')), FILTER_VALIDATE_EMAIL);
+$password = $input['password'] ?? '';
+$role = textField($input, 'role', 'buyer');
+$fields = [
+    'phone'         => textField($input, 'phone'),
+    'business_name' => textField($input, 'business_name'),
+    'tax_or_nid_no' => textField($input, 'tax_or_nid_no'),
+    'address'       => textField($input, 'address')
+];
 
 $errors = [];
+if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 120) {
+    $errors[] = 'Enter your full name.';
+}
+if (!$email || strlen($email) > 150) {
+    $errors[] = 'Enter a valid email address.';
+}
+if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72) {
+    $errors[] = 'The password must be 8 to 72 characters.';
+}
+if (!in_array($role, ['farmer', 'supplier', 'buyer'], true)) {
+    $errors[] = 'Choose farmer, buyer or transport.';
+}
+if (strlen($fields['phone']) > 25 || mb_strlen($fields['business_name']) > 150
+    || mb_strlen($fields['tax_or_nid_no']) > 80 || mb_strlen($fields['address']) > 500) {
+    $errors[] = 'One of the fields is too long.';
+}
+if ($errors) {
+    failValidation($errors);
+}
 
-if (empty($fullName) || strlen($fullName) < 2) {
-    $errors[] = 'Full name must be at least 2 characters.';
-}
-if (!$email) {
-    $errors[] = 'A valid email address is required.';
-}
-if (!is_string($password) || strlen($password) < 6) {
-    $errors[] = 'Password must be at least 6 characters long.';
-}
-// Public registration must never grant admin privileges
-$allowedRoles = ['farmer', 'supplier', 'buyer'];
-if (!in_array($role, $allowedRoles, true)) {
-    $errors[] = 'Invalid role selected. Allowed: ' . implode(', ', $allowedRoles);
-}
+limitRate('register', clientIp(), 10, 3600);
 
-if (!empty($errors)) {
-    sendJsonResponse(false, ['errors' => $errors], 'Validation failed.', 422);
-}
-
+$pdo = Database::getConnection();
+// Growers and carriers are checked by an admin first; buyers can order at once.
+$verified = $role === 'buyer' ? 1 : 0;
 try {
-    $pdo = Database::getConnection();
-
-    // 2. Check if email already exists
-    $checkStmt = $pdo->prepare("SELECT id FROM users WHERE email = :email LIMIT 1");
-    $checkStmt->execute([':email' => $email]);
-    if ($checkStmt->fetch()) {
-        sendJsonResponse(false, null, 'An account with this email already exists.', 409);
-    }
-
-    // 3. Hash Password Securely with Bcrypt
-    $passwordHash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);
-
-    // Farmers and Suppliers require verification by default; Buyers can be auto-verified
-    $isVerified = ($role === 'buyer') ? 1 : 0;
-
-    // 4. Insert into users table using PDO prepared statement
-    $insertStmt = $pdo->prepare("INSERT INTO users 
-        (role, full_name, email, phone, password_hash, business_name, tax_or_nid_no, address, is_verified) 
-        VALUES 
-        (:role, :full_name, :email, :phone, :password_hash, :business_name, :tax_or_nid_no, :address, :is_verified)");
-
-    $insertStmt->execute([
-        ':role'          => $role,
-        ':full_name'     => $fullName,
-        ':email'         => $email,
-        ':phone'         => $phone ?: null,
-        ':password_hash' => $passwordHash,
-        ':business_name' => $businessName ?: null,
-        ':tax_or_nid_no' => $taxOrNid ?: null,
-        ':address'       => $address ?: null,
-        ':is_verified'   => $isVerified
+    $pdo->prepare(
+        'INSERT INTO users (role, full_name, email, password_hash, phone, business_name, tax_or_nid_no, address, is_verified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )->execute([
+        $role, $fullName, $email, password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]),
+        ...array_map(fn($v) => $v !== '' ? $v : null, array_values($fields)), $verified
     ]);
-
-    $newUserId = (int)$pdo->lastInsertId();
-
-    // 5. Audit Log
-    recordAuditLog($pdo, $newUserId, 'USER_REGISTERED', [
-        'email' => $email,
-        'role'  => $role
-    ]);
-
-    // Return created user (without password hash)
-    sendJsonResponse(true, [
-        'id'          => $newUserId,
-        'role'        => $role,
-        'full_name'   => $fullName,
-        'email'       => $email,
-        'business_name' => $businessName,
-        'is_verified' => (bool)$isVerified
-    ], 'User registration successful.', 201);
-
 } catch (PDOException $e) {
-    error_log("Registration error: " . $e->getMessage());
-    sendJsonResponse(false, null, 'Database error during registration.', 500);
+    if ($e->getCode() === '23000') {
+        sendJsonResponse(false, null, 'An account with this email address already exists.', 409);
+    }
+    throw $e;
 }
+
+$id = (int)$pdo->lastInsertId();
+recordAuditLog($pdo, $id, 'USER_REGISTERED', ['role' => $role]);
+sendJsonResponse(true, [
+    'id'            => $id,
+    'role'          => $role,
+    'full_name'     => $fullName,
+    'email'         => $email,
+    'business_name' => $fields['business_name'],
+    'is_verified'   => (bool)$verified
+], 'Account created.', 201);

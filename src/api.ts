@@ -1,8 +1,4 @@
-/**
- * AgriHub Frontend API Client
- * Connects React frontend to the configurable PHP/MySQL backend API
- * (supports local development, all static/cloud hosts, and Local-First mode)
- */
+/* Client for the optional PHP server. Without an address, the app keeps everything in this browser. */
 
 const STORAGE_KEY_API_BASE = 'agrihub_api_base';
 const LEGACY_STORAGE_KEY_API_URL = 'agrihub_api_url';
@@ -35,12 +31,8 @@ function isBlockedLoopbackOnRemoteHost(url: string): boolean {
   );
 }
 
-const DEFAULT_API_BASE =
-  isLocalBrowserHost && envApiBase && !isBlockedLoopbackOnRemoteHost(envApiBase)
-    ? envApiBase
-    : isLocalBrowserHost && import.meta.env.DEV
-    ? 'http://localhost/agrihub/api'
-    : '';
+/** The server named at build time, or none: then every record stays on the device. */
+const DEFAULT_API_BASE = isBlockedLoopbackOnRemoteHost(envApiBase) ? '' : envApiBase;
 
 export function getDefaultApiBaseUrl(): string {
   return DEFAULT_API_BASE;
@@ -89,7 +81,19 @@ export function hasConfiguredBackend(): boolean {
   return Boolean(getApiBaseUrl());
 }
 
+/** Whether an AgriHub server answers at this address. */
+export async function probeServer(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${normalizeApiBase(url)}/auth/me.php`, { credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    return typeof (await res.json())?.success === 'boolean' && res.status !== 503;
+  } catch {
+    return false;
+  }
+}
+
+/** The sample accounts and the sample console. Off as soon as there is a server: its records need a real sign-in. */
 export function isDemoModeEnabled(): boolean {
+  if (hasConfiguredBackend()) return false;
   const flag = (import.meta.env.VITE_ENABLE_DEMO_MODE as string | undefined)?.trim().toLowerCase();
   if (flag === 'false' || flag === '0') {
     return false;
@@ -196,15 +200,33 @@ export interface AdminProductPayload {
   image_url?: string;
 }
 
+export interface CreatedOrder {
+  order_id: number;
+  order_number: string;
+  invoice_number?: string;
+  subtotal?: number;
+  shipping_fee?: number;
+  discount_amount?: number;
+  coupon_code?: string | null;
+  tax_amount?: number;
+  total_amount: number;
+  payment_method?: string;
+  payment_status?: string;
+  order_status?: string;
+  items?: any[];
+}
+
 export class ApiError extends Error {
   status?: number;
   isNetworkError: boolean;
   isHttpError: boolean;
   data?: any;
+  /** Seconds to wait before trying again, when the server says so (HTTP 429). */
+  retryAfter?: number;
 
   constructor(
     message: string,
-    options: { status?: number; isNetworkError?: boolean; isHttpError?: boolean; data?: any } = {}
+    options: { status?: number; isNetworkError?: boolean; isHttpError?: boolean; data?: any; retryAfter?: number } = {}
   ) {
     super(message);
     this.name = 'ApiError';
@@ -212,8 +234,17 @@ export class ApiError extends Error {
     this.isNetworkError = Boolean(options.isNetworkError);
     this.isHttpError = Boolean(options.isHttpError);
     this.data = options.data;
+    this.retryAfter = options.retryAfter;
   }
 }
+
+let pageMember: string | null = null;
+/** Who this page belongs to. The server refuses its requests once another tab has signed in as somebody else. */
+export function setPageMember(id: number | string | null): void {
+  pageMember = id === null ? null : String(id);
+}
+/** Signing in and out, and asking who is signed in, are not done as anybody. */
+const AS_NOBODY = /^\/auth\/(me|login|logout|register)\.php/;
 
 /**
  * Universal fetch wrapper for AgriHub PHP endpoints
@@ -223,7 +254,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   const base = getApiBaseUrl();
   if (!base) {
     throw new ApiError(
-      'Backend API URL is not configured. Operating in local mode.',
+      'No server is set up. Everything is saved on this device.',
       { isNetworkError: true, isHttpError: false }
     );
   }
@@ -238,6 +269,8 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   if (/\.ngrok(-free)?\.(app|dev|io)\b/i.test(base) && !headers['ngrok-skip-browser-warning']) {
     headers['ngrok-skip-browser-warning'] = 'true';
   }
+
+  if (pageMember && !AS_NOBODY.test(endpoint)) headers['X-Agrihub-Member'] = pageMember;
 
   if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
@@ -256,7 +289,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
     });
   } catch (err: any) {
     if (err?.name === 'AbortError') {
-      throw new ApiError(`Connection timed out contacting API server at ${base}.`, {
+      throw new ApiError(`The server did not answer in time (${base}).`, {
         isNetworkError: true,
         isHttpError: false
       });
@@ -268,8 +301,8 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
       /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(base);
 
     const networkMessage = isHttpsToLocalHttp
-      ? `Blocked mixed-content request to ${base} from HTTPS origin (${window.location.origin}). Configure an HTTPS backend URL via VITE_API_BASE_URL or NEXT_PUBLIC_API_URL.`
-      : `Cannot reach backend API at ${base}. Operating in local mode.`;
+      ? `This page is served over HTTPS, so the browser blocks ${base}. Use an HTTPS address for the server.`
+      : `The server at ${base} cannot be reached.`;
 
     throw new ApiError(networkMessage, { isNetworkError: true, isHttpError: false });
   } finally {
@@ -281,7 +314,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   try {
     json = JSON.parse(text);
   } catch {
-    throw new ApiError(`Invalid JSON response from API server (HTTP ${response.status})`, {
+    throw new ApiError(`The server sent an answer this app cannot read (HTTP ${response.status}).`, {
       status: response.status,
       isHttpError: true,
       isNetworkError: false
@@ -298,8 +331,11 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   }
 
   if (!response.ok) {
-    throw new ApiError(json.message || `HTTP ${response.status} error from API server`, {
+    const wait = Number(response.headers.get('Retry-After'));
+    const tooMany = response.status === 429 ? 'Too many attempts. Wait a little and try again.' : '';
+    throw new ApiError(json.message || tooMany || `The server could not do that (HTTP ${response.status}).`, {
       status: response.status,
+      retryAfter: Number.isFinite(wait) && wait > 0 ? wait : undefined,
       isHttpError: true,
       isNetworkError: false,
       data: json
@@ -313,7 +349,7 @@ export const AgriHubApi = {
   // Health & Session Reachability Check
   async checkConnection(): Promise<{ connected: boolean; message: string; version?: string }> {
     if (!hasConfiguredBackend()) {
-      return { connected: false, message: 'Local mode active (no API URL configured)' };
+      return { connected: false, message: 'Saved on this device' };
     }
     try {
       await apiFetch<any>('/auth/me.php', { method: 'GET' });
@@ -346,6 +382,7 @@ export const AgriHubApi = {
     role: string;
     phone?: string;
     business_name?: string;
+    tax_or_nid_no?: string;
     address?: string;
   }) {
     return apiFetch<any>('/auth/register.php', {
@@ -370,6 +407,19 @@ export const AgriHubApi = {
     });
   },
 
+  /** A member's own details. A new e-mail or NID number needs the current password. */
+  async updateProfile(data: {
+    full_name?: string;
+    phone?: string;
+    business_name?: string;
+    address?: string;
+    tax_or_nid_no?: string;
+    email?: string;
+    current_password?: string;
+  }) {
+    return apiFetch<any>('/auth/profile.php', { method: 'POST', body: JSON.stringify(data) });
+  },
+
   // Products & Categories
   async getCategories() {
     return apiFetch<any[]>('/products/categories.php', { method: 'GET' });
@@ -386,20 +436,20 @@ export const AgriHubApi = {
     return apiFetch<any[]>(`/products/index.php${qs}`, { method: 'GET' });
   },
 
-  async createProduct(data: {
-    title: string;
-    category_id: number;
-    batch_number?: string;
-    harvest_date?: string;
-    unit_price: number;
-    unit_type: string;
-    quantity_available: number;
-    storage_temp_celsius?: number;
-    is_organic?: boolean;
-    image_url?: string;
-  }) {
+  /** A verified farmer lists a lot of their own. */
+  async createProduct(data: AdminProductPayload, idempotencyKey?: string) {
     return apiFetch<any>('/products/create.php', {
       method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
+      body: JSON.stringify(data)
+    });
+  },
+
+  /** A farmer changes a lot of their own. A field that is not sent keeps its value. */
+  async updateProduct(data: Partial<AdminProductPayload> & { id: number }, idempotencyKey?: string) {
+    return apiFetch<any>('/products/update.php', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(data)
     });
   },
@@ -411,10 +461,17 @@ export const AgriHubApi = {
 
   async createOrder(data: {
     items: { product_id: number; quantity: number }[];
+    /** Whose order it is, when an administrator records it. */
+    buyer_id?: number;
     delivery_address: string;
     notes?: string;
+    coupon_code?: string;
+    delivery_zone?: 'dhaka' | 'regional';
+    payment_method?: 'bkash_nagad' | 'bank_escrow' | 'cod';
+    contact_name?: string;
+    contact_phone?: string;
   }, idempotencyKey?: string) {
-    return apiFetch<any>('/orders/create.php', {
+    return apiFetch<CreatedOrder>('/orders/create.php', {
       method: 'POST',
       headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(data)
@@ -443,6 +500,9 @@ export const AgriHubApi = {
     driver_name?: string;
     driver_phone?: string;
     temperature_celsius?: number;
+    target_temp_celsius?: number;
+    /** "2026-12-24 18:30" */
+    estimated_delivery?: string;
   }, idempotencyKey?: string) {
     return apiFetch<any>('/logistics/create.php', {
       method: 'POST',
@@ -455,6 +515,8 @@ export const AgriHubApi = {
     shipment_id: number;
     status?: string;
     temperature_celsius?: number;
+    checkpoint_location?: string;
+    checkpoint_note?: string;
   }, idempotencyKey?: string) {
     return apiFetch<any>('/logistics/update.php', {
       method: 'POST',
@@ -463,8 +525,31 @@ export const AgriHubApi = {
     });
   },
 
+  /** Rewrites or removes the newest stop of a trip. `recorded_at` says which one was meant. */
+  async correctLastStop(data: { shipment_id: number; recorded_at: string; remove?: true; location?: string; note?: string; temperature_celsius?: number }, idempotencyKey?: string) {
+    return apiFetch<{ shipment_id: number; temperature: number | null }>('/logistics/last_stop.php', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
+      body: JSON.stringify(data)
+    });
+  },
+
+  /** Verified carriers a farmer or an administrator can book. */
+  async getCarriers() {
+    return apiFetch<{ id: number; full_name: string; business_name: string | null; phone: string | null }[]>('/logistics/carriers.php', { method: 'GET' });
+  },
+
   async track(trackingCode: string) {
     return apiFetch<any>(`/logistics/track.php?code=${encodeURIComponent(trackingCode)}`, { method: 'GET' });
+  },
+
+  // Enquiries sent from the contact page (administrators only)
+  async getInquiries(status?: 'new' | 'in_progress' | 'closed') {
+    return apiFetch<any[]>(`/inquiries/index.php${status ? `?status=${status}` : ''}`, { method: 'GET' });
+  },
+
+  async updateInquiry(id: string | number, status: 'new' | 'in_progress' | 'closed') {
+    return apiFetch<any>('/inquiries/update.php', { method: 'POST', body: JSON.stringify({ id, status }) });
   },
 
   // Admin
@@ -495,7 +580,8 @@ export const AgriHubApi = {
     address?: string;
     is_verified?: boolean;
   }, idempotencyKey?: string) {
-    return apiFetch<any>('/admin/users.php', {
+    // Without a password the server makes one and returns it once as `temporary_password`.
+    return apiFetch<{ id: number; temporary_password?: string }>('/admin/users.php', {
       method: 'POST',
       headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(data)
@@ -511,6 +597,8 @@ export const AgriHubApi = {
     tax_or_nid_no?: string;
     address?: string;
     is_verified?: boolean;
+    /** Sets a new password for the member. */
+    password?: string;
   }, idempotencyKey?: string) {
     return apiFetch<any>('/admin/users.php', {
       method: 'PUT',

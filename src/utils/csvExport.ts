@@ -1,212 +1,65 @@
-import { ensureOfflineDbSeeded, offlineDb } from '../lib/offlineDb';
-import type { OrderItem } from '../mockData';
+import { offlineDb } from '../lib/offlineDb';
+import { downloadFile, fileStamp } from './download';
 
-export interface CsvExportResult {
-  filename: string;
-  totalRows: number;
-  counts: {
-    categories: number;
-    users: number;
-    products: number;
-    orders: number;
-    shipments: number;
-    warehouses: number;
-  };
+export type CsvValue = string | number | boolean | null | undefined;
+
+function cell(value: CsvValue): string {
+  let text = value === null || value === undefined ? '' : String(value);
+  // A spreadsheet runs a cell that starts with = + - @ as a formula. Plain numbers and phone numbers are safe.
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text) && !/^[+-]?[\d\s().-]+$/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-function escapeCsvCell(value: string | number | boolean | null | undefined): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  return `"${raw.replace(/"/g, '""')}"`;
+/** CSV text with a byte-order mark, so spreadsheets read Bangla correctly. */
+export function toCsv(columns: string[], rows: CsvValue[][]): string {
+  return '\uFEFF' + [columns, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-export async function downloadSqlStateCsvFile(
-  extraOrders: OrderItem[] = []
-): Promise<CsvExportResult> {
-  await ensureOfflineDbSeeded();
+export type CsvReport = 'stock' | 'orders' | 'shipments' | 'members' | 'warehouses' | 'categories';
 
-  const [dbCategories, dbUsers, dbProducts, dbOrders, dbShipments, dbWarehouses] =
-    await Promise.all([
-      offlineDb.categories.toArray(),
-      offlineDb.users.toArray(),
-      offlineDb.products.toArray(),
-      offlineDb.orders.toArray(),
-      offlineDb.shipments.toArray(),
-      offlineDb.warehouses.toArray()
-    ]);
+const byId = <T extends { id: number }>(rows: T[]) => [...rows].sort((a, b) => a.id - b.id);
 
-  // Merge any extra local orders not yet present in Dexie
-  const seenOrderNums = new Set(dbOrders.map((o) => o.orderNumber));
-  const mergedOrders: OrderItem[] = [...dbOrders];
-  for (const extra of extraOrders) {
-    if (!seenOrderNums.has(extra.orderNumber)) {
-      seenOrderNums.add(extra.orderNumber);
-      mergedOrders.push(extra);
+async function build(kind: CsvReport): Promise<{ columns: string[]; rows: CsvValue[][] }> {
+  switch (kind) {
+    case 'stock':
+      return {
+        columns: ['batch', 'produce', 'category', 'grower', 'farm_location', 'harvested', 'use_by', 'price_bdt', 'unit', 'in_stock', 'stock_value_bdt', 'store_at_c', 'organic', 'status'],
+        rows: byId(await offlineDb.products.toArray()).map((p) => [p.batchNumber, p.title, p.category, p.farmerName, p.farmLocation, p.harvestDate, p.expiryDate, p.unitPrice, p.unitType, p.quantityAvailable, Math.round(p.unitPrice * p.quantityAvailable * 100) / 100, p.storageTempCelsius, p.isOrganic ? 'yes' : 'no', p.status])
+      };
+    case 'orders':
+      return {
+        columns: ['order', 'invoice', 'placed_at', 'buyer', 'buyer_email', 'buyer_phone', 'produce', 'batch', 'quantity', 'unit', 'subtotal_bdt', 'discount_bdt', 'delivery_bdt', 'vat_bdt', 'total_bdt', 'payment', 'status', 'deliver_to'],
+        rows: byId(await offlineDb.orders.toArray()).map((o) => [o.orderNumber, o.invoiceNumber, o.createdAt, o.buyerName, o.buyerEmail, o.buyerPhone, o.items?.length ? o.items.map((i) => i.title).join('; ') : o.productTitle, o.items?.length ? o.items.map((i) => i.batchNumber).join('; ') : o.batchNumber, o.quantity, o.unitType, o.subtotal, o.discountAmount, o.shippingFee, o.taxAmount, o.totalAmount, o.paymentStatus, o.orderStatus, o.deliveryAddress])
+      };
+    case 'shipments':
+      return {
+        columns: ['tracking_code', 'order', 'produce', 'carrier', 'truck', 'driver', 'driver_phone', 'from', 'to', 'reading_c', 'target_c', 'status', 'eta', 'stops_logged'],
+        rows: byId(await offlineDb.shipments.toArray()).map((s) => [s.trackingCode, s.orderNumber, s.product, s.supplierName, s.vehicleNumber, s.driverName, s.driverPhone, s.originHub, s.destinationHub, s.currentTempCelsius, s.targetTempCelsius, s.status, s.eta, s.checkpoints.length])
+      };
+    case 'members':
+      return {
+        columns: ['name', 'role', 'business', 'email', 'phone', 'licence_or_nid', 'address', 'verified', 'joined'],
+        rows: byId(await offlineDb.users.toArray()).map((u) => [u.full_name, u.role, u.business_name, u.email, u.phone, u.tax_or_nid_no, u.address, u.is_verified ? 'yes' : 'no', u.created_at])
+      };
+    case 'warehouses':
+      return {
+        columns: ['code', 'name', 'region', 'address', 'manager', 'temperature_range', 'stored_t', 'capacity_t', 'full_percent', 'status'],
+        rows: byId(await offlineDb.warehouses.toArray()).map((w) => [w.code, w.name, w.region, w.address, w.managerName, w.tempRangeCelsius, w.occupiedTons, w.capacityTons, w.capacityTons > 0 ? Math.round((w.occupiedTons / w.capacityTons) * 100) : 0, w.status])
+      };
+    case 'categories': {
+      const lots = await offlineDb.products.toArray();
+      return {
+        columns: ['name', 'address', 'description', 'temperature_range', 'lots'],
+        rows: byId(await offlineDb.categories.toArray()).map((c) => [c.name, c.slug, c.description, c.tempRange, lots.filter((p) => p.category_id === c.id).length])
+      };
     }
   }
+}
 
-  const sortedCategories = [...dbCategories].sort((a, b) => Number(a.id) - Number(b.id));
-  const sortedUsers = [...dbUsers].sort((a, b) => Number(a.id) - Number(b.id));
-  const sortedProducts = [...dbProducts].sort((a, b) => Number(b.id) - Number(a.id));
-  const sortedOrders = [...mergedOrders].sort((a, b) => Number(b.id) - Number(a.id));
-  const sortedShipments = [...dbShipments].sort((a, b) => Number(b.id) - Number(a.id));
-  const sortedWarehouses = [...dbWarehouses].sort((a, b) => Number(a.id) - Number(b.id));
-
-  const headers = [
-    'table_name',
-    'record_id',
-    'code_or_slug',
-    'title_or_name',
-    'category_or_role',
-    'status',
-    'quantity_or_capacity',
-    'unit',
-    'price_or_total_bdt',
-    'location_or_route',
-    'owner_or_contact',
-    'sync_status',
-    'timestamp'
-  ];
-
-  const rows: Array<Array<string | number | boolean | null | undefined>> = [];
-
-  for (const c of sortedCategories) {
-    rows.push([
-      'categories',
-      c.id,
-      c.slug,
-      c.name,
-      'category',
-      'active',
-      c.skuCount ?? 0,
-      'skus',
-      '',
-      c.tempRange || '',
-      c.description || '',
-      c.syncStatus || 'synced',
-      c.localUpdatedAt || ''
-    ]);
-  }
-
-  for (const u of sortedUsers) {
-    rows.push([
-      'users',
-      u.id,
-      u.tax_or_nid_no || '',
-      u.full_name,
-      u.role,
-      u.is_verified ? 'verified' : 'pending',
-      '',
-      '',
-      '',
-      u.address || '',
-      `${u.business_name ? `${u.business_name} | ` : ''}${u.email}${u.phone ? ` | ${u.phone}` : ''}`,
-      u.syncStatus || 'synced',
-      u.localUpdatedAt || u.created_at || ''
-    ]);
-  }
-
-  for (const p of sortedProducts) {
-    rows.push([
-      'products',
-      p.id,
-      p.batchNumber,
-      p.title,
-      p.category,
-      p.status,
-      p.quantityAvailable,
-      p.unitType,
-      p.unitPrice,
-      p.farmLocation,
-      p.farmerName,
-      p.syncStatus || 'synced',
-      p.localUpdatedAt || p.harvestDate || ''
-    ]);
-  }
-
-  for (const o of sortedOrders) {
-    rows.push([
-      'orders',
-      o.id,
-      o.orderNumber,
-      o.productTitle,
-      o.paymentMethod || 'bank_escrow',
-      `${o.orderStatus} (${o.paymentStatus})`,
-      o.quantity,
-      o.unitType,
-      o.totalAmount,
-      o.deliveryAddress || '',
-      `${o.buyerName}${o.buyerEmail ? ` | ${o.buyerEmail}` : ''}`,
-      (o as any).syncStatus || 'pending',
-      (o as any).localUpdatedAt || o.createdAt || ''
-    ]);
-  }
-
-  for (const s of sortedShipments) {
-    rows.push([
-      'shipments',
-      s.id,
-      s.trackingCode,
-      s.product,
-      s.orderNumber,
-      s.status,
-      s.currentTempCelsius,
-      '°C',
-      '',
-      `${s.originHub} -> ${s.destinationHub}`,
-      `${s.supplierName} | ${s.driverName} (${s.vehicleNumber})`,
-      s.syncStatus || 'synced',
-      s.localUpdatedAt || ''
-    ]);
-  }
-
-  for (const w of sortedWarehouses) {
-    rows.push([
-      'warehouses',
-      w.id,
-      w.code,
-      w.name,
-      w.region,
-      w.status,
-      `${w.occupiedTons}/${w.capacityTons}`,
-      'tons',
-      '',
-      w.address,
-      `${w.managerName} (${w.tempRangeCelsius})`,
-      w.syncStatus || 'synced',
-      w.localUpdatedAt || ''
-    ]);
-  }
-
-  const csvLines = [
-    headers.map(escapeCsvCell).join(','),
-    ...rows.map((r) => r.map(escapeCsvCell).join(','))
-  ];
-  // UTF-8 BOM ensures Excel/Sheets render BDT symbol and Bangla cleanly
-  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
-
-  const dateTag = new Date().toISOString().slice(0, 10);
-  const filename = `agrihub-data-state-${dateTag}.csv`;
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-
-  return {
-    filename,
-    totalRows: rows.length,
-    counts: {
-      categories: sortedCategories.length,
-      users: sortedUsers.length,
-      products: sortedProducts.length,
-      orders: sortedOrders.length,
-      shipments: sortedShipments.length,
-      warehouses: sortedWarehouses.length
-    }
-  };
+/** Downloads one list as CSV and says what went into it. */
+export async function downloadCsvReport(kind: CsvReport): Promise<{ filename: string; rows: number }> {
+  const { columns, rows } = await build(kind);
+  const filename = `agrihub-${kind}-${fileStamp()}.csv`;
+  downloadFile(filename, toCsv(columns, rows), 'text/csv;charset=utf-8');
+  return { filename, rows: rows.length };
 }

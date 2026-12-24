@@ -1,0 +1,5 @@
+# Apache hosts: only /api is meant to be reached. Dotfiles (.env) and the source stay private.
+Options -Indexes
+RedirectMatch 404 "/\.(?!well-known)"
+RedirectMatch 404 "^/(src|scripts|config|helpers|database|node_modules)(/|$)"
+RedirectMatch 404 "/(test_db\.php|server\.ts|package\.json|bun\.lock|README\.md)$"

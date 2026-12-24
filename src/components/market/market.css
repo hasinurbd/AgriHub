@@ -1,0 +1,19 @@
+/* Range inputs whose thumbs line up with what is drawn around them. */
+.tape-range { appearance: none; background: transparent; }
+.tape-range::-webkit-slider-runnable-track { height: 100%; }
+.tape-range::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: 100%; }
+.tape-range::-moz-range-thumb { width: var(--thumb); height: 44px; border: 0; }
+
+/* Two inputs share one track: only their thumbs take the pointer. */
+.price-range { pointer-events: none; outline: none; }
+.price-range::-webkit-slider-runnable-track { background: transparent; }
+.price-range::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 20px; height: 28px; border: 0; border-radius: 1px; background: var(--ink); cursor: ew-resize; }
+.price-range::-moz-range-thumb { pointer-events: auto; width: 20px; height: 28px; border: 0; border-radius: 1px; background: var(--ink); cursor: ew-resize; }
+.price-range:hover::-webkit-slider-thumb { background: var(--leaf); }
+.price-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--grain); outline-offset: 2px; }
+.price-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--grain); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .price-range::-webkit-slider-thumb { width: 28px; height: 36px; }
+  .price-range::-moz-range-thumb { width: 28px; height: 36px; }
+}

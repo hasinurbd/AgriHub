@@ -1,253 +1,126 @@
-import React, { useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { KeyRound, Mail, ShieldCheck, Lock, AlertTriangle, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { MIN_PASSWORD, useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { PasswordInput, PasswordStrength } from '../../components/portal/PasswordInput';
+import { pathOf } from '../../components/portal/roles';
+import { emailError, focusFirstError, licenceError, needed } from '../../components/portal/validate';
+import { Field } from '../../ui';
+import { usePageTitle } from '../../ui/hooks';
+import { formatNumber } from '../../utils/formatters';
 
-export default function ForgotPasswordPage() {
+/** Reset by NID or trade licence when signed out; change with the current password when signed in. */
+export function PasswordForm({ onDone }: { onDone: () => void }) {
+  const { language, tr } = useLanguage();
   const { currentUser, resetPassword } = useAuth();
-  const { tr } = useLanguage();
+  const [v, setV] = useState({ email: '', ref: '', current: '', fresh: '', again: '' });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof v, string | null>>>({});
+  const [failed, setFailed] = useState('');
+  const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const field = (k: keyof typeof v) => ({
+    value: v[k],
+    onChange: (e: { target: { value: string } }) => {
+      setV({ ...v, [k]: e.target.value });
+      setErrors({ ...errors, [k]: null });
+    }
+  });
 
-  const [email, setEmail] = useState(currentUser?.email || '');
-  const [verificationRef, setVerificationRef] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccessMsg('');
-
-    if (newPassword.length < 6) {
-      setError(tr('Password must be at least 6 characters long.', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'));
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError(tr('Passwords do not match.', 'পাসওয়ার্ড দুটি মেলেনি।'));
-      return;
-    }
-
-    setLoading(true);
+    setFailed('');
+    const found = {
+      email: currentUser ? null : emailError(v.email, tr),
+      ref: currentUser ? null : licenceError(v.ref, tr),
+      current: currentUser ? needed(v.current, tr('Enter the password you use now.', 'এখনকার পাসওয়ার্ড লিখুন।')) : null,
+      fresh: v.fresh.length >= MIN_PASSWORD ? null : tr(`Use at least ${MIN_PASSWORD} characters.`, `কমপক্ষে ${formatNumber(MIN_PASSWORD, language)} অক্ষর দিন।`),
+      again: v.again === v.fresh ? null : tr('The two passwords are different.', 'দুটি পাসওয়ার্ড এক নয়।')
+    };
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return focusFirstError(form.current);
+    setBusy(true);
     try {
-      const payload = currentUser
-        ? { current_password: currentPassword, new_password: newPassword }
-        : { email: email.trim(), verification_ref: verificationRef.trim(), new_password: newPassword };
-
-      const res = await resetPassword(payload);
-      if (res.success) {
-        setSuccessMsg(
-          res.message ||
-            tr('Password updated successfully. You can now sign in.', 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।')
-        );
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        setError(res.message || tr('Password reset failed.', 'পাসওয়ার্ড রিসেট করা যায়নি।'));
-      }
+      const res = await resetPassword(currentUser ? { current_password: v.current, new_password: v.fresh } : { email: v.email.trim(), verification_ref: v.ref.trim(), new_password: v.fresh });
+      if (res.success) return onDone();
+      if (res.code === 'wrong_password') {
+        setErrors({ current: tr('That is not your current password.', 'এটি আপনার এখনকার পাসওয়ার্ড নয়।') });
+        focusFirstError(form.current);
+      } else if (res.code === 'no_match') {
+        setFailed(tr('The e-mail and number do not match an account. Use the NID or trade licence number you gave when you opened it. If you no longer have it, write to us from the contact page.', 'ইমেইল ও নম্বর কোনো অ্যাকাউন্টের সাথে মেলেনি। অ্যাকাউন্ট খোলার সময় যে এনআইডি বা ট্রেড লাইসেন্স নম্বর দিয়েছিলেন সেটি দিন। না থাকলে যোগাযোগ পাতা থেকে লিখুন।'));
+      } else setFailed(res.message || tr('The password was not changed. Try again.', 'পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।'));
     } catch (err: any) {
-      setError(err?.message || tr('Unable to reset password right now.', 'এই মুহূর্তে পাসওয়ার্ড রিসেট করা যায়নি।'));
+      setFailed(err?.status === 401 && currentUser ? tr('That is not your current password.', 'এটি আপনার এখনকার পাসওয়ার্ড নয়।') : err?.message || tr('The password was not changed. Try again.', 'পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।'));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 bg-gradient-to-b from-[#d1fae5]/35 via-[#f7faf8] to-white">
-      <div className="agri-card rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-lg bg-white space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="w-11 h-11 rounded-2xl bg-[#d1fae5]/75 border border-[#10b981]/30 text-[#047857] flex items-center justify-center">
-            <KeyRound className="w-5 h-5" strokeWidth={1.75} />
-          </div>
-          <Link to="/login" className="text-xs font-semibold text-slate-600 hover:text-[#047857] inline-flex items-center gap-1.5">
-            <ArrowLeft className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
-            <span>{tr('Back to Sign In', 'সাইন ইনে ফিরুন')}</span>
-          </Link>
-        </div>
+    <form ref={form} onSubmit={submit} noValidate className="space-y-5">
+      {failed && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili">{failed}</p>}
+      {currentUser ? (
+        <Field label={tr('Current password', 'এখনকার পাসওয়ার্ড')} error={errors.current}>
+          {(p) => <PasswordInput {...p} {...field('current')} autoComplete="current-password" />}
+        </Field>
+      ) : (
+        <>
+          <Field label={tr('E-mail', 'ইমেইল')} error={errors.email}>
+            {(p) => <input {...p} {...field('email')} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="agri-input" />}
+          </Field>
+          <Field label={tr('NID or trade licence number', 'এনআইডি বা ট্রেড লাইসেন্স নম্বর')} error={errors.ref} hint={tr('The number you gave when you opened the account.', 'অ্যাকাউন্ট খোলার সময় যে নম্বর দিয়েছিলেন।')}>
+            {(p) => <input {...p} {...field('ref')} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="agri-input" />}
+          </Field>
+        </>
+      )}
+      <Field label={tr('New password', 'নতুন পাসওয়ার্ড')} error={errors.fresh} hint={<PasswordStrength value={v.fresh} />}>
+        {(p) => <PasswordInput {...p} {...field('fresh')} autoComplete="new-password" />}
+      </Field>
+      <Field label={tr('New password again', 'নতুন পাসওয়ার্ড আবার')} error={errors.again}>
+        {(p) => <PasswordInput {...p} {...field('again')} autoComplete="new-password" />}
+      </Field>
+      <button type="submit" disabled={busy} className="agri-btn agri-btn-primary agri-btn-lg w-full sm:w-auto">{busy ? tr('Changing…', 'বদলানো হচ্ছে…') : tr('Change password', 'পাসওয়ার্ড বদলান')}</button>
+    </form>
+  );
+}
 
+export default function ForgotPasswordPage() {
+  const { tr } = useLanguage();
+  const { currentUser } = useAuth();
+  const [done, setDone] = useState(false);
+  usePageTitle(currentUser ? tr('Change password', 'পাসওয়ার্ড বদলান') : tr('Reset password', 'পাসওয়ার্ড রিসেট'));
+
+  return (
+    <div className="furrows min-h-[calc(100dvh-4rem)]">
+      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[5fr_6fr] lg:px-8 lg:py-20">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {currentUser ? tr('Update Account Password', 'পাসওয়ার্ড পরিবর্তন করুন') : tr('Reset Password', 'পাসওয়ার্ড রিসেট করুন')}
+          <h1 className="display text-balance text-[clamp(2.6rem,6vw,4.4rem)]">
+            {done ? (
+              <>{tr('Password', 'পাসওয়ার্ড')} <em className="text-grain">{tr('changed.', 'বদলানো হয়েছে।')}</em></>
+            ) : currentUser ? (
+              <>{tr('Change your', 'আপনার পাসওয়ার্ড')} <em className="text-grain">{tr('password', 'বদলান')}</em></>
+            ) : (
+              <>{tr('Lost the key?', 'চাবি হারিয়েছেন?')} <em className="text-grain">{tr('Cut a new one.', 'নতুন একটি বানান।')}</em></>
+            )}
           </h1>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-            {currentUser
-              ? tr(
-                  'Enter your current password and choose a new password for your AgriHub account.',
-                  'আপনার বর্তমান পাসওয়ার্ড দিয়ে নতুন পাসওয়ার্ড সেট করুন।'
-                )
-              : tr(
-                  'Verify your registered email along with your phone number or Trade License / NID to set a new password.',
-                  'নতুন পাসওয়ার্ড সেট করতে নিবন্ধিত ইমেইল এবং মোবাইল নম্বর বা ট্রেড লাইসেন্স / জাতীয় পরিচয়পত্র নম্বর দিন।'
-                )}
-          </p>
+          {!done && (
+            <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-ink-2">
+              {currentUser
+                ? tr('Type the password you use now, then the new one twice.', 'এখনকার পাসওয়ার্ড লিখুন, তারপর নতুনটি দুবার।')
+                : tr('No e-mail is sent. Your NID or trade licence number shows the account is yours, and the new password works at once.', 'কোনো ইমেইল যাবে না। এনআইডি বা ট্রেড লাইসেন্স নম্বর দেখায় যে অ্যাকাউন্টটি আপনার, আর নতুন পাসওয়ার্ড সাথে সাথেই কাজ করে।')}
+            </p>
+          )}
+          {!done && <Link to={currentUser ? pathOf(currentUser.role) : '/login'} className="mt-6 inline-flex min-h-11 items-center font-semibold text-leaf underline-offset-4 hover:underline">{currentUser ? tr('Back to my workspace', 'আমার ওয়ার্কস্পেসে ফিরুন') : tr('Back to sign in', 'সাইন ইনে ফিরুন')}</Link>}
         </div>
-
-        {error && (
-          <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="p-3.5 bg-[#d1fae5]/60 border border-[#10b981]/35 text-[#047857] rounded-xl text-xs space-y-2">
-            <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
-              <span>{successMsg}</span>
-            </div>
-            <Link to="/login" className="inline-block text-[#047857] font-bold underline">
-              {tr('Proceed to Sign In →', 'সাইন ইন করুন →')}
-            </Link>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          {currentUser ? (
-            <div>
-              <label htmlFor="reset-current" className="block font-bold text-slate-800 mb-1.5">
-                {tr('Current Password', 'বর্তমান পাসওয়ার্ড')}
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-                <input
-                  id="reset-current"
-                  type={showCurrentPassword ? 'text' : 'password'}
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="agri-input pl-9 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPassword((prev) => !prev)}
-                  aria-label={showCurrentPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
-                >
-                  {showCurrentPassword ? (
-                    <EyeOff className="w-4 h-4" strokeWidth={1.75} />
-                  ) : (
-                    <Eye className="w-4 h-4" strokeWidth={1.75} />
-                  )}
-                </button>
-              </div>
+        <div className="border border-line bg-surface p-5 sm:p-8 lg:mt-2">
+          {done ? (
+            <div role="status">
+              <p className="text-[1.05rem] leading-relaxed text-ink-2">{tr('Use the new password from now on. The old one no longer works.', 'এখন থেকে নতুন পাসওয়ার্ড ব্যবহার করুন। পুরোনোটি আর কাজ করবে না।')}</p>
+              <Link to={currentUser ? pathOf(currentUser.role) : '/login'} className="agri-btn agri-btn-primary agri-btn-lg mt-6">{currentUser ? tr('Open my workspace', 'আমার ওয়ার্কস্পেস খুলুন') : tr('Sign in', 'সাইন ইন')}</Link>
             </div>
           ) : (
-            <>
-              <div>
-                <label htmlFor="reset-email" className="block font-bold text-slate-800 mb-1.5">
-                  {tr('Registered Email', 'নিবন্ধিত ইমেইল')}
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-                  <input
-                    id="reset-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@agrihub.bd"
-                    className="agri-input pl-9"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="reset-ref" className="block font-bold text-slate-800 mb-1.5">
-                  {tr('Phone or Trade License / NID Number', 'মোবাইল নম্বর বা ট্রেড লাইসেন্স / এনআইডি নম্বর')}
-                </label>
-                <div className="relative">
-                  <ShieldCheck className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-                  <input
-                    id="reset-ref"
-                    type="text"
-                    required
-                    value={verificationRef}
-                    onChange={(e) => setVerificationRef(e.target.value)}
-                    placeholder="+880 1711-111111"
-                    className="agri-input pl-9"
-                  />
-                </div>
-              </div>
-            </>
+            <PasswordForm onDone={() => setDone(true)} />
           )}
-
-          <div>
-            <label htmlFor="reset-new" className="block font-bold text-slate-800 mb-1.5">
-              {tr('New Password', 'নতুন পাসওয়ার্ড')}
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-              <input
-                id="reset-new"
-                type={showNewPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={tr('Minimum 6 characters', 'কমপক্ষে ৬ অক্ষর')}
-                className="agri-input pl-9 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNewPassword((prev) => !prev)}
-                aria-label={showNewPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
-              >
-                {showNewPassword ? (
-                  <EyeOff className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <Eye className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="reset-confirm" className="block font-bold text-slate-800 mb-1.5">
-              {tr('Confirm New Password', 'নতুন পাসওয়ার্ড নিশ্চিত করুন')}
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-              <input
-                id="reset-confirm"
-                type={showConfirmPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="agri-input pl-9 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                aria-label={showConfirmPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
-              >
-                {showConfirmPassword ? (
-                  <EyeOff className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <Eye className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="agri-btn agri-btn-primary w-full py-3"
-          >
-            {loading ? tr('Updating...', 'হালনাগাদ হচ্ছে...') : tr('Save New Password', 'নতুন পাসওয়ার্ড সংরক্ষণ করুন')}
-          </button>
-        </form>
+        </div>
       </div>
     </div>
   );

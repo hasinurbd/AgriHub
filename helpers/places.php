@@ -1,0 +1,38 @@
+<?php
+/* The districts, spelled as in src/components/market/places.ts. */
+
+const DISTRICTS = [
+    'Bagerhat' => 'বাগেরহাট', 'Bandarban' => 'বান্দরবান', 'Barguna' => 'বরগুনা', 'Barishal' => 'বরিশাল',
+    'Bhola' => 'ভোলা', 'Bogura' => 'বগুড়া', 'Brahmanbaria' => 'ব্রাহ্মণবাড়িয়া', 'Chandpur' => 'চাঁদপুর',
+    'Chapainawabganj' => 'চাঁপাইনবাবগঞ্জ', 'Chattogram' => 'চট্টগ্রাম', 'Chuadanga' => 'চুয়াডাঙ্গা', "Cox's Bazar" => 'কক্সবাজার',
+    'Cumilla' => 'কুমিল্লা', 'Dhaka' => 'ঢাকা', 'Dinajpur' => 'দিনাজপুর', 'Faridpur' => 'ফরিদপুর',
+    'Feni' => 'ফেনী', 'Gaibandha' => 'গাইবান্ধা', 'Gazipur' => 'গাজীপুর', 'Gopalganj' => 'গোপালগঞ্জ',
+    'Habiganj' => 'হবিগঞ্জ', 'Jamalpur' => 'জামালপুর', 'Jashore' => 'যশোর', 'Jhalokathi' => 'ঝালকাঠি',
+    'Jhenaidah' => 'ঝিনাইদহ', 'Joypurhat' => 'জয়পুরহাট', 'Khagrachhari' => 'খাগড়াছড়ি', 'Khulna' => 'খুলনা',
+    'Kishoreganj' => 'কিশোরগঞ্জ', 'Kurigram' => 'কুড়িগ্রাম', 'Kushtia' => 'কুষ্টিয়া', 'Lakshmipur' => 'লক্ষ্মীপুর',
+    'Lalmonirhat' => 'লালমনিরহাট', 'Madaripur' => 'মাদারীপুর', 'Magura' => 'মাগুরা', 'Manikganj' => 'মানিকগঞ্জ',
+    'Meherpur' => 'মেহেরপুর', 'Moulvibazar' => 'মৌলভীবাজার', 'Munshiganj' => 'মুন্সীগঞ্জ', 'Mymensingh' => 'ময়মনসিংহ',
+    'Naogaon' => 'নওগাঁ', 'Narail' => 'নড়াইল', 'Narayanganj' => 'নারায়ণগঞ্জ', 'Narsingdi' => 'নরসিংদী',
+    'Natore' => 'নাটোর', 'Netrokona' => 'নেত্রকোনা', 'Nilphamari' => 'নীলফামারী', 'Noakhali' => 'নোয়াখালী',
+    'Pabna' => 'পাবনা', 'Panchagarh' => 'পঞ্চগড়', 'Patuakhali' => 'পটুয়াখালী', 'Pirojpur' => 'পিরোজপুর',
+    'Rajbari' => 'রাজবাড়ী', 'Rajshahi' => 'রাজশাহী', 'Rangamati' => 'রাঙামাটি', 'Rangpur' => 'রংপুর',
+    'Satkhira' => 'সাতক্ষীরা', 'Shariatpur' => 'শরীয়তপুর', 'Sherpur' => 'শেরপুর', 'Sirajganj' => 'সিরাজগঞ্জ',
+    'Sunamganj' => 'সুনামগঞ্জ', 'Sylhet' => 'সিলেট', 'Tangail' => 'টাঙ্গাইল', 'Thakurgaon' => 'ঠাকুরগাঁও'
+];
+const OLD_DISTRICT_NAMES = ['Bogra' => 'Bogura', 'Comilla' => 'Cumilla', 'Jessore' => 'Jashore', 'Chittagong' => 'Chattogram', 'Barisal' => 'Barishal'];
+
+/** The district an address mentions, or null. The last one named wins: "Tongi, Gazipur" is Gazipur. */
+function districtOf(?string $address): ?string {
+    $text = str_ireplace(array_keys(OLD_DISTRICT_NAMES), array_values(OLD_DISTRICT_NAMES), (string)$address);
+    $best = null;
+    $at = -1;
+    foreach (DISTRICTS as $name => $bangla) {
+        foreach ([$name, $bangla] as $spelling) {
+            $found = mb_strripos($text, $spelling);
+            if ($found !== false && $found > $at) {
+                [$best, $at] = [$name, $found];
+            }
+        }
+    }
+    return $best;
+}

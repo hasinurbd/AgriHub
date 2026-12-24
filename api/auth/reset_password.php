@@ -1,85 +1,57 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - Password Reset & Account Recovery
- * File: api/auth/reset_password.php
- * Method: POST
- * =====================================================================
+/*
+ * POST /auth/reset_password.php
+ * Signed in:  {current_password, new_password}
+ * Signed out: {email, verification_ref, new_password}, where verification_ref is the trade licence or
+ * NID number given at registration. A phone number is not enough, because phone numbers are widely known.
+ * Admin passwords are only reset from the command line (scripts/reset_admin_password.php).
  */
 
 require_once __DIR__ . '/../../helpers/response.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendJsonResponse(false, null, 'Method not allowed. Use POST.', 405);
-}
+requireMethod('POST');
 
 $input = getJsonInput();
-$newPassword = (string)($input['new_password'] ?? '');
-
-if (strlen($newPassword) < 6) {
-    sendJsonResponse(false, null, 'New password must be at least 6 characters long.', 422);
+$newPassword = $input['new_password'] ?? '';
+if (!is_string($newPassword) || strlen($newPassword) < 8 || strlen($newPassword) > 72) {
+    sendJsonResponse(false, null, 'The new password must be 8 to 72 characters.', 422);
 }
 
-try {
-    $pdo = Database::getConnection();
-    $sessionUser = getAuthUser();
+$pdo = Database::getConnection();
+$save = function (array $user) use ($pdo, $newPassword): array {
+    $user['password_hash'] = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 10]);
+    $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$user['password_hash'], $user['id']]);
+    return $user;
+};
 
-    if ($sessionUser) {
-        // Authenticated password update requires current password verification
-        $currentPassword = (string)($input['current_password'] ?? '');
-        $stmt = $pdo->prepare("SELECT id, email, password_hash FROM users WHERE id = :id LIMIT 1");
-        $stmt->execute([':id' => $sessionUser['id']]);
-        $user = $stmt->fetch();
-
-        if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
-            sendJsonResponse(false, null, 'Current password is incorrect.', 401);
-        }
-
-        $newHash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 10]);
-        $up = $pdo->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
-        $up->execute([':hash' => $newHash, ':id' => $user['id']]);
-
-        recordAuditLog($pdo, (int)$user['id'], 'PASSWORD_CHANGED', ['email' => $user['email']]);
-        sendJsonResponse(true, null, 'Password updated successfully.');
+$member = pageIsAnotherMembers() ? requireAuth() : currentMember();
+if ($member) {
+    limitRate('password-change', (string)$member['id'], 8, 900);
+    $current = $input['current_password'] ?? '';
+    if (!is_string($current) || !password_verify($current, $member['password_hash'])) {
+        sendJsonResponse(false, null, 'The current password is not right.', 403);
     }
-
-    // Unauthenticated reset requires matching email + registered trade NID/tax ID or phone
-    $email = filter_var(strtolower(trim((string)($input['email'] ?? ''))), FILTER_VALIDATE_EMAIL);
-    $verificationRef = trim((string)($input['verification_ref'] ?? ''));
-
-    if (!$email || $verificationRef === '') {
-        sendJsonResponse(false, null, 'Valid email and registered phone or Trade License / NID number are required.', 422);
-    }
-
-    $stmt = $pdo->prepare(
-        "SELECT id, email, phone, tax_or_nid_no
-         FROM users
-         WHERE email = :email
-         LIMIT 1"
-    );
-    $stmt->execute([':email' => $email]);
-    $user = $stmt->fetch();
-
-    if (!$user) {
-        sendJsonResponse(false, null, 'Unable to verify account details.', 403);
-    }
-
-    $normRef = preg_replace('/\s+/', '', strtolower($verificationRef));
-    $normPhone = preg_replace('/\s+/', '', strtolower((string)($user['phone'] ?? '')));
-    $normNid = preg_replace('/\s+/', '', strtolower((string)($user['tax_or_nid_no'] ?? '')));
-
-    $matched = ($normPhone !== '' && $normRef === $normPhone) || ($normNid !== '' && $normRef === $normNid);
-    if (!$matched) {
-        sendJsonResponse(false, null, 'Account verification details do not match our records.', 403);
-    }
-
-    $newHash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 10]);
-    $up = $pdo->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
-    $up->execute([':hash' => $newHash, ':id' => $user['id']]);
-
-    recordAuditLog($pdo, (int)$user['id'], 'PASSWORD_RESET', ['email' => $user['email']]);
-    sendJsonResponse(true, null, 'Password has been reset successfully. You may now sign in.');
-} catch (PDOException $e) {
-    error_log("Password reset error: " . $e->getMessage());
-    sendJsonResponse(false, null, 'Unable to reset password right now.', 500);
+    beginSession($save($member));
+    recordAuditLog($pdo, $member['id'], 'PASSWORD_CHANGED');
+    sendJsonResponse(true, null, 'Password changed. Other devices have been signed out.');
 }
+
+$email = filter_var(strtolower(textField($input, 'email')), FILTER_VALIDATE_EMAIL);
+$reference = preg_replace('/[^a-z0-9]/', '', strtolower(textField($input, 'verification_ref')));
+if (!$email || strlen($reference) < 6) {
+    sendJsonResponse(false, null, 'Enter your email address and the trade licence or NID number on your account.', 422);
+}
+
+limitRate('reset-ip', clientIp(), 10, 3600);
+limitRate('reset', $email, 5, 3600);
+
+$stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND role <> 'admin'");
+$stmt->execute([$email]);
+$user = $stmt->fetch();
+$stored = preg_replace('/[^a-z0-9]/', '', strtolower((string)($user['tax_or_nid_no'] ?? '')));
+if (!$user || $stored === '' || !hash_equals($stored, $reference)) {
+    sendJsonResponse(false, null, 'Those details do not match an account. Contact us if you need help getting back in.', 403);
+}
+
+$save($user);
+recordAuditLog($pdo, (int)$user['id'], 'PASSWORD_RESET');
+sendJsonResponse(true, null, 'Password changed. You can sign in with it now.');

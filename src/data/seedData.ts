@@ -1,4 +1,6 @@
+import { calculateOrderBreakdown, type DeliveryZone } from '../utils/pricing';
 import type {
+  AuditLogItem,
   ProductItem,
   OrderItem,
   LogisticsShipment,
@@ -22,7 +24,7 @@ export const SEED_WAREHOUSES: WarehouseItem[] = [
   {
     id: 2,
     code: 'WH-RAJ-02',
-    name: 'Rajshahi Orchard & Mango Depot',
+    name: 'Rajshahi Orchard Depot',
     region: 'Rajshahi',
     address: 'Godagari Agro Industrial Zone, Rajshahi',
     capacityTons: 850,
@@ -75,7 +77,7 @@ const FARMER_NAMES = [
   ['Sadia Afrin', 'Dinajpur Golden Grain Co-op', 'Dinajpur'],
   ['Mizanur Rahman', 'Bogura Fresh Harvest Trust', 'Bogura'],
   ['Shariful Islam', 'Rangpur Root Crop Farmers', 'Rangpur'],
-  ['Nasrin Akter', 'Jashore Floral & Produce', 'Jashore'],
+  ['Nasrin Akter', 'Jashore Fresh Produce Growers', 'Jashore'],
   ['Jahangir Alam', 'Munshiganj Potato Guild', 'Munshiganj'],
   ['Rezaul Karim', 'Tangail Mustard & Oil Farm', 'Tangail'],
   ['Farhana Yasmin', 'Sylhet Citrus Collective', 'Sylhet'],
@@ -83,7 +85,7 @@ const FARMER_NAMES = [
   ['Humayun Kabir', 'Natore Fruit Growers', 'Natore'],
   ['Shamsul Huda', 'Cumilla Vegetable Cooperative', 'Cumilla'],
   ['Laila Begum', 'Sirajganj Milk & Ghee Producers', 'Sirajganj'],
-  ['Anisur Rahman', 'Khulna Coastal Agro Farms', 'Khulna'],
+  ['Anisur Rahman', 'Khulna Coastal Oilseed Farms', 'Khulna'],
   ['Habibur Rahman', 'Naogaon Aromatic Paddy Mill', 'Naogaon'],
   ['Salma Khatun', 'Pabna Fresh Dairy Collective', 'Pabna'],
   ['Ashraful Alam', 'Kushtia Grain & Pulse Hub', 'Kushtia'],
@@ -107,7 +109,7 @@ const BUYER_NAMES = [
   ['Arifuzzaman Khan', 'Narayanganj Wholesale Bazaar', 'Chashara, Narayanganj'],
   ['Tarek Aziz', 'Bogura Food Traders', 'Satmatha, Bogura'],
   ['Sumaiya Akter', 'Halal Fresh Supermarket', 'Motijheel, Dhaka'],
-  ['Zahidul Islam', 'Coxs Bazar Hospitality Supply', 'Kolatoli, Coxs Bazar'],
+  ['Zahidul Islam', "Cox's Bazar Hospitality Supply", "Kolatoli, Cox's Bazar"],
   ['Rubaiya Islam', 'Savar Modern Mart', 'Savar, Dhaka'],
   ['Faisal Karim', 'Cumilla Metro Wholesale', 'Kandirpar, Cumilla'],
   ['Nadia Sultana', 'Mymensingh City Mart', 'Ganginarpar, Mymensingh'],
@@ -115,158 +117,278 @@ const BUYER_NAMES = [
   ['Shamim Reza', 'Gazipur Industrial Canteens', 'Tongi, Gazipur']
 ];
 
+/* Sample records are dated relative to today, so the demo never looks stale. */
+function stamp(daysAgo: number, time?: string): string {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return time ? `${day} ${time}` : day;
+}
+
+/* Today's orders came in a little while ago, whatever the hour is. */
+function minutesAgo(n: number): string {
+  const d = new Date(Date.now() - n * 60_000);
+  const two = (v: number) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 export const SEED_FARMERS: UserItem[] = FARMER_NAMES.map(([name, org, region], i) => ({
-  id: 200 + i + 1,
+  // The first grower is the demo farmer account, so that portal opens on its own lots.
+  id: i === 0 ? 2 : 200 + i + 1,
   role: 'farmer',
   full_name: name,
-  email: `farmer${i + 1}@agrihub.bd`,
-  phone: `+880 1711-${String(100001 + i).slice(0, 6)}`,
+  email: i === 0 ? 'farmer@agrihub.local' : `farmer${i + 1}@agrihub.bd`,
+  phone: i === 0 ? '+880 1711-111111' : `+880 1711-${String(100001 + i).slice(0, 6)}`,
   business_name: org,
   tax_or_nid_no: `FARM-BD-${4401 + i}`,
-  address: `${region} Agricultural Corridor`,
+  address: `${region}, Bangladesh`,
   is_verified: i < 18,
-  created_at: `2026-10-${String((i % 25) + 1).padStart(2, '0')} 09:15:00`
+  created_at: stamp(80 - i, '09:15:00')
 }));
 
 export const SEED_BUYERS: UserItem[] = BUYER_NAMES.map(([name, org, addr], i) => ({
-  id: 300 + i + 1,
+  id: i === 0 ? 4 : 300 + i + 1,
   role: 'buyer',
   full_name: name,
-  email: `buyer${i + 1}@agrihub.bd`,
-  phone: `+880 1812-${String(200001 + i).slice(0, 6)}`,
+  email: i === 0 ? 'buyer@agrihub.local' : `buyer${i + 1}@agrihub.bd`,
+  phone: i === 0 ? '+880 1733-333333' : `+880 1812-${String(200001 + i).slice(0, 6)}`,
   business_name: org,
   tax_or_nid_no: `TRD-BD-${8101 + i}`,
   address: addr,
   is_verified: i < 19,
-  created_at: `2026-10-${String((i % 25) + 1).padStart(2, '0')} 11:30:00`
+  created_at: stamp(78 - i, '11:30:00')
 }));
 
-const PRODUCT_TEMPLATES: Array<[string, string, number, number, string, number, boolean]> = [
-  ['Grade-A Rajshahi Langra Mangoes', 'Fruits & Berries', 1, 240, 'kg', 4.5, true],
-  ['Aromatic Chinigura Kalijira Rice', 'Grains & Cereals', 2, 165, 'kg', 18.0, true],
-  ['Chilled Farm-Fresh Whole Milk', 'Dairy & Cold Chain', 3, 95, 'liter', 3.2, false],
-  ['Cold-Pressed Virgin Mustard Oil', 'Oils & Seeds', 4, 320, 'liter', 20.0, true],
-  ['Bogura Organic Red Tomatoes', 'Vegetables', 5, 85, 'kg', 6.5, true],
-  ['Dinajpur Litchi (Bombai Grade-A)', 'Fruits & Berries', 1, 310, 'kg', 4.0, true],
-  ['Munshiganj Diamond Potatoes', 'Vegetables', 5, 45, 'kg', 8.0, false],
-  ['Sylhet Hatkora & Zara Lemon', 'Fruits & Berries', 1, 190, 'crate', 7.0, true],
-  ['Premium Miniket Parboiled Rice', 'Grains & Cereals', 2, 78, 'kg', 20.0, false],
-  ['Sirajganj Artisanal Cow Ghee', 'Dairy & Cold Chain', 3, 1150, 'liter', 12.0, true],
-  ['Fresh Green Chili (Bogra Grade)', 'Vegetables', 5, 140, 'kg', 6.0, false],
-  ['Sun-Dried Sesame Seeds (Til)', 'Oils & Seeds', 4, 225, 'kg', 19.0, true],
-  ['Chapainawabganj Himsagar Mangoes', 'Fruits & Berries', 1, 260, 'kg', 4.5, true],
-  ['Rangpur Sweet Corn Kernels', 'Grains & Cereals', 2, 65, 'kg', 14.0, false],
-  ['Gazipur Hydroponic Baby Spinach', 'Vegetables', 5, 175, 'kg', 3.5, true],
-  ['Pabna Pasteurized Fresh Paneer', 'Dairy & Cold Chain', 3, 540, 'kg', 3.0, false],
-  ['Tangail Black Mustard Seeds', 'Oils & Seeds', 4, 165, 'kg', 21.0, true],
-  ['Barishal Hog Plum (Amra) Crates', 'Fruits & Berries', 1, 135, 'crate', 6.5, false],
-  ['Naogaon Aromatic Kataribhog Rice', 'Grains & Cereals', 2, 155, 'kg', 18.0, true],
-  ['Jashore Fresh Pointed Gourd (Potol)', 'Vegetables', 5, 72, 'kg', 7.0, true],
-  ['Natore Madhupur Honey Pineapple', 'Fruits & Berries', 1, 145, 'kg', 6.0, true],
-  ['Kushtia Red Lentil (Moshur Dal)', 'Grains & Cereals', 2, 148, 'kg', 19.0, false],
-  ['Cumilla Crisp Green Cabbage', 'Vegetables', 5, 52, 'kg', 4.0, false],
-  ['Chilled Cultured Sour Yogurt', 'Dairy & Cold Chain', 3, 180, 'liter', 3.8, true],
-  ['Refined Sunflower Seed Oil', 'Oils & Seeds', 4, 285, 'liter', 20.0, false]
+interface ProductTemplate {
+  title: string;
+  category: string;
+  categoryId: number;
+  price: number;
+  unit: string;
+  temp: number;
+  organic: boolean;
+  /** Index into FARMER_NAMES: the grower's district matches the crop. */
+  farmer: number;
+  shelfDays: number;
+}
+
+const t = (title: string, categoryId: number, price: number, unit: string, temp: number, organic: boolean, farmer: number, shelfDays: number): ProductTemplate => ({
+  title,
+  category: ['Fruits & Berries', 'Grains & Cereals', 'Dairy & Cold Chain', 'Oils & Seeds', 'Vegetables'][categoryId - 1],
+  categoryId, price, unit, temp, organic, farmer, shelfDays
+});
+
+const PRODUCT_TEMPLATES: ProductTemplate[] = [
+  t('Rajshahi Thai Guava (Peyara)', 1, 90, 'kg', 8, true, 0, 21),
+  t('Dinajpur Chinigura Aromatic Rice', 2, 165, 'kg', 18, true, 2, 270),
+  t('Sirajganj Chilled Whole Milk', 3, 95, 'liter', 3.2, false, 12, 7),
+  t('Tangail Cold-Pressed Mustard Oil', 4, 320, 'liter', 20, true, 7, 240),
+  t('Bogura Red Tomatoes', 5, 85, 'kg', 11, true, 3, 14),
+  t('Natore Shabri Bananas', 1, 70, 'kg', 14, true, 10, 12),
+  t('Munshiganj Diamond Potatoes', 5, 45, 'kg', 4, false, 6, 120),
+  t('Sylhet Kamala Oranges', 1, 190, 'kg', 6, true, 8, 40),
+  t('Naogaon Miniket Parboiled Rice', 2, 78, 'kg', 20, false, 14, 270),
+  t('Pabna Cow Ghee', 3, 1150, 'liter', 12, true, 15, 180),
+  t('Bogura Green Chillies', 5, 140, 'kg', 8, false, 3, 18),
+  t('Khulna Sun-Dried Sesame (Til)', 4, 225, 'kg', 19, true, 13, 240),
+  t('Natore Ripe Papaya', 1, 60, 'kg', 10, true, 10, 14),
+  t('Thakurgaon Dried Maize Grain', 2, 42, 'kg', 16, false, 19, 240),
+  t('Gazipur Hydroponic Baby Spinach', 5, 175, 'kg', 2.5, true, 17, 10),
+  t('Pabna Fresh Paneer', 3, 540, 'kg', 3, false, 15, 14),
+  t('Tangail Black Mustard Seeds', 4, 165, 'kg', 21, true, 7, 300),
+  t('Barishal Green Coconuts (Daab)', 1, 1200, 'crate', 12, false, 18, 28),
+  t('Dinajpur Kataribhog Rice', 2, 155, 'kg', 18, true, 2, 270),
+  t('Jashore Flat Beans (Shim)', 5, 72, 'kg', 7, true, 5, 14),
+  t('Chapainawabganj Malta Oranges', 1, 160, 'kg', 6, true, 1, 45),
+  t('Kushtia Red Lentils (Moshur Dal)', 2, 148, 'kg', 19, false, 16, 300),
+  t('Cumilla Green Cabbage', 5, 52, 'kg', 4, false, 11, 45),
+  t('Mymensingh Sour Yogurt (Tok Doi)', 3, 180, 'liter', 3.8, true, 9, 14),
+  t('Khulna Refined Sunflower Oil', 4, 285, 'liter', 20, false, 13, 270)
+];
+
+/* [product index, buyer index, quantity, status, payment method, coupon, days ago] */
+const ORDER_PLAN: Array<[number, number, number, OrderItem['orderStatus'], string, string, number]> = [
+  [4, 0, 650, 'shipped', 'bank_escrow', '', 1],
+  [1, 7, 2500, 'processing', 'bank_escrow', 'AGRI10', 2],
+  [2, 3, 150, 'delivered', 'bkash_nagad', '', 4],
+  [14, 5, 300, 'placed', 'cod', 'FRESH500', 0],
+  [0, 0, 420, 'delivered', 'bkash_nagad', '', 9],
+  [6, 11, 1800, 'shipped', 'bank_escrow', '', 2],
+  [7, 4, 260, 'confirmed', 'bkash_nagad', 'FREESHIP', 1],
+  [22, 9, 900, 'delivered', 'cod', '', 12],
+  [9, 7, 40, 'confirmed', 'bank_escrow', '', 1],
+  [10, 2, 220, 'cancelled', 'cod', '', 6],
+  [0, 6, 380, 'placed', 'bkash_nagad', '', 0],
+  [21, 12, 700, 'delivered', 'bank_escrow', 'AGRI10', 15]
 ];
 
 export const SEED_PRODUCTS: ProductItem[] = Array.from({ length: 50 }, (_, idx) => {
   const tpl = PRODUCT_TEMPLATES[idx % PRODUCT_TEMPLATES.length];
-  const farmer = SEED_FARMERS[idx % SEED_FARMERS.length];
-  const isSecondWave = idx >= 25;
-  const qty = isSecondWave ? 900 + (idx % 12) * 350 : 1400 + (idx % 10) * 480;
+  const farmer = SEED_FARMERS[tpl.farmer];
+  const secondLot = idx >= 25;
+  const qty = secondLot ? 900 + (idx % 12) * 350 : 1400 + (idx % 10) * 480;
   const status: ProductItem['status'] =
-    idx % 17 === 0 ? 'low_stock' : idx === 49 ? 'out_of_stock' : 'active';
-  const batchPrefix = tpl[1].slice(0, 3).toUpperCase();
+    idx === 49 ? 'out_of_stock' : idx > 0 && idx % 17 === 0 ? 'low_stock' : 'active';
+  // Nothing is sold before it is picked, so a lot is at least as old as its first order.
+  const firstOrder = Math.max(0, ...ORDER_PLAN.filter(([p]) => p === idx).map((o) => o[6]));
+  const harvestedDaysAgo = Math.max(firstOrder, tpl.shelfDays <= 21 ? 1 + (idx % 3) : 4 + (idx % 16));
 
   return {
     id: 1001 + idx,
     farmer_id: farmer.id,
     farmerName: `${farmer.full_name} (${farmer.business_name})`,
     farmLocation: farmer.address,
-    category: tpl[1],
-    category_id: tpl[2],
-    title: isSecondWave ? `${tpl[0]} — Reserve Lot` : tpl[0],
-    batchNumber: `BATCH-2026-${batchPrefix}-${String(101 + idx)}`,
-    harvestDate: `2026-11-${String((idx % 15) + 1).padStart(2, '0')}`,
-    expiryDate: tpl[2] === 2 || tpl[2] === 4 ? '2027-08-30' : `2026-12-${String((idx % 20) + 5).padStart(2, '0')}`,
-    unitPrice: Math.round(tpl[3] + (isSecondWave ? 10 : 0)),
-    unitType: tpl[4],
+    category: tpl.category,
+    category_id: tpl.categoryId,
+    title: secondLot ? `${tpl.title} — Lot 2` : tpl.title,
+    batchNumber: `BATCH-2026-${tpl.category.slice(0, 3).toUpperCase()}-${101 + idx}`,
+    harvestDate: stamp(harvestedDaysAgo),
+    expiryDate: stamp(harvestedDaysAgo - tpl.shelfDays),
+    unitPrice: tpl.price + (secondLot ? Math.max(2, Math.round(tpl.price * 0.04)) : 0),
+    unitType: tpl.unit,
     quantityAvailable: status === 'out_of_stock' ? 0 : status === 'low_stock' ? 180 : qty,
-    storageTempCelsius: tpl[5],
-    isOrganic: tpl[6],
+    storageTempCelsius: tpl.temp,
+    isOrganic: tpl.organic,
     status
   };
 });
 
-export const SEED_ORDERS: OrderItem[] = Array.from({ length: 25 }, (_, idx) => {
-  const buyer = SEED_BUYERS[idx % SEED_BUYERS.length];
-  const prod = SEED_PRODUCTS[idx % SEED_PRODUCTS.length];
-  const qty = 150 + (idx % 6) * 80;
-  const statuses: OrderItem['orderStatus'][] = ['placed', 'confirmed', 'processing', 'shipped', 'delivered'];
-  const orderStatus = statuses[idx % statuses.length];
+export const SEED_ORDERS: OrderItem[] = ORDER_PLAN.map(([p, b, quantity, orderStatus, paymentMethod, coupon, daysAgo], idx) => {
+  const product = SEED_PRODUCTS[p];
+  const buyer = SEED_BUYERS[b];
+  const zone: DeliveryZone = /dhaka/i.test(buyer.address) ? 'dhaka' : 'regional';
+  const line = {
+    productId: product.id,
+    title: product.title,
+    batchNumber: product.batchNumber,
+    unitPrice: product.unitPrice,
+    unitType: product.unitType,
+    quantity
+  };
+  const priced = calculateOrderBreakdown({ items: [line], couponCode: coupon, deliveryZone: zone });
   const paymentStatus: OrderItem['paymentStatus'] =
-    orderStatus === 'delivered' ? 'paid' : orderStatus === 'placed' ? 'pending' : 'escrow_held';
-
+    orderStatus === 'delivered' ? 'paid'
+      : orderStatus === 'cancelled' ? (paymentMethod === 'cod' ? 'pending' : 'refunded')
+      : paymentMethod === 'cod' ? 'pending'
+      : orderStatus === 'placed' ? 'pending'
+      : 'escrow_held';
   return {
-    id: 500 + idx + 1,
-    orderNumber: `AGRI-ORD-2026-${String(101 + idx).padStart(3, '0')}`,
+    id: 501 + idx,
+    invoiceNumber: `INV-2026-${String(501 + idx).padStart(4, '0')}`,
+    orderNumber: `AGRI-ORD-2026-${String(81 + idx).padStart(3, '0')}`,
     buyerName: buyer.business_name,
     buyerEmail: buyer.email,
-    productTitle: prod.title,
-    batchNumber: prod.batchNumber,
-    quantity: qty,
-    unitType: prod.unitType,
-    totalAmount: Math.round(qty * prod.unitPrice),
+    buyerPhone: buyer.phone,
+    productTitle: product.title,
+    batchNumber: product.batchNumber,
+    unitPrice: product.unitPrice,
+    quantity,
+    unitType: product.unitType,
+    items: [{ ...line, lineTotal: priced.items[0].lineTotal }],
+    subtotal: priced.subtotal,
+    shippingFee: priced.shipping,
+    discountAmount: priced.discount,
+    couponCode: priced.couponApplied ? priced.couponCode : undefined,
+    taxAmount: priced.tax,
+    totalAmount: priced.grandTotal,
+    paymentMethod,
     paymentStatus,
     orderStatus,
-    deliveryAddress: buyer.address,
-    createdAt: `2026-11-${String((idx % 18) + 1).padStart(2, '0')} ${String(8 + (idx % 10)).padStart(2, '0')}:25`
+    deliveryAddress: `${buyer.business_name}, ${buyer.address}`,
+    notes: `Keep at ${product.storageTempCelsius}°C in transit`,
+    createdAt: daysAgo ? stamp(daysAgo, `${String(8 + (idx % 9)).padStart(2, '0')}:${String((idx * 13) % 60).padStart(2, '0')}`) : minutesAgo(20 + idx * 7)
   };
 });
 
-export const SEED_SHIPMENTS: LogisticsShipment[] = Array.from({ length: 10 }, (_, idx) => {
-  const order = SEED_ORDERS[idx];
-  const originWarehouse = SEED_WAREHOUSES[(idx + 1) % SEED_WAREHOUSES.length];
-  const destWarehouse = SEED_WAREHOUSES[idx % SEED_WAREHOUSES.length];
-  const statuses: LogisticsShipment['status'][] = [
-    'in_transit',
-    'dispatched',
-    'arrived',
-    'delivered',
-    'assigned',
-    'in_transit',
-    'delayed',
-    'dispatched',
-    'delivered',
-    'in_transit'
-  ];
-  const status = statuses[idx];
-  return {
-    id: 700 + idx + 1,
-    trackingCode: `TRK-COLD-2026-${8810 + idx}`,
-    orderNumber: order.orderNumber,
-    product: order.productTitle,
-    supplierName: idx % 2 === 0 ? 'AgroCold Logistics Fleet #7' : 'Bengal Reefer Express',
-    vehicleNumber: `REEFER-BD-${4401 + idx}`,
-    driverName: ['Rafiqul Islam', 'Kamrul Hasan', 'Sohag Mia', 'Tariqul Islam', 'Jewel Rana'][idx % 5],
-    driverPhone: `+880 1712-${394850 + idx}`,
-    currentTempCelsius: Number((3.6 + (idx % 4) * 0.4).toFixed(1)),
-    targetTempCelsius: 5.0,
-    originHub: `${originWarehouse.name} (${originWarehouse.region})`,
-    destinationHub: `${destWarehouse.name} (${destWarehouse.region})`,
-    status,
-    eta: status === 'delivered' ? 'Delivered' : `${4 + (idx % 5)} hours`,
+const CARRIER = { name: 'AgroCold Logistics Fleet #7', driver: 'Rafiqul Islam', phone: '+880 1722-222222' };
+const hub = (i: number) => `${SEED_WAREHOUSES[i].name}`;
+
+/** Sample shipments, one per order that has left the farm or is about to. */
+export const SEED_SHIPMENTS: LogisticsShipment[] = [
+  {
+    id: 901,
+    trackingCode: 'TRK-COLD-2026-8812',
+    orderNumber: SEED_ORDERS[0].orderNumber,
+    product: `${SEED_ORDERS[0].productTitle} (650 kg)`,
+    supplierName: CARRIER.name,
+    vehicleNumber: 'REEFER-BD-4402',
+    driverName: CARRIER.driver,
+    driverPhone: CARRIER.phone,
+    currentTempCelsius: 10.8,
+    targetTempCelsius: 11,
+    originHub: hub(2),
+    destinationHub: hub(0),
+    status: 'in_transit',
+    eta: 'Today, 18:30',
     checkpoints: [
-      {
-        time: '06:30',
-        location: `${originWarehouse.region} Collection Hub`,
-        note: 'Batch inspected and loaded into pre-cooled unit'
-      },
-      {
-        time: '10:45',
-        location: 'Jamuna Bridge Corridor',
-        note: `Cold storage steady at ${(3.6 + (idx % 4) * 0.4).toFixed(1)}°C`
-      }
+      { time: '06:10', location: 'Farm gate, Bogura', note: 'Graded and loaded into the pre-cooled truck' },
+      { time: '08:00', location: 'Bogura Northern Vegetable Vault', note: 'Seal SL-9941 checked, 10.6°C recorded' },
+      { time: '11:45', location: 'Jamuna Bridge checkpoint', note: 'On schedule, steady at 10.8°C' }
     ]
-  };
-});
+  },
+  {
+    id: 902,
+    trackingCode: 'TRK-DRY-2026-7731',
+    orderNumber: SEED_ORDERS[1].orderNumber,
+    product: `${SEED_ORDERS[1].productTitle} (2,500 kg)`,
+    supplierName: 'National Freight Logistics',
+    vehicleNumber: 'TRUCK-BD-8910',
+    driverName: 'Abdul Karim',
+    driverPhone: '+880 1819-204899',
+    currentTempCelsius: 19.1,
+    targetTempCelsius: 20,
+    originHub: hub(2),
+    destinationHub: hub(0),
+    status: 'assigned',
+    eta: 'Tomorrow, 10:00',
+    checkpoints: [{ time: '09:00', location: 'Dinajpur mill', note: 'Sacks palletised and wrapped' }]
+  },
+  {
+    id: 903,
+    trackingCode: 'TRK-COLD-2026-8813',
+    orderNumber: SEED_ORDERS[5].orderNumber,
+    product: `${SEED_ORDERS[5].productTitle} (1,800 kg)`,
+    supplierName: CARRIER.name,
+    vehicleNumber: 'REEFER-BD-4405',
+    driverName: 'Sohag Mia',
+    driverPhone: '+880 1712-394852',
+    currentTempCelsius: 7.9,
+    targetTempCelsius: 4,
+    originHub: 'Munshiganj Collection Point',
+    destinationHub: hub(0),
+    status: 'delayed',
+    eta: 'Today, 21:00',
+    checkpoints: [
+      { time: '07:20', location: 'Munshiganj Collection Point', note: 'Loaded at 4.2°C' },
+      { time: '10:05', location: 'Postogola Bridge', note: 'Held in traffic, reading up to 7.9°C' }
+    ]
+  },
+  {
+    id: 904,
+    trackingCode: 'TRK-COLD-2026-8806',
+    orderNumber: SEED_ORDERS[2].orderNumber,
+    product: `${SEED_ORDERS[2].productTitle} (150 liter)`,
+    supplierName: CARRIER.name,
+    vehicleNumber: 'REEFER-BD-4402',
+    driverName: CARRIER.driver,
+    driverPhone: CARRIER.phone,
+    currentTempCelsius: 3.1,
+    targetTempCelsius: 3.2,
+    originHub: hub(2),
+    destinationHub: hub(0),
+    status: 'delivered',
+    eta: 'Delivered',
+    checkpoints: [
+      { time: '02:30', location: 'Sirajganj chilling centre', note: 'Loaded at 3.0°C' },
+      { time: '06:40', location: 'Dhanmondi, Dhaka', note: 'Signed for by the kitchen, 3.1°C' }
+    ]
+  }
+];
+
+export const SEED_AUDIT_LOGS: AuditLogItem[] = [
+  { id: 1, action: 'BATCH_REGISTERED', actor: 'Mizanur Rahman', role: 'farmer', ip_address: '—', target: SEED_PRODUCTS[4].batchNumber, created_at: stamp(2, '14:22:10'), details: { title: SEED_PRODUCTS[4].title, quantity: `${SEED_PRODUCTS[4].quantityAvailable + 650} kg`, temp: '11°C' } },
+  { id: 2, action: 'ORDER_PAYMENT_SECURED', actor: 'David Chowdhury', role: 'buyer', ip_address: '—', target: SEED_ORDERS[0].orderNumber, created_at: stamp(1, '08:05:45'), details: { order_number: SEED_ORDERS[0].orderNumber, amount: `BDT ${SEED_ORDERS[0].totalAmount.toLocaleString('en-US')}`, status: 'held' } },
+  { id: 3, action: 'STOCK_UPDATED', actor: 'Warehouse dispatch', role: 'system', ip_address: '—', target: SEED_PRODUCTS[4].batchNumber, created_at: stamp(1, '08:05:46'), details: { deducted: '650 kg', remaining: `${SEED_PRODUCTS[4].quantityAvailable} kg` } },
+  { id: 4, action: 'REEFER_DISPATCHED', actor: CARRIER.driver, role: 'supplier', ip_address: '—', target: 'TRK-COLD-2026-8812', created_at: stamp(0, '06:10:00'), details: { truck: 'REEFER-BD-4402', temp: '10.6°C' } },
+  { id: 5, action: 'TEMP_CHECK_RECORDED', actor: 'Cold-chain monitor', role: 'system', ip_address: '—', target: 'TRK-COLD-2026-8812', created_at: stamp(0, '11:45:00'), details: { recorded_temp: '10.8°C', target: '11°C', status: 'In range' } }
+];

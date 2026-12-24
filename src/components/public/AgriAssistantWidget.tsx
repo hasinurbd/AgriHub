@@ -1,421 +1,566 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  MessageCircle,
-  X,
-  Send,
-  Sprout,
-  ShoppingBag,
-  Truck,
-  HelpCircle,
-  Search,
-  RefreshCw,
-  AlertTriangle,
-  Globe,
-  ArrowRight
-} from 'lucide-react';
-import { useLanguage } from '../../context/LanguageContext';
+/* "Ask AgriHub": a small button on every public page, and the panel it opens. Answers come from
+   src/lib/assistant.ts. When a language model is set up on the server, open questions go there first. */
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowUp, ArrowUpRight, Eraser, RotateCcw, X } from 'lucide-react';
 import { resolveChatApiUrl } from '../../api';
-import { INITIAL_PRODUCTS, INITIAL_WAREHOUSES } from '../../mockData';
-import { formatCurrency } from '../../utils/formatters';
+import { useLanguage, type Language } from '../../context/LanguageContext';
+import { INITIAL_LOGISTICS, INITIAL_PRODUCTS, INITIAL_WAREHOUSES, type LogisticsShipment, type ProductItem } from '../../mockData';
+import { answer, contextFor, openers, replyLanguage, type Answer, type LotFilter, type SiteData } from '../../lib/assistant';
+import { ensureOfflineDbSeeded, offlineDb } from '../../lib/offlineDb';
+import { useMedia } from '../../ui/hooks';
+import { formatCurrency, formatTemp, formatUnit } from '../../utils/formatters';
+import { districtName, districtOf } from '../market/places';
+import { lotTitle, placeText } from '../market/names';
 
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'model';
-  text: string;
-  matchedProducts?: { id: number; title: string; unitPrice: number; unitType: string; category: string }[];
-  error?: boolean;
+type Turn =
+  | { id: number; from: 'visitor'; text: string }
+  | { id: number; from: 'site'; answer: Answer; question: string; model: boolean; failed: boolean };
+
+const SAMPLE: SiteData = { lots: INITIAL_PRODUCTS, shipments: INITIAL_LOGISTICS, hubs: INITIAL_WAREHOUSES };
+
+async function readSite(): Promise<SiteData> {
+  try {
+    await ensureOfflineDbSeeded();
+    const [lots, shipments, hubs] = await Promise.all([offlineDb.products.toArray(), offlineDb.shipments.toArray(), offlineDb.warehouses.toArray()]);
+    return { lots, shipments, hubs: hubs.length ? hubs : SAMPLE.hubs };
+  } catch {
+    return SAMPLE; // storage is blocked, as in some private windows
+  }
+}
+
+/** Asked once per visit. Hosts without the function answer with a page, which counts as no. */
+let modelReady: Promise<boolean> | null = null;
+const hasModel = () =>
+  (modelReady ??= fetch(resolveChatApiUrl(), { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null))
+    .then((body) => body?.assistant === true)
+    .catch(() => false));
+
+async function askModel(message: string, language: Language, turns: Turn[], context: string, signal: AbortSignal): Promise<string | null> {
+  try {
+    const response = await fetch(resolveChatApiUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
+      body: JSON.stringify({
+        message,
+        language,
+        context,
+        history: turns.slice(-8).map((t) => (t.from === 'visitor' ? { role: 'user', text: t.text } : { role: 'model', text: t.answer.text }))
+      })
+    });
+    const body = await response.json();
+    return body?.success && typeof body.reply === 'string' ? body.reply : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function AgriAssistantWidget() {
-  const { language, toggleLanguage, tr } = useLanguage();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
+  // The footer offers the assistant too, for pages where the floating button has to step aside.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 80);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-    }
-  }, [messages, loading, open]);
-
-  const catalogSummary = useMemo(() => {
-    const topItems = INITIAL_PRODUCTS.slice(0, 20)
-      .map(
-        (p) =>
-          `${p.title} (${p.category}) — ${formatCurrency(p.unitPrice, language)}/${p.unitType}, ${p.quantityAvailable} ${p.unitType} available, ${p.storageTempCelsius}°C, ${p.isOrganic ? 'Organic' : 'Standard'}`
-      )
-      .join('\n');
-    const hubs = INITIAL_WAREHOUSES.map((w) => `${w.name} (${w.region}, ${w.tempRangeCelsius})`).join('; ');
-    return `Sample Products:\n${topItems}\n\nRegional Cold-Chain Hubs: ${hubs}`;
-  }, [language]);
-
-  const findMatchingProducts = (query: string) => {
-    const tokens = query
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((t) => t.length >= 3);
-    if (tokens.length === 0) return [];
-    const matches = INITIAL_PRODUCTS.filter((p) => {
-      const hay = `${p.title} ${p.category} ${p.farmLocation}`.toLowerCase();
-      return tokens.some((t) => hay.includes(t));
-    });
-    return matches.slice(0, 3).map((p) => ({
-      id: p.id,
-      title: p.title,
-      unitPrice: p.unitPrice,
-      unitType: p.unitType,
-      category: p.category
-    }));
-  };
-
-  const quickPrompts = [
-    {
-      icon: Search,
-      label: tr('Find produce', 'পণ্য খুঁজুন'),
-      prompt: tr(
-        'What fresh mangoes, aromatic rice, and mustard oil lots are currently available?',
-        'বর্তমানে কোন কোন আম, সুগন্ধি চাল ও সরিষার তেলের লট পাওয়া যাচ্ছে?'
-      )
-    },
-    {
-      icon: Sprout,
-      label: tr('Farmer guide', 'কৃষক সহায়তা'),
-      prompt: tr(
-        'How can a verified farmer register and list harvest batches on AgriHub?',
-        'একজন কৃষক কীভাবে অ্যাগ্রিহাবে নিবন্ধন করে ফসল বিক্রি করতে পারেন?'
-      )
-    },
-    {
-      icon: ShoppingBag,
-      label: tr('Buyer guide', 'ক্রেতা সহায়তা'),
-      prompt: tr(
-        'How do wholesale buyers order produce and track delivery?',
-        'ক্রেতারা কীভাবে পাইকারি অর্ডার করবেন ও ডেলিভারি ট্র্যাক করবেন?'
-      )
-    },
-    {
-      icon: Truck,
-      label: tr('Cold-chain', 'কোল্ড-চেইন'),
-      prompt: tr(
-        'How does AgriHub maintain cold storage temperatures from farm to buyer?',
-        'খামার থেকে ক্রেতা পর্যন্ত হিমাগার ও পরিবহনে তাপমাত্রা কীভাবে নিয়ন্ত্রিত হয়?'
-      )
-    }
-  ];
-
-  const sendMessage = async (textOverride?: string) => {
-    const text = (textOverride ?? input).trim();
-    if (!text || loading) return;
-
-    if (!textOverride) {
-      setInput('');
-    }
-    setLastFailedPrompt(null);
-
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text
-    };
-
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setLoading(true);
-
-    const matchedProducts = findMatchingProducts(text);
-
-    try {
-      const response = await fetch(resolveChatApiUrl(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          language,
-          catalogSummary,
-          history: messages
-            .filter((m) => !m.error)
-            .slice(-8)
-            .map((m) => ({ role: m.role, text: m.text }))
-        })
-      });
-
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload?.success || !payload?.reply) {
-        throw new Error(
-          payload?.message ||
-            tr(
-              'Unable to get an assistant response right now.',
-              'এই মুহূর্তে সহায়কের উত্তর পাওয়া যাচ্ছে না।'
-            )
-        );
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `m-${Date.now()}`,
-          role: 'model',
-          text: payload.reply,
-          matchedProducts: matchedProducts.length > 0 ? matchedProducts : undefined
-        }
-      ]);
-    } catch (err: any) {
-      setLastFailedPrompt(text);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          role: 'model',
-          text:
-            err?.message ||
-            tr(
-              'Assistant could not connect. Please try again.',
-              'সহায়কের সাথে সংযোগ স্থাপন করা যায়নি। আবার চেষ্টা করুন।'
-            ),
-          matchedProducts: matchedProducts.length > 0 ? matchedProducts : undefined,
-          error: true
-        }
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    sendMessage();
-  };
-
+    const ask = () => setOpen(true);
+    window.addEventListener('agrihub:ask', ask);
+    return () => window.removeEventListener('agrihub:ask', ask);
+  }, []);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true }));
+  }, []);
+  // The console has its own search and no visitors.
+  if (pathname.startsWith('/admin')) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-40">
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="false"
-          aria-label={tr('AgriHub Agricultural Assistant', 'অ্যাগ্রিহাব কৃষি সহায়ক')}
-          className="mb-2.5 w-[calc(100vw-2rem)] sm:w-80 max-h-[410px] bg-white rounded-2xl shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
-        >
-          {/* Compact Header */}
-          <div className="bg-[#047857] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <Sprout className="w-3.5 h-3.5 text-[#d1fae5]" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold truncate">
-                  {tr('AgriHub Assistant', 'কৃষি সহায়ক')}
-                </div>
-                <div className="text-[10px] text-[#d1fae5] truncate">
-                  {tr('Quick produce & trade help', 'পণ্য ও বাণিজ্য সহায়তা')}
-                </div>
-              </div>
-            </div>
+    <>
+      <Launcher ref={launcher} open={open} onOpen={() => setOpen(true)} />
+      <AnimatePresence>{open && <Panel onClose={close} />}</AnimatePresence>
+    </>
+  );
+}
 
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold flex items-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                title={tr('Switch to বাংলা', 'Switch to English')}
-              >
-                <Globe className="w-3 h-3" strokeWidth={1.75} />
-                <span>{language === 'en' ? 'বাংলা' : 'EN'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label={tr('Close assistant', 'সহায়ক বন্ধ করুন')}
-                className="p-1 rounded-lg hover:bg-white/20 text-[#d1fae5] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <X className="w-4 h-4" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
+const CONTROL = 'a[href],button,input,select,textarea,label,[role="button"],[role="slider"],[role="tab"],summary';
+/** Pages composed to the edges of the screen, where the button may not cover text or drawings either. */
+const COMPOSED = ['/', '/how-it-works', '/farmer', '/buyer', '/logistics'];
 
-          {/* Messages */}
-          <div
-            ref={listRef}
-            className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#f7faf8] min-h-[160px] max-h-[240px]"
-          >
-            {messages.length === 0 ? (
-              <div className="space-y-2.5">
-                <div className="bg-white border border-[var(--border-subtle)] rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed">
-                  <div className="font-bold text-[#047857] mb-0.5">
-                    {tr('Welcome to AgriHub Assistant', 'অ্যাগ্রিহাব কৃষি সহায়কে স্বাগতম')}
-                  </div>
-                  <p>
-                    {tr(
-                      'Ask about available crops, farmers, wholesale ordering, or delivery.',
-                      'তাজা পণ্য, কৃষক, পাইকারি অর্ডার বা ডেলিভারি সম্পর্কে প্রশ্ন করুন।'
-                    )}
-                  </p>
-                </div>
+const hasOwnText = (el: Element) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
 
-                <div className="grid grid-cols-2 gap-1.5">
-                  {quickPrompts.map((q, idx) => {
-                    const Icon = q.icon;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => sendMessage(q.prompt)}
-                        className="text-left p-2 rounded-xl bg-white hover:bg-[#d1fae5]/45 border border-[var(--border-subtle)] hover:border-[#10b981] text-[11px] font-semibold text-slate-700 hover:text-[#047857] transition flex items-center gap-1.5"
-                      >
-                        <Icon className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
-                        <span className="truncate">{q.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${
-                    msg.role === 'user' ? 'items-end' : 'items-start'
-                  }`}
-                >
-                  <div
-                    className={`max-w-[88%] rounded-xl px-3 py-2 text-[11px] leading-relaxed whitespace-pre-wrap ${
-                      msg.role === 'user'
-                        ? 'bg-[#047857] text-white font-medium rounded-br-xs'
-                        : msg.error
-                        ? 'bg-amber-50 border border-amber-200 text-amber-950 rounded-bl-xs'
-                        : 'bg-white border border-[var(--border-subtle)] text-slate-800 rounded-bl-xs'
-                    }`}
-                  >
-                    {msg.error && (
-                      <div className="flex items-center gap-1 font-bold text-amber-800 mb-0.5">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                        <span>{tr('Notice', 'বার্তা')}</span>
-                      </div>
-                    )}
-                    {msg.text}
-                  </div>
+/** What the button would sit on: nothing, a bar stuck to the bottom (its top edge), or something it must not cover. */
+function under(box: DOMRect, self: Element, composed: boolean): 'free' | 'blocked' | number {
+  let bar: number | null = null;
+  for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
+    for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (self.contains(el) || el.closest('[role="dialog"]')) continue;
+        for (let up: Element | null = el; up && up !== document.body; up = up.parentElement) {
+          const { position } = getComputedStyle(up);
+          if (position !== 'fixed' && position !== 'sticky') continue;
+          const r = up.getBoundingClientRect();
+          if (r.height < window.innerHeight * 0.4 && r.bottom >= window.innerHeight - 24) bar = Math.min(bar ?? Infinity, r.top);
+        }
+        if (bar !== null) continue;
+        // A large card is fine: most of it stays free to tap.
+        const control = el.closest(CONTROL);
+        if (control && control.getBoundingClientRect().height < 96) return 'blocked';
+        if (composed && (hasOwnText(el) || el.closest('svg,img,canvas,video'))) return 'blocked';
+      }
+    }
+  }
+  return bar ?? 'free';
+}
 
-                  {msg.matchedProducts && msg.matchedProducts.length > 0 && (
-                    <div className="mt-1.5 w-full max-w-[88%] space-y-1">
-                      {msg.matchedProducts.map((p) => (
-                        <Link
-                          key={p.id}
-                          to={`/marketplace?search=${encodeURIComponent(p.title.split(' ')[0])}`}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[var(--border-subtle)] hover:border-[#10b981] text-[11px] transition"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-bold text-slate-900 truncate">{p.title}</div>
-                            <div className="text-slate-500">
-                              {formatCurrency(p.unitPrice, language)}/{p.unitType}
-                            </div>
-                          </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
+/** On the story: during the hero, and while a chapter is pinned and uses the whole screen. */
+function storyNeedsTheScreen(): boolean {
+  const height = window.innerHeight;
+  const hero = document.getElementById('top');
+  if (!hero || hero.getBoundingClientRect().bottom > 0) return true;
+  return [...document.querySelectorAll('[data-story]')].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > height * 1.4 && r.top < height - 60 && r.bottom > height - 60 && [...el.children].some((c) => getComputedStyle(c).position === 'sticky');
+  });
+}
 
-            {loading && (
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-white border border-[var(--border-subtle)] rounded-xl px-2.5 py-1.5 w-fit">
-                <RefreshCw className="w-3.5 h-3.5 text-[#047857] animate-spin" strokeWidth={1.75} />
-                <span>{tr('Thinking...', 'উত্তর তৈরি হচ্ছে...')}</span>
-              </div>
-            )}
+function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElement | null>; open: boolean; onOpen: () => void }) {
+  const { tr } = useLanguage();
+  const { pathname } = useLocation();
+  const story = pathname === '/';
+  // Small where a label would sit on the page's own text.
+  const small = story || ['/docs', '/farmer', '/buyer', '/logistics'].includes(pathname);
+  const [place, setPlace] = useState<{ away: boolean; lift: number }>({ away: true, lift: 0 });
 
-            {lastFailedPrompt && !loading && (
-              <button
-                type="button"
-                onClick={() => sendMessage(lastFailedPrompt)}
-                className="text-[11px] font-bold text-[#047857] hover:underline inline-flex items-center gap-1"
-              >
-                <RefreshCw className="w-3 h-3" strokeWidth={1.75} />
-                <span>{tr('Retry', 'আবার চেষ্টা করুন')}</span>
-              </button>
-            )}
-          </div>
+  // Steps aside for the page's own controls, and while someone is typing on a phone.
+  useEffect(() => {
+    let timer = 0, again = 0;
+    const check = () => {
+      const el = ref.current;
+      if (!el) return;
+      const gap = parseFloat(getComputedStyle(el).bottom) || 0;
+      const width = el.offsetWidth, height = el.offsetHeight;
+      const boxAt = (lift: number) => new DOMRect(document.documentElement.clientWidth - gap - width, window.innerHeight - gap - lift - height, width, height);
+      const composed = COMPOSED.includes(pathname);
+      const typing = window.innerWidth < 640 && document.activeElement?.matches('input,textarea,select');
+      let away = Boolean(typing) || (story && storyNeedsTheScreen()), lift = 0;
+      if (!away) {
+        let found = under(boxAt(0), el, composed);
+        if (typeof found === 'number') {
+          lift = Math.round(window.innerHeight - found);
+          found = under(boxAt(lift), el, composed);
+        }
+        away = found !== 'free';
+      }
+      setPlace((now) => (now.away === away && now.lift === lift ? now : { away, lift }));
+    };
+    const soon = () => {
+      clearTimeout(timer);
+      clearTimeout(again);
+      timer = window.setTimeout(check, 80);
+      again = window.setTimeout(check, 500); // a bar that slides in is only in place by then
+    };
+    // The story hides it at once, because a pinned chapter can start between two checks.
+    const onScroll = () => {
+      if (story && storyNeedsTheScreen()) setPlace((now) => (now.away ? now : { ...now, away: true }));
+      soon();
+    };
+    soon();
+    const others = ['resize', 'focusin', 'focusout', 'load'] as const;
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    for (const name of others) window.addEventListener(name, soon, { passive: true, capture: true });
+    const grown = new ResizeObserver(soon);
+    grown.observe(document.body);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(again);
+      window.removeEventListener('scroll', onScroll, { capture: true });
+      for (const name of others) window.removeEventListener(name, soon, { capture: true });
+      grown.disconnect();
+    };
+  }, [ref, pathname, story]);
 
-          {/* Compact Footer Quick Links & Input */}
-          <div className="border-t border-[var(--border-subtle)] bg-white p-2.5 space-y-2 shrink-0">
-            <div className="flex items-center justify-between text-[11px] text-slate-600 px-0.5">
-              <Link
-                to="/marketplace"
-                onClick={() => setOpen(false)}
-                className="hover:text-[#047857] font-semibold inline-flex items-center gap-1 transition"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
-                <span>{tr('Marketplace', 'মার্কেটপ্লেস')}</span>
-              </Link>
-              <Link
-                to="/contact"
-                onClick={() => setOpen(false)}
-                className="hover:text-[#047857] font-semibold inline-flex items-center gap-1 transition"
-              >
-                <HelpCircle className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
-                <span>{tr('Trade Support', 'বাণিজ্য সহায়তা')}</span>
-              </Link>
-            </div>
+  const hidden = place.away || open;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-label={tr('Ask AgriHub', 'অ্যাগ্রিহাবকে জিজ্ঞাসা করুন')}
+      style={{ transform: `translateY(${hidden ? 8 - place.lift : -place.lift}px)` }}
+      className={`no-print fixed z-40 flex items-center justify-center gap-2.5 border border-canvas/30 bg-ink text-canvas shadow-[0_6px_24px_-8px_rgb(0_0_0/0.45)] transition-[transform,opacity,background-color] duration-200 hover:bg-leaf hover:text-on-leaf focus-visible:opacity-100 ${small ? 'bottom-2 right-2 size-11' : 'bottom-3 right-3 h-12 min-w-12 sm:bottom-5 sm:right-5 sm:px-4'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}
+      tabIndex={open || (story && place.away) ? -1 : 0}
+    >
+      <AskMark />
+      {!small && <span className="hidden text-sm font-semibold sm:inline">{tr('Ask AgriHub', 'জিজ্ঞাসা করুন')}</span>}
+    </button>
+  );
+}
 
-            <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={tr('Ask about crops or orders...', 'পণ্য বা অর্ডার সম্পর্কে লিখুন...')}
-                className="agri-input flex-1 py-2"
-              />
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                aria-label={tr('Send message', 'বার্তা পাঠান')}
-                className="agri-btn agri-btn-primary h-8 w-8 p-0 shrink-0 rounded-lg"
-              >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+/** A question mark drawn as a sprout: the stem is the hook, the seed is the dot. */
+function AskMark({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+      <path d="M10 13.4V11c0-1.6 3.6-2.1 3.6-5.1A3.7 3.7 0 0 0 9.9 2.3C7.9 2.3 6.4 3.6 6.2 5.5" />
+      <path d="M10 11C8.3 11 6.3 10.2 6 8.2c1.9-.2 3.7.8 4 2.8Z" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="16.8" r="1.25" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
-      {/* Compact Circular Floating Toggle Button */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-label={tr('Open AgriHub Assistant', 'অ্যাগ্রিহাব কৃষি সহায়ক খুলুন')}
-        title={tr('AgriHub Assistant', 'কৃষি সহায়ক')}
-        className="ml-auto w-11 h-11 rounded-full bg-[#047857] hover:bg-[#065f46] text-white shadow-lg border border-[#10b981]/40 flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981] focus-visible:ring-offset-2"
-      >
-        {open ? (
-          <X className="w-5 h-5" strokeWidth={1.75} />
-        ) : (
-          <MessageCircle className="w-5 h-5" strokeWidth={1.75} />
+/* ---------- Panel ---------- */
+
+function Panel({ onClose }: { onClose: () => void }) {
+  const { language, tr } = useLanguage();
+  const phone = useMedia('(max-width: 639px)');
+  const reduce = useReducedMotion();
+  const [turns, setTurns] = useState<Turn[]>(conversation.turns);
+  const [draft, setDraft] = useState('');
+  const [waiting, setWaiting] = useState(false);
+  const [spoken, setSpoken] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const pending = useRef<AbortController | null>(null);
+
+  const keep = useCallback((next: Turn[]) => {
+    conversation.turns = next;
+    setTurns(next);
+  }, []);
+
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+    void hasModel();
+    return () => pending.current?.abort();
+  }, []);
+
+  // A phone gets a full sheet: the page behind it stays still and out of the tab order.
+  useEffect(() => {
+    const before = document.body.style.overflow;
+    if (phone) document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]:not([data-ask-panel])')) {
+        e.preventDefault();
+        onClose();
+      }
+      if (e.key !== 'Tab' || !phone || !box.current) return;
+      const stops = [...box.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),textarea')].filter((el) => el.offsetParent);
+      const first = stops[0], last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = before;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [phone, onClose]);
+
+  // Follows the answer down, but never past the question it belongs to.
+  const toEnd = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    const question = [...el.querySelectorAll<HTMLElement>('[data-question]')].pop();
+    el.scrollTop = Math.min(el.scrollHeight, question ? question.offsetTop - el.offsetTop : 0);
+  }, []);
+  useEffect(toEnd, [turns, waiting, toEnd]);
+
+  const send = async (question: string, history = turns) => {
+    const text = question.trim().slice(0, 1000);
+    if (!text || waiting) return;
+    setDraft('');
+    const asked: Turn[] = [...history, { id: conversation.next++, from: 'visitor', text }];
+    keep(asked);
+    setWaiting(true);
+    const stop = (pending.current = new AbortController());
+
+    const lastSite = [...history].reverse().find((t) => t.from === 'site');
+    const before: LotFilter | undefined = lastSite?.from === 'site' ? lastSite.answer.filter : undefined;
+    const [data] = await Promise.all([readSite(), new Promise((done) => setTimeout(done, reduce ? 0 : 260))]);
+    const own = answer(text, data, language, before);
+    let model = false, failed = false, result = own;
+    if (!own.exact && (await hasModel()) && !stop.signal.aborted) {
+      const reply = await askModel(text, replyLanguage(text, language), history, contextFor(text, data, before), stop.signal);
+      if (reply) {
+        result = { ...own, text: reply, understood: true };
+        model = true;
+      } else failed = !own.understood;
+    }
+    if (stop.signal.aborted) return;
+    setWaiting(false);
+    setSpoken(result.text);
+    keep([...asked, { id: conversation.next++, from: 'site', answer: result, question: text, model, failed }]);
+  };
+
+  const retry = (turn: Extract<Turn, { from: 'site' }>) => {
+    const at = turns.findIndex((t) => t.id === turn.id);
+    void send(turn.question, turns.slice(0, Math.max(0, at - 1)));
+  };
+
+  const clear = () => {
+    pending.current?.abort();
+    setWaiting(false);
+    setSpoken('');
+    keep([]);
+    input.current?.focus();
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void send(draft);
+  };
+
+  const lastId = turns[turns.length - 1]?.id;
+  return (
+    <motion.div
+      ref={box}
+      role="dialog"
+      data-ask-panel
+      aria-modal={phone || undefined}
+      aria-labelledby="ask-title"
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      transition={{ duration: 0.26, ease: [0.2, 0.7, 0.2, 1] }}
+      className="no-print fixed inset-0 z-[90] flex flex-col bg-surface text-ink sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(41rem,calc(100dvh-6rem))] sm:w-[25.5rem] sm:border sm:border-ink/25 sm:shadow-[0_24px_70px_-24px_rgb(0_0_0/0.5)]"
+    >
+      <header className="flex items-center gap-3 border-b border-line py-2 pl-5 pr-2">
+        <h2 id="ask-title" className="display min-w-0 flex-1 text-[1.6rem]">
+          {language === 'bn' ? <>অ্যাগ্রিহাবকে <em className="text-leaf">জিজ্ঞাসা</em></> : <>Ask <em className="text-leaf">AgriHub</em></>}
+        </h2>
+        {turns.length > 0 && (
+          <button type="button" onClick={clear} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11" aria-label={tr('Clear the conversation', 'কথোপকথন মুছুন')}>
+            <Eraser className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            {tr('Clear', 'মুছুন')}
+          </button>
         )}
-      </button>
+        <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink" aria-label={tr('Close', 'বন্ধ করুন')}>
+          <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </header>
+
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5" tabIndex={-1}>
+        {turns.length === 0 && !waiting ? (
+          <Welcome onAsk={(q) => void send(q)} />
+        ) : (
+          <ol>
+            {turns.map((turn, i) =>
+              turn.from === 'visitor' ? (
+                <li key={turn.id} data-question className={`pb-1 pt-4 ${i ? 'border-t border-line' : ''}`}>
+                  <p className="display whitespace-pre-wrap break-words text-[1.3rem] leading-snug">{turn.text}</p>
+                </li>
+              ) : (
+                <li key={turn.id} className="pb-5">
+                  <Reply
+                    turn={turn}
+                    live={turn.id === lastId}
+                    onGrow={toEnd}
+                    onAsk={(q) => void send(q)}
+                    onRetry={() => retry(turn)}
+                    onVisit={() => phone && onClose()}
+                  />
+                </li>
+              )
+            )}
+            {waiting && (
+              <li className="flex items-center gap-2 pb-6 pt-1 text-sm text-ink-3">
+                <span className="pulse-dot size-2 rounded-full bg-leaf" aria-hidden="true" />
+                {tr('Looking it up', 'খুঁজে দেখছি')}
+              </li>
+            )}
+          </ol>
+        )}
+      </div>
+      <p className="sr-only" role="status">{spoken}</p>
+
+      <form onSubmit={submit} className="border-t border-line px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex items-end gap-2">
+          <label htmlFor="ask-input" className="sr-only">{tr('Your question', 'আপনার প্রশ্ন')}</label>
+          <textarea
+            id="ask-input"
+            ref={input}
+            rows={1}
+            maxLength={1000}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void send(draft);
+              }
+            }}
+            placeholder={tr('A crop, a price, a tracking code', 'ফসল, দাম বা ট্র্যাকিং কোড')}
+            className="agri-input field-sizing-content max-h-32 resize-none bg-canvas"
+            enterKeyHint="send"
+          />
+          <button type="submit" disabled={!draft.trim() || waiting} className="agri-btn agri-btn-primary size-11 shrink-0 p-0" aria-label={tr('Send', 'পাঠান')}>
+            <ArrowUp className="size-5" strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </form>
+    </motion.div>
+  );
+}
+
+/** Kept while the page is open, so closing the panel does not lose the answers. */
+const conversation: { turns: Turn[]; next: number } = { turns: [], next: 1 };
+
+function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
+  const { language, tr } = useLanguage();
+  return (
+    <div className="py-6">
+      <p className="text-pretty text-ink-2">
+        {tr('Ask about lots on sale, prices, orders, delivery or a truck on the road. English and Bangla both work.', 'বিক্রির লট, দাম, অর্ডার, ডেলিভারি বা পথে থাকা ট্রাক নিয়ে প্রশ্ন করুন। বাংলা ও ইংরেজি দুটোই চলবে।')}
+      </p>
+      <ul className="mt-5 border-t border-line">
+        {openers(language).map((q) => (
+          <li key={q} className="border-b border-line">
+            <button type="button" onClick={() => onAsk(q)} className="group flex min-h-13 w-full items-center justify-between gap-3 py-2.5 text-left hover:text-leaf">
+              <span className="display text-[1.2rem] leading-snug">{q}</span>
+              <ArrowUp className="size-4 shrink-0 rotate-45 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-leaf" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Reply({ turn, live, onGrow, onAsk, onRetry, onVisit }: { turn: Extract<Turn, { from: 'site' }>; live: boolean; onGrow: () => void; onAsk: (q: string) => void; onRetry: () => void; onVisit: () => void }) {
+  const { tr } = useLanguage();
+  const { answer: a } = turn;
+  const [done, setDone] = useState(!live);
+  return (
+    <div lang={a.language} className="pt-1">
+      <Written text={a.text} instant={!live} onStep={onGrow} onDone={() => setDone(true)} onVisit={onVisit} />
+      {done && (
+        <motion.div initial={live ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} onAnimationComplete={() => live && onGrow()}>
+          {a.trip && <Trip trip={a.trip} language={a.language} />}
+          {a.lots.length > 0 && (
+            <ul className="mt-3 border-t border-line">
+              {a.lots.map((lot) => <LotRow key={lot.id} lot={lot} language={a.language} onVisit={onVisit} />)}
+            </ul>
+          )}
+          {a.links.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-x-5">
+              {a.links.map((l) => (
+                <Link key={l.to} to={l.to} onClick={onVisit} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-leaf underline decoration-leaf/35 underline-offset-4 hover:decoration-leaf">
+                  {l.label}
+                </Link>
+              ))}
+            </p>
+          )}
+          {turn.model && <p className="mt-1 text-[0.8125rem] text-ink-3">{tr('Written by an AI from the site’s records. Check the lot page before you order.', 'সাইটের তথ্য থেকে এআই লিখেছে। অর্ডারের আগে লটের পাতা দেখে নিন।')}</p>}
+          {turn.failed && live && (
+            <button type="button" onClick={onRetry} className="agri-btn agri-btn-secondary agri-btn-sm mt-2 min-h-11">
+              <RotateCcw className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              {tr('Ask again', 'আবার জিজ্ঞাসা করুন')}
+            </button>
+          )}
+          {live && a.followUps.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label={tr('Ask next', 'এরপর জিজ্ঞাসা করুন')}>
+              {a.followUps.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={() => onAsk(q)} className="min-h-11 border border-line px-3 py-1.5 text-left text-sm text-ink-2 hover:border-ink hover:bg-ink hover:text-canvas">{q}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** Text that arrives a few words at a time. Screen readers get it whole from the status line instead. */
+function Written({ text, instant, onStep, onDone, onVisit }: { text: string; instant: boolean; onStep: () => void; onDone: () => void; onVisit: () => void }) {
+  const reduce = useReducedMotion();
+  const parts = text.split(/(?<=\s)/);
+  const [shown, setShown] = useState(instant || reduce ? parts.length : 0);
+  const callbacks = useRef({ onStep, onDone });
+  callbacks.current = { onStep, onDone };
+
+  useEffect(() => {
+    if (shown >= parts.length) {
+      callbacks.current.onDone();
+      return;
+    }
+    const size = Math.max(1, Math.round(parts.length / 45));
+    const timer = setTimeout(() => {
+      setShown((n) => Math.min(parts.length, n + size));
+      callbacks.current.onStep();
+    }, 28);
+    return () => clearTimeout(timer);
+  }, [shown, parts.length]);
+
+  const writing = shown < parts.length;
+  return (
+    <p className="whitespace-pre-line text-pretty leading-relaxed text-ink-2">
+      {withLinks(parts.slice(0, shown).join(''), onVisit)}
+      {writing && <span className="caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-leaf" aria-hidden="true" />}
+    </p>
+  );
+}
+
+const PATH = /(\/(?:marketplace|track|register|login|contact|network|how-it-works|forgot-password|buyer|farmer|logistics)(?:\/[A-Za-z0-9._-]*[A-Za-z0-9])?)(?![\w/])/g;
+
+/** Site addresses inside a sentence become links. */
+function withLinks(text: string, onVisit: () => void): ReactNode[] {
+  return text.split(PATH).map((part, i) =>
+    i % 2 ? <Link key={i} to={part} onClick={onVisit} className="font-semibold text-leaf underline underline-offset-4">{part}</Link> : part
+  );
+}
+
+function LotRow({ lot, language, onVisit }: { lot: ProductItem; language: Language; onVisit: () => void }) {
+  const district = districtOf(lot.farmLocation);
+  return (
+    <li className="border-b border-line">
+      <Link to={`/marketplace/${encodeURIComponent(lot.batchNumber)}`} onClick={onVisit} className="group flex items-center gap-3 py-3 hover:text-leaf">
+        <span className="min-w-0 flex-1">
+          <span className="display block text-[1.15rem] leading-tight">{lotTitle(lot.title, language)}</span>
+          <span className="mt-1 block text-[0.8125rem] text-ink-3">
+            {district ? districtName(district, language) : lot.farmLocation}, {formatTemp(lot.storageTempCelsius, language)}
+            {lot.isOrganic && <>, <span className="text-leaf">{language === 'bn' ? 'অর্গানিক' : 'organic'}</span></>}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className={`block font-semibold tabular-nums ${language === 'bn' ? '' : 'font-mono text-sm'}`}>{formatCurrency(lot.unitPrice, language)}</span>
+          <span className="block text-[0.8125rem] text-ink-3">{language === 'bn' ? `প্রতি ${formatUnit(lot.unitType, 'bn')}` : `per ${lot.unitType}`}</span>
+        </span>
+        <ArrowUpRight className="size-4 shrink-0 text-ink-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-leaf" strokeWidth={1.75} aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
+const SHARE: Record<LogisticsShipment['status'], number> = { assigned: 0, dispatched: 0.2, in_transit: 0.55, customs_inspection: 0.5, delayed: 0.45, arrived: 1, delivered: 1 };
+
+/** The road as one line, with the truck where its status puts it. */
+function Trip({ trip, language }: { trip: LogisticsShipment; language: Language }) {
+  const share = SHARE[trip.status];
+  const moving = trip.status === 'in_transit' || trip.status === 'dispatched';
+  const warm = trip.status !== 'assigned' && trip.currentTempCelsius > trip.targetTempCelsius + 1.5;
+  const x = 6 + share * 308;
+  return (
+    <div className="mt-4 border-y border-line py-3">
+      <svg viewBox="0 0 320 20" className="block w-full" aria-hidden="true">
+        <line x1="6" x2="314" y1="10" y2="10" className="stroke-line" strokeWidth="2" />
+        <line x1="6" x2={x} y1="10" y2="10" className={`${warm ? 'stroke-chili' : 'stroke-leaf'} ${moving ? 'flow' : ''}`} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="6" cy="10" r="4" className="fill-surface stroke-ink" strokeWidth="1.5" />
+        <circle cx="314" cy="10" r="4" className="fill-surface stroke-ink" strokeWidth="1.5" />
+        <circle cx={x} cy="10" r="6" className={warm ? 'fill-chili' : 'fill-leaf'} />
+      </svg>
+      <div className="mt-1 flex justify-between gap-4 text-[0.8125rem] text-ink-3">
+        <span>{placeText(trip.originHub, language)}</span>
+        <span className="text-right">{placeText(trip.destinationHub, language)}</span>
+      </div>
+      {trip.status !== 'assigned' && (
+        <p className={`mt-1 font-mono text-lg font-semibold ${warm ? 'text-chili' : 'text-ink'}`}>
+          {formatTemp(trip.currentTempCelsius, language)}
+          <span className="font-sans text-sm font-normal text-ink-3"> / {formatTemp(trip.targetTempCelsius, language)}</span>
+        </p>
+      )}
     </div>
   );
 }

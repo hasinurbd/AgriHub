@@ -1,2 +1,2 @@
-/api/*  /api/:splat  200
-/*      /index.html   200
+# Netlify and Cloudflare Pages: every address without a file opens the app.
+/*  /index.html  200

@@ -1,394 +1,171 @@
-import {
-  DEFAULT_DOCS_STATE,
-  DEFAULT_SCHEDULE_END,
-  DEFAULT_SCHEDULE_START
-} from '../data/defaultDocsData';
-import type {
-  DocsAccessConfig,
-  DocsAccessEvaluation,
-  DocsDocumentState,
-  LiveDocsMetrics
-} from '../types/docs';
-import { addSyncLog, offlineDb } from './offlineDb';
+/* Where the docs are kept, who may read them now, and how they leave as files.
 
-const LOCAL_STORAGE_DOCS_KEY = 'agrihub_docs_state_v2';
-const DOCS_RECORD_ID = 'primary_v2';
+   Edits live in the browser they were made in. To give every visitor the same text, an
+   administrator downloads docs.json and puts it in public/; a browser with no edits reads that. */
+import { DEFAULT_DOCS_ACCESS, defaultDocsState } from '../data/defaultDocsData';
+import type { DocLang, DocsAccess, DocsAccessNow, DocsContent, DocsDocumentState, DocSection, DocText, DocsVersion, TeamMember } from '../types/docs';
+import { offlineDb } from './offlineDb';
 
-function formatReadableWindow(startIso: string, endIso: string): string {
-  const fmt = (raw: string) => {
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return raw;
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    });
-  };
-  return `${fmt(startIso)} → ${fmt(endIso)}`;
+const RECORD = 'primary_v3';
+const FALLBACK = 'agrihub_docs_state_v3';
+export const MAX_VERSIONS = 15;
+
+/* ---------- Visiting hours ---------- */
+
+/** "2026-12-24T09:00" as typed by an administrator, read as Bangladesh time. */
+export function dhakaTime(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return null;
+  const d = new Date(`${value.slice(0, 16)}:00+06:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/**
- * Evaluates whether public visitors can access `/docs` right now based on:
- * 1. Master visibility switch (ON / OFF)
- * 2. Access mode: manual_on | manual_off | scheduled | duration
- * Default schedule is June 10 (00:00) -> June 14 (23:59).
- */
-export function evaluateDocsAccess(
-  access: DocsAccessConfig,
-  nowDate: Date = new Date()
-): DocsAccessEvaluation {
-  if (!access.visibilityEnabled || access.accessMode === 'manual_off') {
-    return {
-      allowed: false,
-      reason: 'manual_off',
-      statusLabel: 'Disabled by Administrator',
-      windowSummary: 'Public access manually disabled'
-    };
+export function toDhakaInput(d: Date): string {
+  return new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 16);
+}
+
+export function accessNow(access: DocsAccess, now = new Date()): DocsAccessNow {
+  if (access.mode === 'open') return { open: true, why: 'open' };
+  if (access.mode === 'closed') return { open: false, why: 'closed' };
+  const opens = access.mode === 'hours' ? new Date(access.startedAt) : dhakaTime(access.start);
+  if (!opens || Number.isNaN(opens.getTime())) return { open: false, why: 'invalid' };
+  const closes = access.mode === 'hours' ? new Date(opens.getTime() + Math.max(1, access.hours) * 3600_000) : dhakaTime(access.end);
+  if (!closes || closes <= opens) return { open: false, why: 'invalid' };
+  const why = now < opens ? 'before' : now >= closes ? 'after' : 'during';
+  return { open: why === 'during', why, opens, closes };
+}
+
+/* ---------- Keeping ---------- */
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+const words = (v: any): DocText => ({ title: text(v?.title), summary: text(v?.summary), body: text(v?.body), diagram: text(v?.diagram) });
+
+export function slugFrom(title: string, taken: string[]): string {
+  const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'section';
+  let slug = base;
+  for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+function readContent(raw: any): DocsContent | null {
+  if (!Array.isArray(raw?.sections) || !raw.sections.length) return null;
+  const ids: string[] = [], slugs: string[] = [];
+  const sections: DocSection[] = raw.sections.map((s: any) => {
+    const en = words(s?.en);
+    const slug = slugFrom(text(s?.slug) || en.title, slugs);
+    const id = text(s?.id) && !ids.includes(s.id) ? s.id : `${slug}-${ids.length}`;
+    ids.push(id);
+    slugs.push(slug);
+    return { id, slug, group: ['pitch', 'technical', 'operations'].includes(s?.group) ? s.group : 'technical', visible: s?.visible !== false, en, bn: words(s?.bn), updatedAt: text(s?.updatedAt) };
+  });
+  const photo = (v: unknown) => (/^(data:image\/(jpeg|png|webp);base64,|\/(?!\/)|https:\/\/)/.test(text(v)) ? text(v) : '');
+  const members: TeamMember[] = (Array.isArray(raw.team?.members) ? raw.team.members : []).map((m: any, i: number) => ({
+    id: text(m?.id) || `tm-${i}`, fullName: text(m?.fullName), role: text(m?.role), roleBn: text(m?.roleBn), email: text(m?.email), avatarUrl: photo(m?.avatarUrl), bio: text(m?.bio), bioBn: text(m?.bioBn)
+  }));
+  return { sections, team: { name: text(raw.team?.name), line: text(raw.team?.line), lineBn: text(raw.team?.lineBn), members } };
+}
+
+/** Turns a saved or uploaded file back into docs, or null when it is something else. */
+export function readDocsFile(raw: any): { content: DocsContent; access: DocsAccess; number: number; label: string; publishedAt: string } | null {
+  const content = readContent(raw);
+  if (!content) return null;
+  const a = raw.access ?? {};
+  const access = { ...DEFAULT_DOCS_ACCESS };
+  for (const k of ['start', 'end', 'startedAt', 'title', 'titleBn', 'message', 'messageBn', 'updatedAt', 'updatedBy'] as const) if (typeof a[k] === 'string') access[k] = a[k];
+  if (['open', 'closed', 'between', 'hours'].includes(a.mode)) access.mode = a.mode;
+  if (Number(a.hours) >= 1) access.hours = Math.min(720, Math.round(Number(a.hours)));
+  return { content, access, number: Math.max(1, Math.round(Number(raw.number)) || 1), label: text(raw.label), publishedAt: text(raw.publishedAt) || new Date().toISOString() };
+}
+
+export function docsFile(state: DocsDocumentState): string {
+  const { sections, team, number, label, author, publishedAt } = state.published;
+  return JSON.stringify({ number, label, author, publishedAt, access: state.access, sections, team }, null, 2);
+}
+
+/** Docs published with the site, if the site has any. */
+async function fromSite(): Promise<DocsDocumentState | null> {
+  try {
+    const res = await fetch('/docs.json', { cache: 'no-cache' });
+    if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null;
+    const file = readDocsFile(await res.json());
+    if (!file) return null;
+    const published: DocsVersion = { ...file.content, number: file.number, label: file.label, author: '', publishedAt: file.publishedAt };
+    return { id: RECORD, access: file.access, draft: structuredClone(file.content), published, versions: [published], savedAt: file.publishedAt };
+  } catch {
+    return null;
   }
+}
 
-  if (access.accessMode === 'manual_on') {
-    return {
-      allowed: true,
-      reason: 'manual_on',
-      statusLabel: 'Public (Instant Override ON)',
-      windowSummary: 'Always accessible until disabled or switched to schedule'
-    };
+const usable = (s: any): s is DocsDocumentState => Array.isArray(s?.draft?.sections) && Array.isArray(s?.published?.sections) && Array.isArray(s?.versions) && Boolean(s?.access);
+
+/** What this browser saved. */
+export async function readSavedDocs(): Promise<DocsDocumentState | null> {
+  try {
+    const saved = await offlineDb.docsState.get(RECORD);
+    if (usable(saved)) return saved;
+  } catch {
+    // IndexedDB is blocked; the copy below may still be there.
   }
-
-  if (access.accessMode === 'duration') {
-    const startedMs = new Date(access.durationStartedAt || nowDate.toISOString()).getTime();
-    const hours = Math.max(1, Number(access.durationHours || 24));
-    const endMs = startedMs + hours * 3600 * 1000;
-    const nowMs = nowDate.getTime();
-    const windowSummary = `${hours}h window (${new Date(startedMs).toLocaleString()} → ${new Date(endMs).toLocaleString()})`;
-
-    if (nowMs >= startedMs && nowMs <= endMs) {
-      return {
-        allowed: true,
-        reason: 'duration_active',
-        statusLabel: `Public (${hours}h Duration Active)`,
-        windowSummary
-      };
-    }
-
-    return {
-      allowed: false,
-      reason: 'duration_expired',
-      statusLabel: 'Duration Window Expired',
-      windowSummary
-    };
+  try {
+    const copy = JSON.parse(localStorage.getItem(FALLBACK) || 'null');
+    if (usable(copy)) return copy;
+  } catch {
+    // Not readable: start from the site's own docs.
   }
-
-  // Default: 'scheduled' (June 10 00:00 -> June 14 23:59)
-  const startStr = access.scheduleStart || DEFAULT_SCHEDULE_START;
-  const endStr = access.scheduleEnd || DEFAULT_SCHEDULE_END;
-  const startMs = new Date(startStr).getTime();
-  const endMs = new Date(endStr).getTime();
-  const nowMs = nowDate.getTime();
-  const windowSummary = formatReadableWindow(startStr, endStr);
-
-  if (!Number.isNaN(startMs) && nowMs < startMs) {
-    return {
-      allowed: false,
-      reason: 'scheduled_before',
-      statusLabel: 'Scheduled (Opens Later)',
-      windowSummary
-    };
-  }
-
-  if (!Number.isNaN(endMs) && nowMs > endMs) {
-    return {
-      allowed: false,
-      reason: 'scheduled_after',
-      statusLabel: 'Scheduled Window Ended',
-      windowSummary
-    };
-  }
-
-  return {
-    allowed: true,
-    reason: 'scheduled_active',
-    statusLabel: 'Public (Scheduled Window Active)',
-    windowSummary
-  };
+  return null;
 }
 
 export async function loadDocsState(): Promise<DocsDocumentState> {
-  try {
-    const stored = await offlineDb.docsState.get(DOCS_RECORD_ID);
-    if (stored && Array.isArray(stored.sections) && stored.sections.length > 0) {
-      return stored;
-    }
-  } catch {
-    // Fallback to localStorage below
-  }
-
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_DOCS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as DocsDocumentState;
-      if (parsed && Array.isArray(parsed.sections) && parsed.sections.length > 0) {
-        await offlineDb.docsState.put({ ...parsed, id: DOCS_RECORD_ID }).catch(() => {});
-        return parsed;
-      }
-    }
-  } catch {
-    // Use default seed
-  }
-
-  await offlineDb.docsState.put({ ...DEFAULT_DOCS_STATE, id: DOCS_RECORD_ID }).catch(() => {});
-  try {
-    localStorage.setItem(
-      LOCAL_STORAGE_DOCS_KEY,
-      JSON.stringify({ ...DEFAULT_DOCS_STATE, id: DOCS_RECORD_ID })
-    );
-  } catch {}
-  return { ...DEFAULT_DOCS_STATE, id: DOCS_RECORD_ID };
+  return (await readSavedDocs()) ?? (await fromSite()) ?? defaultDocsState();
 }
 
-export async function persistDocsState(
-  nextState: DocsDocumentState,
-  logAction?: string,
-  logMessage?: string
-): Promise<DocsDocumentState> {
-  const stamped: DocsDocumentState = {
-    ...nextState,
-    id: DOCS_RECORD_ID,
-    lastEditedAt: new Date().toISOString()
-  };
-
+/** Throws when the browser will not keep it, so the workspace can say so. */
+export async function persistDocsState(state: DocsDocumentState): Promise<void> {
   try {
-    await offlineDb.docsState.put(stamped);
+    await offlineDb.docsState.put({ ...state, id: RECORD });
+    localStorage.removeItem(FALLBACK);
   } catch {
-    // Ignore IndexedDB quota issues
+    localStorage.setItem(FALLBACK, JSON.stringify({ ...state, id: RECORD, versions: state.versions.slice(0, 2) }));
   }
+}
 
+/* ---------- Reading ---------- */
+
+/** The words of a section in one language, with English filling the gaps. */
+export function wordsOf(section: DocSection, lang: DocLang): DocText {
+  if (lang === 'en') return section.en;
+  const { en, bn } = section;
+  return { title: bn.title.trim() ? bn.title : en.title, summary: bn.summary.trim() ? bn.summary : en.summary, body: bn.body.trim() ? bn.body : en.body, diagram: bn.diagram.trim() ? bn.diagram : en.diagram };
+}
+
+export const plainText = (md: string) =>
+  md.replace(/\{\{\w+\}\}/g, '').replace(/^```.*$/gm, '').replace(/^\s*\|?[\s:|-]+\|\s*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*`#>|]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function docsMarkdown(content: DocsContent, lang: DocLang, heading: string, figures: [string, string][]): string {
+  const out = [`# ${heading}`, ''];
+  for (const s of content.sections.filter((x) => x.visible)) {
+    const w = wordsOf(s, lang);
+    const team = content.team.members.map((m) => `- **${m.fullName}**, ${(lang === 'bn' && m.roleBn) || m.role}. ${(lang === 'bn' && m.bioBn) || m.bio}${m.email ? ` <${m.email}>` : ''}`).join('\n');
+    const body = w.body.replace(/^\{\{figures\}\}$/gm, figures.map(([k, v]) => `- ${k}: ${v}`).join('\n')).replace(/^\{\{team\}\}$/gm, team);
+    out.push(`## ${w.title}`, '', w.summary, '', body, '');
+    if (w.diagram.trim()) out.push('```mermaid', w.diagram.trim(), '```', '');
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/** Crops a photo to a square and makes it small enough to keep with the docs. */
+export async function squarePhoto(file: File, size = 480): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('not an image');
+  const url = URL.createObjectURL(file);
   try {
-    localStorage.setItem(LOCAL_STORAGE_DOCS_KEY, JSON.stringify(stamped));
-  } catch {
-    // Ignore localStorage quota issues
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    canvas.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
   }
-
-  if (logAction && logMessage) {
-    await addSyncLog({
-      level: 'info',
-      action: logAction,
-      entityType: 'system',
-      message: logMessage
-    });
-  }
-
-  return stamped;
-}
-
-export function exportDocsToMarkdown(
-  state: DocsDocumentState,
-  metrics: LiveDocsMetrics
-): string {
-  const sortedSections = [...state.sections]
-    .filter((s) => s.visible)
-    .sort((a, b) => a.order - b.order);
-
-  const lines: string[] = [
-    `# AgriHub — YC Pitch Deck & Live Technical Documentation`,
-    ``,
-    `- **Version**: ${state.currentVersion}`,
-    `- **Published**: ${new Date(state.lastPublishedAt).toUTCString()}`,
-    `- **Team**: ${state.team.teamName}`,
-    ``,
-    `## Live Platform Snapshot`,
-    `- Active Harvest Batches: ${metrics.activeProductsCount} (${metrics.totalStockUnits.toLocaleString()} units)`,
-    `- Registered Network Members: ${metrics.usersCount} (${metrics.verifiedFarmersCount} verified farmers)`,
-    `- Trade Orders & GMV: ${metrics.ordersCount} orders (BDT ${metrics.totalGmvBdt.toLocaleString()})`,
-    `- Active Cold-Chain Shipments: ${metrics.activeShipmentsCount} / ${metrics.shipmentsCount}`,
-    `- Offline Sync Queue: ${metrics.pendingSyncCount} pending (${metrics.syncStatusLabel})`,
-    ``,
-    `---`,
-    ``
-  ];
-
-  for (const sec of sortedSections) {
-    lines.push(`## ${sec.code}. ${sec.title}`);
-    lines.push(`*${sec.subtitle}*`);
-    lines.push(``);
-    lines.push(`> ${sec.summary}`);
-    lines.push(``);
-    lines.push(sec.contentMarkdown);
-    if (sec.highlights.length > 0) {
-      lines.push(``);
-      lines.push(`**Key Highlights:**`);
-      for (const h of sec.highlights) {
-        lines.push(`- ${h}`);
-      }
-    }
-    if (sec.diagramCode) {
-      lines.push(``);
-      lines.push('```mermaid');
-      lines.push(sec.diagramCode);
-      lines.push('```');
-    }
-    if (sec.slug === 'pitch-team' || sec.slug === 'tech-team-ref') {
-      lines.push(``);
-      lines.push(`### ${state.team.teamName}`);
-      for (const m of state.team.members) {
-        lines.push(`- **${m.fullName}** — ${m.role} (${m.email})`);
-      }
-    }
-    lines.push(``);
-    lines.push(`---`);
-    lines.push(``);
-  }
-
-  return lines.join('\n');
-}
-
-export async function exportDocsToPdf(
-  state: DocsDocumentState,
-  metrics: LiveDocsMetrics
-): Promise<void> {
-  const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const margin = 46;
-  const maxWidth = pageWidth - margin * 2;
-  let y = 54;
-
-  const ensureSpace = (needed: number) => {
-    if (y + needed > pageHeight - 54) {
-      pdf.addPage();
-      y = 54;
-    }
-  };
-
-  // Cover Header
-  pdf.setFillColor(4, 120, 87);
-  pdf.rect(0, 0, pageWidth, 112, 'F');
-  pdf.setTextColor(255, 255, 255);
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(22);
-  pdf.text('AgriHub — Pitch Deck & Technical Documentation', margin, 48);
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(10.5);
-  pdf.text(
-    `Version ${state.currentVersion}  |  Live Platform Snapshot  |  ${state.team.teamName}`,
-    margin,
-    72
-  );
-  pdf.text(`Generated ${new Date().toLocaleString()}`, margin, 90);
-
-  y = 138;
-  pdf.setTextColor(15, 23, 42);
-
-  // Live Telemetry Box
-  pdf.setFillColor(240, 246, 242);
-  pdf.roundedRect(margin, y, maxWidth, 64, 8, 8, 'F');
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(10);
-  pdf.text('LIVE SYSTEM TELEMETRY', margin + 14, y + 20);
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(9.5);
-  pdf.text(
-    `Batches: ${metrics.activeProductsCount}   Stock: ${metrics.totalStockUnits.toLocaleString()} units   Members: ${metrics.usersCount}   Orders: ${metrics.ordersCount}   GMV: BDT ${metrics.totalGmvBdt.toLocaleString()}`,
-    margin + 14,
-    y + 42
-  );
-  y += 88;
-
-  const sortedSections = [...state.sections]
-    .filter((s) => s.visible)
-    .sort((a, b) => a.order - b.order);
-
-  for (const sec of sortedSections) {
-    ensureSpace(88);
-
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(13);
-    pdf.setTextColor(4, 120, 87);
-    pdf.text(`${sec.code}. ${sec.title}`, margin, y);
-    y += 16;
-
-    pdf.setFont('helvetica', 'italic');
-    pdf.setFontSize(9.5);
-    pdf.setTextColor(100, 116, 139);
-    pdf.text(sec.subtitle, margin, y);
-    y += 16;
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    pdf.setTextColor(30, 41, 59);
-    const summaryLines = pdf.splitTextToSize(sec.summary, maxWidth);
-    ensureSpace(summaryLines.length * 14 + 12);
-    pdf.text(summaryLines, margin, y);
-    y += summaryLines.length * 14 + 6;
-
-    const cleanBody = sec.contentMarkdown
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/^###?\s+/gm, '')
-      .replace(/\*\*/g, '')
-      .replace(/`/g, '')
-      .trim();
-
-    if (cleanBody) {
-      const bodyLines = pdf.splitTextToSize(cleanBody, maxWidth);
-      for (const line of bodyLines) {
-        ensureSpace(14);
-        pdf.text(line, margin, y);
-        y += 13;
-      }
-    }
-
-    if (sec.slug === 'pitch-team' || sec.slug === 'tech-team-ref') {
-      y += 6;
-      for (const m of state.team.members) {
-        ensureSpace(16);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text(`• ${m.fullName} — ${m.role} (${m.email})`, margin + 8, y);
-        pdf.setFont('helvetica', 'normal');
-        y += 14;
-      }
-    }
-
-    y += 14;
-    pdf.setDrawColor(220, 231, 224);
-    pdf.line(margin, y, pageWidth - margin, y);
-    y += 18;
-  }
-
-  pdf.save(`AgriHub-Docs-${state.currentVersion}.pdf`);
-}
-
-/**
- * Resizes an uploaded image File cleanly into a square 256x256 JPEG data URL
- * so all Team Profile Pictures share identical aspect ratio and lightweight storage.
- */
-export function resizeImageToUniformSquare(file: File, size = 256): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Unable to read image file.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image format.'));
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
 }
