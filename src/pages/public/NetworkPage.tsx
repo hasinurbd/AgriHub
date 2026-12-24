@@ -246,6 +246,8 @@ function HubMark({ hub, name, used, on, dim, onOver, onPick }: { hub: Hub; name:
       <path d={`M${-half},${level}A${r},${r} 0 ${full > 0.5 ? 1 : 0} 0 ${half},${level}Z`} fill={full > 0.8 ? 'var(--chili)' : 'var(--color-mustard)'} opacity={on ? 1 : 0.85} />
       <circle r={Math.max(r, 22 * k)} fill="transparent" />
       <MapLabel hit {...place} size={small ? 14 : 16} tone={on ? 'var(--color-mustard)' : 'var(--ink)'}>{name}</MapLabel>
+      {/* the space keeps the two labels apart when they are read as one */}
+      {' '}
       {!small && <MapLabel hit {...place} dy={15} size={12} weight={400} tone="var(--ink-2)">{used}</MapLabel>}
     </g>
   );
