@@ -23,7 +23,7 @@ $save = function (array $user) use ($pdo, $newPassword): array {
     return $user;
 };
 
-$member = currentMember();
+$member = pageIsAnotherMembers() ? requireAuth() : currentMember();
 if ($member) {
     limitRate('password-change', (string)$member['id'], 8, 900);
     $current = $input['current_password'] ?? '';

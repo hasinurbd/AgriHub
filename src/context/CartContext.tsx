@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AgriHubApi, ApiError, hasConfiguredBackend } from '../api';
 import type { OrderItem, ProductItem } from '../mockData';
 import { ensureOfflineDbSeeded, offlineDb, type OfflineOrder } from '../lib/offlineDb';
+import { isOldSample } from '../lib/oldSample';
 import { StockError, nextOrderNumber, placeOrder } from '../lib/orderFlow';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
@@ -11,7 +12,7 @@ import { useOfflineSync } from './OfflineSyncContext';
 import { formatQuantity, localStamp } from '../utils/formatters';
 import { calculateOrderBreakdown, normalizeCouponCode, roundCurrency, type CheckoutCartItem, type DeliveryZone, type PaymentMethod } from '../utils/pricing';
 import { normalizeApiOrderToOrderItem } from '../utils/invoiceGenerator';
-import { getAccountVaultKey, loadAccountSnapshot, readPersistedSession, saveAccountSnapshot } from '../utils/accountVault';
+import { VISITOR_CART, cartKey, getAccountVaultKey, loadAccountSnapshot, readPersistedSession, saveAccountSnapshot } from '../utils/accountVault';
 import { isOwnOrder, ordersVisibleTo } from '../components/market/orderAccess';
 import type { CheckoutInfo, CheckoutStep, LineNote } from '../components/market/CheckoutSheet';
 import { lotTitle } from '../components/market/names';
@@ -21,8 +22,6 @@ import { CropArt } from '../ui/CropArt';
 
 const InvoiceModal = lazy(() => import('../components/common/InvoiceModal'));
 const CheckoutSheet = lazy(() => import('../components/market/CheckoutSheet'));
-
-const CART_STORAGE_KEY = 'agrihub_cart_v1';
 
 export type PlacedOrder = OrderItem & { buyerAccountEmail?: string };
 
@@ -88,8 +87,8 @@ const zoneFor = (address: string): DeliveryZone => {
 
 function readCart(user: any): CheckoutCartItem[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    const parsed = JSON.parse(localStorage.getItem(cartKey(getAccountVaultKey(user))) || 'null');
+    if (Array.isArray(parsed)) return parsed;
   } catch {
     // Unreadable cart: fall through to the account's saved one.
   }
@@ -157,7 +156,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!accountKey) {
-      setCartItems([]);
+      setCartItems(readCart(null));
       setLocalOrders([]);
       setCheckoutInfo(NOBODY);
       setDeliveryZone('dhaka');
@@ -169,7 +168,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setStep('cart');
       setLineNotes({});
     } else {
-      const snapshot = loadAccountSnapshot(currentUser), saved = snapshot?.cartItems ?? [];
+      const snapshot = loadAccountSnapshot(currentUser), saved = readCart(currentUser);
       // Lots picked before signing in join the account's saved cart. Another account's cart never does.
       setCartItems((now) => (owner === null ? [...saved, ...now.filter((i) => !saved.some((s) => s.productId === i.productId))] : saved));
       const info = infoFor(currentUser);
@@ -177,14 +176,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setDeliveryZone(zoneFor(info.deliveryAddress));
       void restoreOrders(currentUser, snapshot?.orders ?? []);
     }
+    // What a visitor picked now belongs to the account.
+    if (accountKey && owner === null) localStorage.removeItem(VISITOR_CART);
     setOwner(accountKey);
   }, [currentUser, accountKey, owner]);
 
   useEffect(() => {
     if (accountKey !== owner) return;
     try {
-      if (cartItems.length) localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
-      else localStorage.removeItem(CART_STORAGE_KEY);
+      // Before accounts had their own, a signed-in cart was kept where a visitor's is now.
+      if (accountKey && localStorage.getItem(cartKey(accountKey)) === null) localStorage.removeItem(VISITOR_CART);
+      if (cartItems.length || accountKey) localStorage.setItem(cartKey(accountKey), JSON.stringify(cartItems));
+      else localStorage.removeItem(VISITOR_CART);
       localStorage.removeItem('agrihub_orders_v1'); // earlier versions copied every order here
     } catch {
       // Storage is full or blocked: the cart lasts for this visit.
@@ -195,7 +198,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Another tab changed the cart: show the same one here, or the next save would undo it.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== CART_STORAGE_KEY || accountKey !== owner) return;
+      if (e.key !== cartKey(accountKey) || accountKey !== owner) return;
       try {
         const items = JSON.parse(e.newValue || '[]');
         if (Array.isArray(items)) setCartItems(items);
@@ -329,14 +332,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const notes: Record<number, LineNote> = {};
       const next = cartRef.current.map((i) => {
         const lot = lots.get(i.productId), left = lot && lot.status !== 'archived' ? Number(lot.quantityAvailable) || 0 : 0;
-        if (!lot || left < 1) {
+        // The number was given to another lot since: selling that one under the old name would be wrong.
+        const other = lot && lot.batchNumber !== i.batchNumber && lot.title !== i.title;
+        if (!lot || other || left < 1) {
           notes[i.productId] = { kind: 'gone' };
           return i;
         }
         const price = roundCurrency(Number(lot.unitPrice));
         if (price !== i.unitPrice) notes[i.productId] = { kind: 'price', was: i.unitPrice };
         if (i.quantity > left) notes[i.productId] = { kind: 'less', available: left };
-        return { ...i, unitPrice: price, maxAvailable: left, quantity: Math.min(i.quantity, left) };
+        return { ...i, title: lot.title, batchNumber: lot.batchNumber, farmerName: lot.farmerName, unitType: lot.unitType, unitPrice: price, maxAvailable: left, quantity: Math.min(i.quantity, left) };
       });
       const changed = Object.keys(notes).length > 0;
       if (changed || JSON.stringify(next) !== JSON.stringify(cartRef.current)) setCartItems(next);
@@ -547,7 +552,7 @@ function invoiceNumberFor(orderNumber: string): string {
 
 /** Puts back orders this account placed that the device no longer holds. What the device holds is newer, so it wins. */
 async function restoreOrders(user: any, saved: OrderItem[]): Promise<void> {
-  const own = saved.filter((o) => isOwnOrder(user, o));
+  const own = saved.filter((o) => isOwnOrder(user, o) && !isOldSample(o));
   if (!own.length) return;
   try {
     await ensureOfflineDbSeeded();

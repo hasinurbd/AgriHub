@@ -191,3 +191,21 @@ function insertProduct(PDO $pdo, array $row): int {
     )->execute(array_values($row));
     return (int)$pdo->lastInsertId();
 }
+
+/** Past orders read a lot's name, unit and batch number from the lot, so $fields stay as they are once somebody has ordered. */
+function keepOrderedFields(PDO $pdo, array $existing, array $row, array $fields): void {
+    $names = ['title' => 'name', 'unit_type' => 'unit', 'batch_number' => 'batch number'];
+    $changed = array_filter($fields, fn($f) => $row[$f] !== $existing[$f]);
+    if (!$changed) {
+        return;
+    }
+    $orders = $pdo->prepare('SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1');
+    $orders->execute([$existing['id']]);
+    if ($orders->fetch()) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        $what = implode(' and ', array_map(fn($f) => $names[$f], $changed));
+        sendJsonResponse(false, null, "Buyers have ordered from {$existing['batch_number']}, so its {$what} cannot change. Add a new lot instead.", 409, ['code' => 'ordered']);
+    }
+}

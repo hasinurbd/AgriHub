@@ -86,7 +86,7 @@ export async function enqueueOfflineMutation(change: QueuedChange): Promise<numb
     const plan = planChange(list, { ...change, payload, owner });
     if (plan.drop.length) await offlineDb.syncQueue.bulkDelete(plan.drop);
     if (plan.mergeInto) {
-      await offlineDb.syncQueue.update(plan.mergeInto, { entityLabel: change.entityLabel, payload: plan.payload, status: 'pending', lastError: undefined, updatedAt: now });
+      await offlineDb.syncQueue.update(plan.mergeInto, { idempotencyKey: idempotencyKey(change.entityType, change.operation, change.entityId), entityLabel: change.entityLabel, payload: plan.payload, status: 'pending', lastError: undefined, updatedAt: now });
       return plan.mergeInto;
     }
     if (!plan.add) return null;
@@ -137,6 +137,7 @@ async function markSynced(type: SyncEntityType, localId: number, serverId?: numb
   const more = await offlineDb.syncQueue.where('entityId').equals(localId)
     .filter((q) => q.entityType === type && q.status !== 'completed')
     .modify((q) => { q.baseServerUpdatedAt = patch.serverUpdatedAt; });
+  if (more) delete patch.quantityAvailable; // a later edit already shows here
   const syncStatus = more ? 'pending' : 'synced';
   if (!serverId || serverId === localId) {
     await table.update(localId, { ...patch, syncStatus, serverUpdatedAt: patch.serverUpdatedAt });
@@ -209,11 +210,11 @@ async function send(item: SyncQueueItem, role: string): Promise<Sent> {
       const body = productPayload(p) as any;
       const res = operation === 'create'
         ? await (admin ? AgriHubApi.createAdminProduct(body, key) : AgriHubApi.createProduct(body, key))
-        : await (admin ? AgriHubApi.updateAdminProduct({ ...body, id }, key) : AgriHubApi.updateProduct({ ...body, id }, key));
+        : await (admin ? AgriHubApi.updateAdminProduct({ ...body, id }, key) : AgriHubApi.updateProduct({ ...body, ...(p.quantity_was === undefined ? {} : { quantity_was: p.quantity_was }), id }, key));
       const made = res.data ?? {};
       return {
         serverId: operation === 'create' ? numbered(res) : undefined,
-        patch: { ...(made.updated_at ? { serverUpdatedAt: made.updated_at } : {}), ...(made.status ? { status: made.status } : {}), ...(made.batch_number ? { batchNumber: made.batch_number } : {}) }
+        patch: { ...(made.updated_at ? { serverUpdatedAt: made.updated_at } : {}), ...(made.status ? { status: made.status } : {}), ...(made.batch_number ? { batchNumber: made.batch_number } : {}), ...(made.quantity_available === undefined ? {} : { quantityAvailable: Number(made.quantity_available) }) }
       };
     }
 
@@ -400,7 +401,7 @@ async function sendAll(again: boolean): Promise<SyncRunSummary> {
     if (!item) break;
     const id = item.id!;
     tried.add(id);
-    await offlineDb.syncQueue.update(id, { status: 'syncing', updatedAt: new Date().toISOString() });
+    await offlineDb.syncQueue.update(id, { status: 'syncing', tried: true, updatedAt: new Date().toISOString() });
 
     try {
       // A farmer sends only the fields they changed, so there is nothing to clash with.
@@ -434,7 +435,9 @@ async function sendAll(again: boolean): Promise<SyncRunSummary> {
         await addSyncLog({ level: 'warning', action: 'WAITING', entityType: item.entityType, entityId: item.entityId, message: `"${item.entityLabel}" is waiting: ${awaitingAuth ? SIGN_IN : reason}` });
         break;
       }
-      await offlineDb.syncQueue.update(id, { status: 'failed', retryCount: item.retryCount + 1, lastError: reason, errorCode: api?.data?.code, updatedAt: now });
+      await offlineDb.syncQueue.update(id, { status: 'failed', tried: !api || Number(api.status) >= 500, retryCount: item.retryCount + 1, lastError: reason, errorCode: api?.data?.code, updatedAt: now });
+      // They have now been told what is left, so the next figure they set is counted from that.
+      if (api?.data?.code === 'stock_moved') await offlineDb.syncQueue.update(id, { payload: { ...item.payload, quantity_was: Number(api.data.data.quantity_available) } });
       if (item.operation !== 'delete') await tableFor(item.entityType).update(item.entityId, { syncStatus: 'error' });
       failed++;
       await addSyncLog({ level: 'error', action: 'REFUSED', entityType: item.entityType, entityId: item.entityId, message: `The server refused "${item.entityLabel}": ${reason}` });
@@ -456,7 +459,7 @@ export async function outcomeOf(queueItemId: number | null): Promise<SaveOutcome
 
 /* ---------- Whose records are on this device ---------- */
 
-const HOLDER_KEY = 'agrihub_records_of';
+export const HOLDER_KEY = 'agrihub_records_of';
 
 /**
  * Makes the server records on this device those of `owner`. Whoever was here before takes theirs along: the
@@ -545,6 +548,8 @@ export async function resolveSyncConflict(conflictId: number, resolution: 'local
       ? { ...values, unit_price: values.unitPrice, quantity_available: values.quantityAvailable }
       : values;
     await offlineDb.syncQueue.update(queueItemId, {
+      idempotencyKey: idempotencyKey(type, 'update', entityId),
+      tried: false,
       payload: { ...conflict.localData, ...snake },
       baseServerUpdatedAt: conflict.serverUpdatedAt || undefined,
       status: 'pending',

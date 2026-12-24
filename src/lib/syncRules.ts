@@ -10,7 +10,7 @@ export function accountKeyFor(server: string, user: { id?: number | string; is_d
   return server && user && !user.is_demo && user.id !== undefined && user.id !== null ? ownerOf(server, user.id) : null;
 }
 
-type Waiting = Pick<SyncQueueItem, 'id' | 'entityType' | 'entityId' | 'operation' | 'status' | 'payload' | 'owner'>;
+type Waiting = Pick<SyncQueueItem, 'id' | 'entityType' | 'entityId' | 'operation' | 'status' | 'payload' | 'owner' | 'tried'>;
 interface Change {
   entityType: SyncEntityType;
   entityId: number;
@@ -24,7 +24,8 @@ const STEPWISE: SyncEntityType[] = ['order', 'shipment'];
 
 /**
  * What a new change does to the waiting ones: which to drop, which one takes it in, and whether it needs a
- * line of its own. Changes of another account are never touched.
+ * line of its own. Changes of another account are never touched. One the server may already have taken is left
+ * as it was sent: a retry of it is answered with the first reply, so anything added to it would be lost.
  */
 export function planChange(list: Waiting[], change: Change): { drop: number[]; mergeInto?: number; payload: Record<string, any>; add: boolean } {
   const { _verificationOnly, ...rest } = change.payload;
@@ -32,13 +33,16 @@ export function planChange(list: Waiting[], change: Change): { drop: number[]; m
   const last = same[same.length - 1];
   if (last && change.operation === 'delete') {
     // The server never knew about a record that was made and deleted here.
-    return { drop: same.map((q) => q.id!), payload: change.payload, add: !same.some((q) => q.operation === 'create') };
+    const made = same.find((q) => q.operation === 'create');
+    return { drop: same.filter((q) => !(q === made && q.tried)).map((q) => q.id!), payload: change.payload, add: !made || Boolean(made.tried) };
   }
-  if (last && last.operation !== 'delete' && change.operation === 'update' && !STEPWISE.includes(change.entityType)) {
+  if (last && !last.tried && last.operation !== 'delete' && change.operation === 'update' && !STEPWISE.includes(change.entityType)) {
     // A tick on "verified" alone must not turn a full edit into a partial one.
     const payload = { ...last.payload, ...rest };
     if (_verificationOnly && last.payload._verificationOnly) payload._verificationOnly = true;
     else delete payload._verificationOnly;
+    // The stock figure is counted from the one seen before the first of the edits.
+    if (last.payload.quantity_was !== undefined) payload.quantity_was = last.payload.quantity_was;
     return { drop: [], mergeInto: last.id, payload, add: false };
   }
   return { drop: [], payload: change.payload, add: true };
@@ -63,7 +67,7 @@ export function changedFields(before: Record<string, any>, after: Record<string,
 }
 
 /** What the server's answer means for a change that did not go through. */
-export function verdict(error: { status?: number; isNetworkError?: boolean } | null): 'refused' | 'signed-out' | 'later' {
-  if (!error || error.isNetworkError || error.status === 429 || error.status === 503) return error ? 'later' : 'refused';
+export function verdict(error: { status?: number; isNetworkError?: boolean; data?: any } | null): 'refused' | 'signed-out' | 'later' {
+  if (!error || error.isNetworkError || error.status === 429 || error.status === 503 || error.data?.code === 'in_progress') return error ? 'later' : 'refused';
   return error.status === 401 ? 'signed-out' : 'refused';
 }

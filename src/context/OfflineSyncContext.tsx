@@ -263,7 +263,10 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       if (onServer && actorRole === 'farmer' && operation === 'update') {
         // Only the fields they changed, so stock that an order took meanwhile is not put back.
         const before = await offlineDb.products.get(Number(product.id));
-        if (before) payload = changedFields(productPayload(before), productPayload(apiPayload));
+        if (before) {
+          payload = changedFields(productPayload(before), productPayload(apiPayload));
+          if (payload.quantity_available !== undefined) payload.quantity_was = before.quantityAvailable;
+        }
       }
       return saveRecord('product', offlineDb.products, product, operation, product.title, payload);
     },

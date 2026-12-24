@@ -467,7 +467,7 @@ flowchart
 | \`/inquiries/create.php\` | Anyone, with a limit | Receives the contact form |
 | \`/admin/*.php\`, \`/inquiries/index.php\` | Office | Members, lots, categories, history, enquiries |
 
-Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that changes something must be JSON and must come from an allowed website. Send \`X-Idempotency-Key\` to make a repeated request safe. A farmer or transport partner the office has not verified yet gets 403 with the code \`unverified\`.
+Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that changes something must be JSON and must come from an allowed website. Send \`X-Idempotency-Key\` to make a repeated request safe. A farmer or transport partner the office has not verified yet gets 403 with the code \`unverified\`. A page may send \`X-Agrihub-Member\` with its member's number: if another account has signed in since, the answer is 401 with the code \`other_account\`. Once a lot has orders, its name, unit and batch number stay as they are.
 `
     ],
     [
@@ -495,7 +495,7 @@ Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that 
 | \`/inquiries/create.php\` | যে কেউ, সীমিত হারে | যোগাযোগের বার্তা নেওয়া |
 | \`/admin/*.php\`, \`/inquiries/index.php\` | অফিস | সদস্য, লট, ক্যাটাগরি, ইতিহাস, জিজ্ঞাসা |
 
-সব উত্তর JSON, তাতে \`success\`, \`message\` ও \`data\` থাকে। কিছু বদলানোর অনুরোধ JSON হতে হবে এবং অনুমোদিত ওয়েবসাইট থেকে আসতে হবে। একই অনুরোধ দুবার গেলেও যেন ক্ষতি না হয়, সে জন্য \`X-Idempotency-Key\` পাঠান। অফিস এখনও যাচাই করেনি এমন কৃষক বা পরিবহন সহযোগী 403 পান, সঙ্গে \`unverified\` কোড।
+সব উত্তর JSON, তাতে \`success\`, \`message\` ও \`data\` থাকে। কিছু বদলানোর অনুরোধ JSON হতে হবে এবং অনুমোদিত ওয়েবসাইট থেকে আসতে হবে। একই অনুরোধ দুবার গেলেও যেন ক্ষতি না হয়, সে জন্য \`X-Idempotency-Key\` পাঠান। অফিস এখনও যাচাই করেনি এমন কৃষক বা পরিবহন সহযোগী 403 পান, সঙ্গে \`unverified\` কোড। পাতা \`X-Agrihub-Member\` দিয়ে সদস্যের নম্বর পাঠাতে পারে: এর মধ্যে অন্য অ্যাকাউন্ট সাইন ইন করলে উত্তর আসে 401, কোড \`other_account\`। লটে অর্ডার এলে তার নাম, একক ও ব্যাচ নম্বর আর বদলায় না।
 `
     ]
   ),

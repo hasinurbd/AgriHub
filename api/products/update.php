@@ -1,6 +1,7 @@
 <?php
 /* POST /products/update.php {id, ...the fields of create.php, status}: the farmer who owns the lot, or an admin.
-   A field that is not sent keeps its value. */
+   A field that is not sent keeps its value. quantity_was is the stock the sender saw when they set quantity_available:
+   what orders have taken since is taken off the new figure too. */
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/catalog.php';
@@ -28,19 +29,21 @@ if ($user['role'] === 'farmer' && $existing['farmer_id'] !== $user['id']) {
     sendJsonResponse(false, null, 'This lot belongs to another farmer.', 403);
 }
 
+$was = numberField($input, 'quantity_was');
+$wanted = numberField($input, 'quantity_available');
+if ($was !== null && $wanted !== null && $wanted > 0) {
+    $left = round($wanted + $existing['quantity_available'] - $was, 2);
+    if ($left < 0) {
+        $pdo->rollBack();
+        sendJsonResponse(false, ['quantity_available' => $existing['quantity_available']], "Orders have come in since: {$existing['quantity_available']} {$existing['unit_type']} is left of {$existing['batch_number']}. Set the stock again.", 409, ['code' => 'stock_moved']);
+    }
+    $input['quantity_available'] = $left;
+}
 $input += $existing;
 $farmerId = $user['role'] === 'admin' ? ((int)$input['farmer_id'] ?: $existing['farmer_id']) : $user['id'];
 $row = readProductInput($pdo, $input, $farmerId, $existing);
 
-if ($user['role'] === 'farmer' && $row['batch_number'] !== $existing['batch_number']) {
-    $orders = $pdo->prepare('SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1');
-    $orders->execute([$id]);
-    if ($orders->fetch()) {
-        $pdo->rollBack();
-        sendJsonResponse(false, null, "Buyers have ordered from {$existing['batch_number']}, so its batch number stays as it is.", 409);
-    }
-}
-
+keepOrderedFields($pdo, $existing, $row, $user['role'] === 'farmer' ? ['title', 'unit_type', 'batch_number'] : ['unit_type']);
 updateProduct($pdo, $id, $row);
 $pdo->commit();
 

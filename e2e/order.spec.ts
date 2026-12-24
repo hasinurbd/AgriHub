@@ -83,3 +83,30 @@ test('two tabs share one cart, and a quantity is never guessed', async ({ contex
   await expect(other.getByText(/Whole kg only/)).toBeVisible();
   await expect(other.getByRole('button', { name: /^Add 125 kg/ })).toHaveCount(0);
 });
+
+test('each account keeps its own cart, and a new tab empties nobody’s', async ({ context, page }) => {
+  await prefs(page);
+  await open(page, `/marketplace/${BATCH}`);
+  // Two sessions that end with their tabs, as with "Keep me signed in" off.
+  const signIn = (tab: typeof page, email: string, id: number) =>
+    tab.evaluate(([email, id]) => {
+      localStorage.removeItem('agrihub_active_session_v1');
+      sessionStorage.setItem('agrihub_active_session_v1', JSON.stringify({ id, role: 'buyer', full_name: String(email), email, is_demo: true, is_verified: true }));
+    }, [email, id] as const).then(() => tab.reload());
+  await signIn(page, 'first@example.com', 9001);
+  await page.getByRole('button', { name: /^Add \d+ kg to the cart/ }).click();
+  await expect(page.getByRole('button', { name: 'Open cart (1)' })).toHaveCount(1);
+
+  const other = await context.newPage();
+  await open(other, '/marketplace/BATCH-2026-VEG-107');
+  await expect(other.getByRole('button', { name: 'Open cart (0)' })).toHaveCount(1);
+  await signIn(other, 'second@example.com', 9002);
+  await other.getByRole('button', { name: /^Add \d+ kg to the cart/ }).click();
+  await expect(other.getByRole('button', { name: 'Open cart (1)' })).toHaveCount(1);
+
+  await expect(page.getByRole('button', { name: 'Open cart (1)' })).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Open cart (1)' })).toHaveCount(1);
+  const carts = await page.evaluate(() => ['first', 'second'].map((n) => JSON.parse(localStorage.getItem(`agrihub_cart_v1:${n}@example.com`) ?? '[]').map((i: any) => i.batchNumber)));
+  expect(carts).toEqual([[BATCH], ['BATCH-2026-VEG-107']]);
+});

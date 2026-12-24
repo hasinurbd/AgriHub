@@ -5,16 +5,17 @@ import {
   getApiBaseUrl,
   hasConfiguredBackend,
   isDemoModeEnabled,
-  setApiBaseUrl
+  setApiBaseUrl,
+  setPageMember
 } from '../api';
 import { INITIAL_USERS } from '../mockData';
 import { ensureOfflineDbSeeded, offlineDb, onServer } from '../lib/offlineDb';
 import { accountKeyFor } from '../lib/syncRules';
-import { adoptAccount } from '../lib/syncService';
+import { HOLDER_KEY, adoptAccount } from '../lib/syncService';
 import {
   ACTIVE_SESSION_KEY,
   applySavedProfileToUser,
-  clearAfterEndedTabSession,
+  endTabSession,
   hashOldPasswords,
   hashPassword,
   moveAccountSnapshot,
@@ -201,7 +202,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<any | null>(() => {
-    clearAfterEndedTabSession();
     const saved = readPersistedSession();
     if (onServer && saved?.is_demo) { // a sample account means nothing to a server
       writePersistedSession(null);
@@ -216,6 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [apiUrl, setApiUrlState] = useState<string>(getApiBaseUrl());
 
   const sessionVersionRef = useRef<number>(0);
+  setPageMember(onServer && currentUser && !currentUser.is_demo ? currentUser.id : null);
 
   const checkConnection = useCallback(async () => {
     const startVersion = sessionVersionRef.current;
@@ -294,6 +295,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Signing in or out in another tab applies here too.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
+      if (onServer && e.key === HOLDER_KEY) {
+        // The server knows one account per browser: a tab that belongs to somebody else is signed out.
+        const here = readPersistedSession();
+        if (!here || accountKeyFor(getApiBaseUrl(), here) === e.newValue) return;
+        sessionVersionRef.current += 1;
+        endTabSession();
+        const now = readPersistedSession();
+        setCurrentUser(accountKeyFor(getApiBaseUrl(), now) === e.newValue ? now : null);
+        return;
+      }
       if (e.key !== ACTIVE_SESSION_KEY && e.key !== null) return;
       sessionVersionRef.current += 1;
       setCurrentUser(readPersistedSession());
@@ -591,7 +602,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCurrentUser(null);
       try {
         localStorage.removeItem('agrihub_user');
-        localStorage.removeItem('agrihub_cart_v1');
         localStorage.removeItem('agrihub_orders_v1');
       } catch {
         // Ignore storage errors

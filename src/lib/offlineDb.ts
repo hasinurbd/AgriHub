@@ -68,6 +68,8 @@ export interface SyncQueueItem {
   errorCode?: string;
   /** The server account that made the change. Nobody else's sign-in sends or shows it. */
   owner?: string;
+  /** It has gone out at least once and the answer never came, so the server may have it. */
+  tried?: boolean;
   /** The record as its owner left it, kept while they are signed out. */
   row?: Record<string, any>;
   createdAt: string;
@@ -188,7 +190,7 @@ async function replaceOldSample(): Promise<boolean> {
     return false;
   }
   for (const table of [offlineDb.products, offlineDb.categories, offlineDb.users, offlineDb.orders, offlineDb.shipments, offlineDb.warehouses] as Table<any, number>[]) {
-    await table.filter((row) => row.syncStatus === 'synced' && isOldSample(row)).delete();
+    await table.filter((row) => isOldSample(row)).delete();
   }
   return true;
 }

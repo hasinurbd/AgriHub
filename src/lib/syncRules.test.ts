@@ -51,6 +51,19 @@ describe('what is sent as one', () => {
     expect(list[0]).toMatchObject({ operation: 'create', payload: { title: 'Guava', unit_price: 85 } });
     expect(queue([{ ...lot, operation: 'create', payload: {} }, { ...lot, operation: 'delete', payload: {} }])).toEqual([]);
   });
+  it('never adds to a change the server may already have taken', () => {
+    const lot = { entityType: 'product' as const, entityId: 12, operation: 'update' as const, owner: farmer };
+    const sent = item({ payload: { unit_price: 95 }, tried: true });
+    expect(planChange([sent], { ...lot, payload: { unit_price: 100 } })).toMatchObject({ drop: [], add: true, payload: { unit_price: 100 } });
+    const made = item({ entityId: -5, operation: 'create', tried: true });
+    // It may be on the server, so it is numbered first and deleted after.
+    expect(planChange([made], { ...lot, entityId: -5, operation: 'delete', payload: {} })).toMatchObject({ drop: [], add: true });
+  });
+  it('counts a stock edit from the figure seen before the first one', () => {
+    const lot = { entityType: 'product' as const, entityId: 12, operation: 'update' as const, owner: farmer };
+    const [one] = queue([{ ...lot, payload: { quantity_available: 1500, quantity_was: 1400 } }, { ...lot, payload: { quantity_available: 1600, quantity_was: 1500 } }]);
+    expect(one.payload).toEqual({ quantity_available: 1600, quantity_was: 1400 });
+  });
   it('sends every step of an order, one it could legally take after the other', () => {
     for (const operation of ['update', 'create'] as const) {
       const order = { entityType: 'order' as const, entityId: operation === 'create' ? -9 : 9, owner: admin };
@@ -90,6 +103,7 @@ describe('what may go now', () => {
     expect([403, 422, 409, 404].map((status) => verdict({ status }))).toEqual(['refused', 'refused', 'refused', 'refused']);
     expect(verdict({ status: 401 })).toBe('signed-out');
     expect([verdict({ isNetworkError: true }), verdict({ status: 503 }), verdict({ status: 429 })]).toEqual(['later', 'later', 'later']);
+    expect(verdict({ status: 409, data: { code: 'in_progress' } })).toBe('later');
   });
   it('sends only the fields a farmer changed', () => {
     const was = { title: 'Guava', unit_price: 80, quantity_available: 900, expiry_date: null, storage_temp_celsius: NaN };

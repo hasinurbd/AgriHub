@@ -185,7 +185,7 @@ function MoneyFlow({ held, paid, due, counts }: { held: number; paid: number; du
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm text-ink-3">{tr('Your lots only, before any delivery charge or tax the buyer pays.', 'শুধু আপনার লটের হিসাব; ক্রেতার ডেলিভারি ও কর এতে নেই।')}</p>
+      <p className="mt-3 text-sm text-ink-3">{tr('Your lots only, before any delivery charge or VAT the buyer pays.', 'শুধু আপনার লটের হিসাব; ক্রেতার ডেলিভারি ও ভ্যাট এতে নেই।')}</p>
     </section>
   );
 }

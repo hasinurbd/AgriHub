@@ -84,7 +84,7 @@ export default function AgriAssistantWidget() {
 
 const CONTROL = 'a[href],button,input,select,textarea,label,[role="button"],[role="slider"],[role="tab"],summary';
 /** Pages composed to the edges of the screen, where the button may not cover text or drawings either. */
-const COMPOSED = ['/', '/how-it-works'];
+const COMPOSED = ['/', '/how-it-works', '/farmer', '/buyer', '/logistics'];
 
 const hasOwnText = (el: Element) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
 
@@ -128,7 +128,7 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
   const { pathname } = useLocation();
   const story = pathname === '/';
   // Small where a label would sit on the page's own text.
-  const small = story || pathname === '/docs';
+  const small = story || ['/docs', '/farmer', '/buyer', '/logistics'].includes(pathname);
   const [place, setPlace] = useState<{ away: boolean; lift: number }>({ away: true, lift: 0 });
 
   // Steps aside for the page's own controls, and while someone is typing on a phone.

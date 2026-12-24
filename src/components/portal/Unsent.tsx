@@ -9,7 +9,11 @@ import type { Run } from './kit';
 import type { Tr } from './validate';
 
 const refusal = (reason: string, code: string | undefined, tr: Tr) =>
-  code === 'unverified'
+  code === 'ordered'
+    ? tr(reason, 'ক্রেতারা এই লট থেকে অর্ডার করেছেন, তাই এর নাম, একক বা ব্যাচ নম্বর আর বদলানো যাবে না। নতুন লট দিন।')
+    : code === 'stock_moved'
+    ? tr(reason, 'এর মধ্যে নতুন অর্ডার এসেছে, তাই মজুত আপনার জানা পরিমাণের চেয়ে কম। পরিমাণ আবার ঠিক করুন।')
+    : code === 'unverified'
     ? tr('We are still checking your papers. Try this again once your account is verified.', 'আপনার কাগজপত্র এখনও দেখা হচ্ছে। অ্যাকাউন্ট যাচাই হলে আবার চেষ্টা করুন।')
     : tr(reason, `সার্ভার জানিয়েছে: ${reason}`);
 

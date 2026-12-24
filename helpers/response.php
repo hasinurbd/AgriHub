@@ -39,7 +39,7 @@ if ($originAllowed) {
     header("Access-Control-Allow-Origin: {$requestOrigin}");
     header('Access-Control-Allow-Credentials: true');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Idempotency-Key, ngrok-skip-browser-warning');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Idempotency-Key, X-Agrihub-Member, ngrok-skip-browser-warning');
     header('Access-Control-Expose-Headers: Retry-After');
     header('Access-Control-Max-Age: 86400');
 }
@@ -169,6 +169,12 @@ function destroyAuthSession(): void {
     }
 }
 
+/** True when the page was opened by another member than the one signed in now: a second tab changed the account. */
+function pageIsAnotherMembers(): bool {
+    $page = (string)($_SERVER['HTTP_X_AGRIHUB_MEMBER'] ?? '');
+    return $page !== '' && !empty($_SESSION['user_id']) && $page !== (string)(int)$_SESSION['user_id'];
+}
+
 /** The signed-in member as stored now, or null. Role and verification are never taken from the session. */
 function currentMember(): ?array {
     static $member = false;
@@ -176,7 +182,7 @@ function currentMember(): ?array {
         return $member;
     }
     $member = null;
-    if (empty($_SESSION['user_id'])) {
+    if (empty($_SESSION['user_id']) || pageIsAnotherMembers()) {
         return null;
     }
     $stmt = Database::getConnection()->prepare('SELECT * FROM users WHERE id = ?');
@@ -210,6 +216,9 @@ function publicMember(array $user): array {
 function requireAuth(): array {
     $member = currentMember();
     if (!$member) {
+        if (pageIsAnotherMembers()) {
+            sendJsonResponse(false, null, 'Another account has signed in to this browser since this page was opened. Sign in again.', 401, ['code' => 'other_account']);
+        }
         sendJsonResponse(false, null, 'Please sign in first.', 401);
     }
     return $member;
@@ -259,7 +268,7 @@ function beginIdempotentRequest(int $userId): void {
     $stmt->execute([$userId, $key]);
     $done = $stmt->fetch();
     if (!$done || $done['status_code'] === null) {
-        sendJsonResponse(false, null, 'This request is already being processed.', 409);
+        sendJsonResponse(false, null, 'This request is already being processed.', 409, ['code' => 'in_progress']);
     }
     if ($done['endpoint'] !== $endpoint) {
         sendJsonResponse(false, null, 'This idempotency key was used for a different request.', 422);

@@ -35,9 +35,12 @@ export function getAccountVaultKey(user: { email?: string; id?: number | string 
   return null;
 }
 
+/* Every account has a cart of its own, and so has a visitor. Tabs of the same person share it. */
+export const VISITOR_CART = 'agrihub_cart_v1';
+export const cartKey = (account: string | null) => (account ? `${VISITOR_CART}:${account}` : VISITOR_CART);
+
 /* "Keep me signed in" on: the session lives in localStorage and survives closing the browser.
    Off: it lives in sessionStorage, so it ends with the tab. */
-const EPHEMERAL_KEY = 'agrihub_session_this_tab_only';
 
 function readFrom(storage: Storage): any | null {
   try {
@@ -62,16 +65,13 @@ export function writePersistedSession(user: any | null, remember?: boolean): voi
     if (!user) {
       sessionStorage.removeItem(ACTIVE_SESSION_KEY);
       localStorage.removeItem(ACTIVE_SESSION_KEY);
-      localStorage.removeItem(EPHEMERAL_KEY);
       return;
     }
     const keep = remember ?? sessionStorage.getItem(ACTIVE_SESSION_KEY) === null;
     if (keep) {
       sessionStorage.removeItem(ACTIVE_SESSION_KEY);
-      localStorage.removeItem(EPHEMERAL_KEY);
     } else {
       localStorage.removeItem(ACTIVE_SESSION_KEY);
-      localStorage.setItem(EPHEMERAL_KEY, '1');
     }
     (keep ? localStorage : sessionStorage).setItem(ACTIVE_SESSION_KEY, JSON.stringify(user));
   } catch {
@@ -79,11 +79,10 @@ export function writePersistedSession(user: any | null, remember?: boolean): voi
   }
 }
 
-/** A tab-only session that ended with its tab leaves the cart behind; the next person must not see it. */
-export function clearAfterEndedTabSession(): void {
+/** Ends the session of this tab and leaves the other tabs as they are. */
+export function endTabSession(): void {
   try {
-    if (localStorage.getItem(EPHEMERAL_KEY) !== '1' || readPersistedSession()) return;
-    for (const key of [EPHEMERAL_KEY, 'agrihub_cart_v1', 'agrihub_orders_v1']) localStorage.removeItem(key);
+    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
   } catch {
     // Ignore storage issues
   }
@@ -168,6 +167,7 @@ export function moveAccountSnapshot(fromEmail: string, toEmail: string): void {
     if (!vaults[from]) return;
     vaults[to] = vaults[from];
     delete vaults[from];
+    localStorage.removeItem(cartKey(from));
     localStorage.setItem(ACCOUNT_VAULT_KEY, JSON.stringify(vaults));
   } catch {
     // Ignore storage issues

@@ -238,6 +238,14 @@ export class ApiError extends Error {
   }
 }
 
+let pageMember: string | null = null;
+/** Who this page belongs to. The server refuses its requests once another tab has signed in as somebody else. */
+export function setPageMember(id: number | string | null): void {
+  pageMember = id === null ? null : String(id);
+}
+/** Signing in and out, and asking who is signed in, are not done as anybody. */
+const AS_NOBODY = /^\/auth\/(me|login|logout|register)\.php/;
+
 /**
  * Universal fetch wrapper for AgriHub PHP endpoints
  * Sends credentials for cross-origin PHP sessions and optional idempotency keys for offline sync
@@ -261,6 +269,8 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   if (/\.ngrok(-free)?\.(app|dev|io)\b/i.test(base) && !headers['ngrok-skip-browser-warning']) {
     headers['ngrok-skip-browser-warning'] = 'true';
   }
+
+  if (pageMember && !AS_NOBODY.test(endpoint)) headers['X-Agrihub-Member'] = pageMember;
 
   if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';

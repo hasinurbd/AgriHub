@@ -41,6 +41,7 @@ if ($method === 'DELETE') {
 }
 
 $row = readProductInput($pdo, $input, (int)($input['farmer_id'] ?? 0) ?: $existing['farmer_id'], $existing);
+keepOrderedFields($pdo, $existing, $row, ['unit_type']);
 updateProduct($pdo, $id, $row);
 recordAuditLog($pdo, $admin['id'], 'PRODUCT_UPDATED', ['product_id' => $id, 'batch_number' => $row['batch_number'], 'title' => $row['title'], 'status' => $row['status']]);
 sendJsonResponse(true, findProduct($pdo, $id), 'Lot saved.');
