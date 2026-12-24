@@ -1,6 +1,6 @@
 /* Messages sent from the contact page. Kept in this browser, and sent to the
    backend as well when one is configured. The admin console reads the same list. */
-import { getApiBaseUrl, hasConfiguredBackend } from '../api';
+import { AgriHubApi, getApiBaseUrl, hasConfiguredBackend } from '../api';
 
 export type InquiryStatus = 'new' | 'in_progress' | 'closed';
 
@@ -16,6 +16,8 @@ export interface Inquiry {
   status: InquiryStatus;
   delivered: boolean;
   createdAt: string;
+  /** The status was changed here and the server has not heard yet. */
+  statusUnsent?: boolean;
 }
 
 const KEY = 'agrihub_inquiries_v1';
@@ -63,7 +65,28 @@ export async function submitInquiry(input: Omit<Inquiry, 'id' | 'reference' | 's
 }
 
 export function setInquiryStatus(id: string, status: InquiryStatus) {
-  store(listInquiries().map((r) => (r.id === id ? { ...r, status } : r)));
+  const shared = hasConfiguredBackend();
+  store(listInquiries().map((r) => (r.id === id ? { ...r, status, statusUnsent: shared } : r)));
+  if (shared) void sendStatus(id, status).catch(() => undefined); // sent again at the next refresh
+}
+
+async function sendStatus(id: string, status: InquiryStatus) {
+  await AgriHubApi.updateInquiry(id, status);
+  store(listInquiries().map((r) => (r.id === id && r.status === status ? { ...r, statusUnsent: false } : r)));
+}
+
+/** Brings in what others have sent to the server. Does nothing without one. */
+export async function refreshInquiries(): Promise<void> {
+  if (!hasConfiguredBackend()) return;
+  for (const row of listInquiries()) if (row.statusUnsent) await sendStatus(row.id, row.status).catch(() => undefined);
+  const { data } = await AgriHubApi.getInquiries();
+  if (!Array.isArray(data)) return;
+  const local = new Map(listInquiries().map((r) => [String(r.id), r]));
+  for (const raw of data) {
+    const known = local.get(String(raw.id));
+    local.set(String(raw.id), { ...(raw as Inquiry), id: String(raw.id), delivered: true, ...(known?.statusUnsent ? { status: known.status, statusUnsent: true } : {}) });
+  }
+  store([...local.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 }
 
 export function deleteInquiry(id: string) {

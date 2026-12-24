@@ -1,91 +1,111 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - Create Cold-Chain Shipment Assignment
- * File: api/logistics/create.php
- * Method: POST
- * Role: Admin, Supplier
- * =====================================================================
- */
+/* POST /logistics/create.php: puts a confirmed order on a truck. A carrier takes it on itself; an admin picks the carrier. */
 
 require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/orders.php';
+requireMethod('POST');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendJsonResponse(false, null, 'Method not allowed. Use POST.', 405);
-}
-
-$user = requireRole(['admin', 'supplier']);
+$user = requireRole('admin', 'supplier');
 $input = getJsonInput();
+$pdo = Database::getConnection();
 
 $orderId = (int)($input['order_id'] ?? 0);
-$supplierId = ($user['role'] === 'admin' && !empty($input['supplier_id'])) ? (int)$input['supplier_id'] : $user['id'];
-$originHub = trim((string)($input['origin_hub'] ?? ''));
-$destinationHub = trim((string)($input['destination_hub'] ?? ''));
-$vehicleNumber = trim((string)($input['vehicle_number'] ?? ''));
-$driverName = trim((string)($input['driver_name'] ?? ''));
-$driverPhone = trim((string)($input['driver_phone'] ?? ''));
-$temperature = isset($input['temperature_celsius']) && $input['temperature_celsius'] !== '' ? (float)$input['temperature_celsius'] : 4.5;
-$estimatedDelivery = !empty($input['estimated_delivery']) ? trim((string)$input['estimated_delivery']) : date('Y-m-d H:i:s', strtotime('+18 hours'));
+$supplierId = $user['role'] === 'admin' ? (int)($input['supplier_id'] ?? 0) : $user['id'];
+$origin = textField($input, 'origin_hub');
+$destination = textField($input, 'destination_hub');
+$vehicle = textField($input, 'vehicle_number');
+$driver = textField($input, 'driver_name');
+$driverPhone = textField($input, 'driver_phone');
+$reading = numberField($input, 'temperature_celsius');
+$target = numberField($input, 'target_temp_celsius');
+$etaText = textField($input, 'estimated_delivery');
+$eta = $etaText !== '' ? date_create($etaText) : date_create('+18 hours');
 
-if ($orderId <= 0 || $originHub === '' || $destinationHub === '') {
-    sendJsonResponse(false, null, 'Order ID, origin hub, and destination hub are required.', 422);
+$errors = [];
+if ($orderId <= 0) {
+    $errors[] = 'Choose the order to carry.';
+}
+if ($origin === '' || $destination === '' || mb_strlen($origin) > 150 || mb_strlen($destination) > 150) {
+    $errors[] = 'Enter where the trip starts and ends.';
+}
+if (!$eta) {
+    $errors[] = 'The expected arrival is not a date.';
+}
+foreach ([$reading, $target] as $temp) {
+    if ($temp !== null && ($temp < -40 || $temp > 60)) {
+        $errors[] = 'Temperatures must be between -40°C and 60°C.';
+        break;
+    }
+}
+if (strlen($vehicle) > 40 || mb_strlen($driver) > 100 || strlen($driverPhone) > 25) {
+    $errors[] = 'One of the fields is too long.';
+}
+if ($errors) {
+    failValidation($errors);
 }
 
-try {
-    $pdo = Database::getConnection();
-
-    $orderStmt = $pdo->prepare("SELECT id, order_number, order_status FROM orders WHERE id = :id LIMIT 1");
-    $orderStmt->execute([':id' => $orderId]);
-    $order = $orderStmt->fetch();
-    if (!$order) {
-        sendJsonResponse(false, null, 'Order not found.', 404);
-    }
-    if ($order['order_status'] === 'cancelled') {
-        sendJsonResponse(false, null, 'Cannot assign shipment to a cancelled order.', 409);
-    }
-
-    $supStmt = $pdo->prepare("SELECT id FROM users WHERE id = :id LIMIT 1");
-    $supStmt->execute([':id' => $supplierId]);
-    if (!$supStmt->fetch()) {
-        sendJsonResponse(false, null, 'Assigned transport supplier does not exist.', 404);
-    }
-
-    $trackingCode = 'TRK-COLD-' . date('Y') . '-' . str_pad((string)mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT);
-
-    $stmt = $pdo->prepare(
-        "INSERT INTO logistics_shipments
-            (tracking_code, order_id, supplier_id, vehicle_number, driver_name, driver_phone, temperature_celsius, origin_hub, destination_hub, status, estimated_delivery)
-         VALUES
-            (:tracking_code, :order_id, :supplier_id, :vehicle_number, :driver_name, :driver_phone, :temperature_celsius, :origin_hub, :destination_hub, 'assigned', :estimated_delivery)"
-    );
-    $stmt->execute([
-        ':tracking_code'       => $trackingCode,
-        ':order_id'            => $orderId,
-        ':supplier_id'         => $supplierId,
-        ':vehicle_number'      => $vehicleNumber ?: 'REEFER-BD-101',
-        ':driver_name'         => $driverName ?: $user['full_name'],
-        ':driver_phone'        => $driverPhone ?: null,
-        ':temperature_celsius' => $temperature,
-        ':origin_hub'          => $originHub,
-        ':destination_hub'     => $destinationHub,
-        ':estimated_delivery'  => $estimatedDelivery
-    ]);
-
-    $shipmentId = (int)$pdo->lastInsertId();
-
-    recordAuditLog($pdo, $user['id'], 'SHIPMENT_ASSIGNED', [
-        'shipment_id'   => $shipmentId,
-        'tracking_code' => $trackingCode,
-        'order_number'  => $order['order_number']
-    ]);
-
-    sendJsonResponse(true, [
-        'id'            => $shipmentId,
-        'tracking_code' => $trackingCode,
-        'order_id'      => $orderId,
-        'status'        => 'assigned'
-    ], 'Cold-chain shipment assigned successfully.', 201);
-} catch (PDOException $e) {
-    error_log("Create shipment error: " . $e->getMessage());
-    sendJsonResponse(false, null, 'Failed to create shipment assignment.', 500);
+if (!$supplierId) {
+    // With no carrier named and only one on the books, the choice is made.
+    $carriers = $pdo->query("SELECT id FROM users WHERE role = 'supplier' AND is_verified = 1 LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+    $supplierId = count($carriers) === 1 ? (int)$carriers[0] : 0;
 }
+$check = $pdo->prepare("SELECT 1 FROM users WHERE id = ? AND role = 'supplier'");
+$check->execute([$supplierId]);
+if (!$check->fetch()) {
+    failValidation(['Choose a carrier from the list.']);
+}
+
+$pdo->beginTransaction();
+$stmt = $pdo->prepare('SELECT id, order_number, order_status FROM orders WHERE id = ? FOR UPDATE');
+$stmt->execute([$orderId]);
+$order = $stmt->fetch();
+$stmt->closeCursor();
+if (!$order || !in_array($order['order_status'], ['confirmed', 'processing'], true)) {
+    $pdo->rollBack();
+    sendJsonResponse(false, null, $order ? "An order that is {$order['order_status']} cannot be put on a truck." : 'Order not found.', $order ? 409 : 404);
+}
+
+if ($target === null) {
+    // The coldest storage temperature among the lots on board.
+    $stmt = $pdo->prepare('SELECT MIN(p.storage_temp_celsius) FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?');
+    $stmt->execute([$orderId]);
+    $coldest = $stmt->fetchColumn();
+    $target = $coldest !== null && $coldest !== false ? (float)$coldest : null;
+}
+
+$insert = $pdo->prepare(
+    "INSERT INTO logistics_shipments (tracking_code, order_id, supplier_id, vehicle_number, driver_name, driver_phone,
+        temperature_celsius, target_temp_celsius, origin_hub, destination_hub, status, estimated_delivery)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'assigned', ?)"
+);
+for ($try = 0; ; $try++) {
+    $trackingCode = 'TRK-' . ($target !== null && $target >= 15 ? 'DRY' : 'COLD') . '-' . date('Y') . '-' . random_int(10000, 99999);
+    try {
+        $insert->execute([
+            $trackingCode, $orderId, $supplierId, $vehicle ?: null, $driver ?: null, $driverPhone ?: null,
+            $reading, $target, $origin, $destination, $eta->format('Y-m-d H:i:s')
+        ]);
+        break;
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'order_id')) {
+            $pdo->rollBack();
+            sendJsonResponse(false, null, 'This order already has a truck.', 409);
+        }
+        if ($e->getCode() !== '23000' || $try >= 5) {
+            throw $e;
+        }
+    }
+}
+$id = (int)$pdo->lastInsertId();
+$pdo->commit();
+
+recordAuditLog($pdo, $user['id'], 'SHIPMENT_ASSIGNED', [
+    'shipment_id' => $id, 'tracking_code' => $trackingCode, 'order_number' => $order['order_number']
+]);
+sendJsonResponse(true, [
+    'id'                  => $id,
+    'tracking_code'       => $trackingCode,
+    'order_id'            => $orderId,
+    'target_temp_celsius' => $target,
+    'status'              => 'assigned'
+], "Trip {$trackingCode} assigned.", 201);

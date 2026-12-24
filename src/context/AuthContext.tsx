@@ -10,50 +10,56 @@ import {
 import { INITIAL_USERS } from '../mockData';
 import { ensureOfflineDbSeeded, offlineDb } from '../lib/offlineDb';
 import {
+  ACTIVE_SESSION_KEY,
   applySavedProfileToUser,
+  clearAfterEndedTabSession,
+  hashOldPasswords,
+  hashPassword,
+  moveAccountSnapshot,
+  readLocalAccounts,
   readPersistedSession,
   saveAccountSnapshot,
-  writePersistedSession
+  saveLocalAccount,
+  verifyPassword,
+  writePersistedSession,
+  type LocalAccount
 } from '../utils/accountVault';
 
-const DEMO_SESSION_KEY = 'agrihub_demo_session';
-const DEMO_REGISTERED_USERS_KEY = 'agrihub_demo_users';
+export const MIN_PASSWORD = 8;
 
-interface DemoAccount {
-  id: number;
-  role: 'admin' | 'farmer' | 'supplier' | 'buyer';
-  full_name: string;
-  email: string;
-  phone: string;
-  business_name: string;
-  address: string;
-  is_verified: boolean;
-  passwords: string[];
+/** A sign-in problem the pages can explain in either language. */
+export type AuthProblem =
+  | 'email_taken'
+  | 'removed'
+  | 'wrong_password'
+  | 'no_match'
+  | 'weak_password'
+  | 'unavailable';
+
+export class AuthError extends Error {
+  constructor(public code: AuthProblem, message: string) {
+    super(message);
+    this.name = 'AuthError';
+  }
 }
 
-const BUILTIN_DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    id: 1,
-    role: 'admin',
-    full_name: 'System Administrator',
-    email: 'admin@agrihub.com',
-    phone: '+880 1700-000001',
-    business_name: 'AgriHub Central HQ',
-    address: 'Dhaka Central Operations Centre',
-    is_verified: true,
-    passwords: ['agraiagrihb#1', 'Password123!']
-  },
-  {
-    id: 1,
-    role: 'admin',
-    full_name: 'System Administrator',
-    email: 'admin@agrihub.local',
-    phone: '+880 1700-000001',
-    business_name: 'AgriHub Central HQ',
-    address: 'Dhaka Central Operations Centre',
-    is_verified: true,
-    passwords: ['Password123!', 'agraiagrihb#1']
-  },
+const HQ: LocalAccount = {
+  id: 1,
+  role: 'admin',
+  full_name: 'System Administrator',
+  email: 'admin@agrihub.com',
+  phone: '+880 1700-000001',
+  business_name: 'AgriHub Central HQ',
+  address: 'Dhaka Central Operations Centre',
+  is_verified: true,
+  secret: { salt: 'jmUMYWsFgwtsorVhGA2exg==', hash: 'QG1wgWZ1Gaa4m57nsO7hJEIJHKkKBfTlGswbYsGb0Xk=', iterations: 150000 },
+  passwords: ['Password123!']
+};
+
+/** Sample accounts. Their password is public on purpose. */
+const SAMPLE_ACCOUNTS: LocalAccount[] = [
+  HQ,
+  { ...HQ, email: 'admin@agrihub.local' },
   ...INITIAL_USERS.filter((u) => u.role !== 'admin').map((u) => ({
     id: u.id,
     role: u.role,
@@ -62,68 +68,79 @@ const BUILTIN_DEMO_ACCOUNTS: DemoAccount[] = [
     phone: u.phone,
     business_name: u.business_name,
     address: u.address,
+    tax_or_nid_no: u.tax_or_nid_no,
     is_verified: u.is_verified,
     passwords: ['Password123!']
   }))
 ];
 
-function readDemoSession(): any | null {
+const sameEmail = (a: unknown, b: unknown) =>
+  String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+function findAccount(email: string): LocalAccount | undefined {
+  return readLocalAccounts().find((a) => sameEmail(a.email, email)) || SAMPLE_ACCOUNTS.find((a) => sameEmail(a.email, email));
+}
+
+async function passwordMatches(account: LocalAccount, password: string): Promise<boolean> {
+  if (account.passwords?.includes(password)) return true;
+  return account.secret ? verifyPassword(password, account.secret) : false;
+}
+
+const plainRef = (value: unknown) => String(value || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+function toSessionUser(account: LocalAccount) {
+  const { secret: _s, passwords: _p, listed: _l, ...user } = account;
+  return { ...user, is_demo: true };
+}
+
+/** The member list the admin console edits. A row changed there is newer than anything saved with the account. */
+async function directoryRow(email: string) {
   try {
-    const raw = localStorage.getItem(DEMO_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    await ensureOfflineDbSeeded();
+    return await offlineDb.users.filter((u) => sameEmail(u.email, email)).first();
   } catch {
-    return null;
+    return undefined;
   }
 }
 
-function writeDemoSession(user: any | null): void {
+async function withDirectory<T extends Record<string, any>>(user: T): Promise<T> {
+  const merged = applySavedProfileToUser(user) as T;
+  const row = await directoryRow(user.email);
+  if (!row || row.syncStatus === 'synced') return merged;
+  return {
+    ...merged,
+    role: row.role,
+    full_name: row.full_name,
+    phone: row.phone,
+    business_name: row.business_name,
+    address: row.address,
+    tax_or_nid_no: row.tax_or_nid_no,
+    is_verified: row.is_verified
+  };
+}
+
+/* Lots carry the grower's name, trips the carrier's, orders the buyer's e-mail. When a member
+   changes one of those, their records follow, so they still find them in their workspace. */
+async function carryRecords(before: any, after: any): Promise<void> {
   try {
-    if (!user) {
-      localStorage.removeItem(DEMO_SESSION_KEY);
-      return;
+    if (after.role === 'farmer') {
+      const farmerName = after.business_name ? `${after.full_name} (${after.business_name})` : after.full_name;
+      await offlineDb.products.where('farmer_id').equals(Number(after.id)).modify({ farmerName });
     }
-    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(user));
-  } catch {
-    // Ignore storage issues
-  }
-}
-
-function readExtraDemoUsers(): DemoAccount[] {
-  try {
-    const raw = localStorage.getItem(DEMO_REGISTERED_USERS_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveExtraDemoUser(account: DemoAccount): void {
-  try {
-    const current = readExtraDemoUsers().filter(
-      (u) => u.email.toLowerCase() !== account.email.toLowerCase()
-    );
-    localStorage.setItem(DEMO_REGISTERED_USERS_KEY, JSON.stringify([...current, account]));
-  } catch {
-    // Ignore storage issues
-  }
-}
-
-function getEffectiveDemoAccounts(): DemoAccount[] {
-  const byEmail = new Map<string, DemoAccount>();
-  for (const acc of BUILTIN_DEMO_ACCOUNTS) {
-    byEmail.set(acc.email.toLowerCase(), acc);
-  }
-  for (const extra of readExtraDemoUsers()) {
-    if (extra?.email) {
-      byEmail.set(extra.email.toLowerCase(), extra);
+    if (after.role === 'supplier') {
+      await offlineDb.shipments.toCollection().modify((s) => {
+        if (before.business_name && s.supplierName === before.business_name) s.supplierName = after.business_name;
+        if (s.driverName === before.full_name) s.driverName = after.full_name;
+      });
     }
+    if (!sameEmail(before.email, after.email)) {
+      await offlineDb.orders.toCollection().modify((o: any) => {
+        if (sameEmail(o.buyerAccountEmail, before.email) || (!o.buyerAccountEmail && sameEmail(o.buyerEmail, before.email))) o.buyerAccountEmail = after.email;
+      });
+    }
+  } catch {
+    // The records cannot be opened; the profile itself is still saved.
   }
-  return Array.from(byEmail.values());
-}
-
-function normalizeVerificationRef(value: string): string {
-  return String(value || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 }
 
 interface AuthContextType {
@@ -136,7 +153,8 @@ interface AuthContextType {
   apiUrl: string;
   setApiUrl: (url: string) => void;
   checkConnection: () => Promise<void>;
-  login: (email: string, password: string) => Promise<any | null>;
+  /** The signed-in user, or null for a wrong e-mail or password. `remember: false` ends the session with the tab. */
+  login: (email: string, password: string, options?: { remember?: boolean }) => Promise<any | null>;
   loginDemoRole: (role: 'admin' | 'farmer' | 'supplier' | 'buyer') => any;
   register: (data: any) => Promise<boolean>;
   resetPassword: (payload: {
@@ -144,13 +162,14 @@ interface AuthContextType {
     verification_ref?: string;
     current_password?: string;
     new_password: string;
-  }) => Promise<{ success: boolean; message: string }>;
+  }) => Promise<{ success: boolean; message: string; code?: AuthProblem }>;
   updateCurrentUserProfile: (updates: {
     full_name: string;
     phone?: string;
     business_name?: string;
     address?: string;
     email?: string;
+    tax_or_nid_no?: string;
   }) => Promise<any>;
   logout: () => Promise<void>;
   isAdmin: boolean;
@@ -159,7 +178,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<any | null>(() => readPersistedSession() || readDemoSession());
+  const [currentUser, setCurrentUser] = useState<any | null>(() => {
+    clearAfterEndedTabSession();
+    return readPersistedSession();
+  });
   const [loadingUser, setLoadingUser] = useState<boolean>(() => hasConfiguredBackend());
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(() => !hasConfiguredBackend() && isDemoModeEnabled());
@@ -174,16 +196,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isInitialLoad && hasConfiguredBackend()) {
       setLoadingUser(true);
     }
-    localStorage.removeItem('agrihub_user');
+    for (const old of ['agrihub_user', 'agrihub_demo_session']) localStorage.removeItem(old);
 
     if (!hasConfiguredBackend()) {
       setBackendConnected(false);
-      const savedSession = readPersistedSession() || readDemoSession();
+      const savedSession = readPersistedSession();
       if (isDemoModeEnabled()) {
         setIsDemoMode(true);
         setBackendMessage('Local mode active');
         if (sessionVersionRef.current === startVersion) {
-          const restored = applySavedProfileToUser(savedSession);
+          const restored = savedSession ? await withDirectory(savedSession) : null;
+          if (sessionVersionRef.current !== startVersion) return;
           setCurrentUser(restored);
           if (restored) writePersistedSession(restored);
         }
@@ -204,7 +227,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBackendConnected(true);
       setIsDemoMode(false);
       setBackendMessage('Service online');
-      writeDemoSession(null);
       if (meRes.success && meRes.data) {
         const merged = applySavedProfileToUser(meRes.data);
         writePersistedSession(merged);
@@ -217,26 +239,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (sessionVersionRef.current !== startVersion) return;
       if (err instanceof ApiError && err.isHttpError && err.status !== 503) {
         setBackendConnected(true);
-        const activeLocalSession = isDemoModeEnabled() ? (readDemoSession() || readPersistedSession()) : null;
-        if (activeLocalSession && (activeLocalSession.is_demo || isDemoModeEnabled())) {
-          setIsDemoMode(Boolean(activeLocalSession.is_demo));
-          setBackendMessage(
-            activeLocalSession.is_demo
-              ? 'Service online (sign in required to sync)'
-              : 'Service online'
-          );
+        const activeLocalSession = isDemoModeEnabled() ? readPersistedSession() : null;
+        // The server says nobody is signed in: only a session made on this device may stay.
+        if (activeLocalSession?.is_demo) {
+          setIsDemoMode(true);
+          setBackendMessage('Service online (sign in required to sync)');
           const restored = applySavedProfileToUser(activeLocalSession);
           setCurrentUser(restored);
         } else {
           setIsDemoMode(false);
           setBackendMessage('Service online');
-          writeDemoSession(null);
           writePersistedSession(null);
           setCurrentUser(null);
         }
       } else {
         setBackendConnected(false);
-        const fallbackSession = readPersistedSession() || readDemoSession();
+        const fallbackSession = readPersistedSession();
         if (isDemoModeEnabled()) {
           setIsDemoMode(true);
           setBackendMessage(err?.message || 'Local mode active');
@@ -256,376 +274,255 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkConnection();
   }, [checkConnection]);
 
-  const authenticateDemoAccount = useCallback((email: string, password: string): any | null => {
-    const normalized = email.trim().toLowerCase();
-    const allDemo = getEffectiveDemoAccounts();
-    const match = allDemo.find(
-      (acc) => acc.email.toLowerCase() === normalized && acc.passwords.includes(password)
-    );
-    if (!match) return null;
+  useEffect(() => {
+    void hashOldPasswords().catch(() => undefined);
+  }, []);
 
+  // Signing in or out in another tab applies here too.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== ACTIVE_SESSION_KEY && e.key !== null) return;
+      sessionVersionRef.current += 1;
+      setCurrentUser(readPersistedSession());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const startSession = useCallback((user: any, remember?: boolean) => {
     sessionVersionRef.current += 1;
     try {
       sessionStorage.removeItem('agrihub_admin_signed_out');
     } catch {
       // Ignore storage errors
     }
-
-    const userPayload = applySavedProfileToUser({
-      id: match.id,
-      role: match.role,
-      full_name: match.full_name,
-      email: match.email,
-      phone: match.phone,
-      business_name: match.business_name,
-      address: match.address,
-      is_verified: match.is_verified,
-      is_demo: true
-    });
-    writeDemoSession(userPayload);
-    writePersistedSession(userPayload);
-    setCurrentUser(userPayload);
+    writePersistedSession(user, remember);
+    setCurrentUser(user);
     setLoadingUser(false);
-    setIsDemoMode(true);
-    return userPayload;
+    return user;
   }, []);
+
+  const authenticateLocal = useCallback(async (email: string, password: string, remember: boolean): Promise<any | null> => {
+    const account = findAccount(email);
+    if (!account || !(await passwordMatches(account, password))) return null;
+    const row = await directoryRow(account.email);
+    if (account.listed && !row) throw new AuthError('removed', 'This account has been removed by an administrator.');
+    if (readLocalAccounts().some((a) => a.passwords && sameEmail(a.email, account.email))) {
+      const { passwords: _old, ...rest } = account;
+      saveLocalAccount({ ...rest, secret: await hashPassword(password) });
+    }
+    setIsDemoMode(true);
+    return startSession(await withDirectory(toSessionUser(account)), remember);
+  }, [startSession]);
 
   const loginDemoRole = useCallback((role: 'admin' | 'farmer' | 'supplier' | 'buyer') => {
-    sessionVersionRef.current += 1;
-    try {
-      sessionStorage.removeItem('agrihub_admin_signed_out');
-    } catch {
-      // Ignore storage errors
-    }
-    const match = BUILTIN_DEMO_ACCOUNTS.find((acc) => acc.role === role) || BUILTIN_DEMO_ACCOUNTS[0];
-    const userPayload = applySavedProfileToUser({
-      id: match.id,
-      role: match.role,
-      full_name: match.full_name,
-      email: match.email,
-      phone: match.phone,
-      business_name: match.business_name,
-      address: match.address,
-      is_verified: match.is_verified,
-      is_demo: true
-    });
-    writeDemoSession(userPayload);
-    writePersistedSession(userPayload);
-    setCurrentUser(userPayload);
-    setLoadingUser(false);
+    const match = SAMPLE_ACCOUNTS.find((acc) => acc.role === role) || SAMPLE_ACCOUNTS[0];
     setIsDemoMode(true);
-    return userPayload;
-  }, []);
+    return startSession(applySavedProfileToUser(toSessionUser(match)), true);
+  }, [startSession]);
 
-  const login = useCallback(async (email: string, password: string): Promise<any | null> => {
-    sessionVersionRef.current += 1;
-    try {
-      sessionStorage.removeItem('agrihub_admin_signed_out');
-    } catch {
-      // Ignore storage errors
+  const login = useCallback(async (email: string, password: string, { remember = true }: { remember?: boolean } = {}): Promise<any | null> => {
+    // A failed attempt leaves whoever is signed in as they were.
+    if (!hasConfiguredBackend()) {
+      if (!isDemoModeEnabled()) throw new AuthError('unavailable', 'Sign-in is not available right now.');
+      const user = await authenticateLocal(email, password, remember);
+      if (user) {
+        setBackendConnected(false);
+        setBackendMessage('Local mode active');
+      }
+      return user;
     }
     try {
-      if (hasConfiguredBackend()) {
-        const res = await AgriHubApi.login(email, password);
-        if (res.success && res.data) {
-          setBackendConnected(true);
-          setIsDemoMode(false);
-          setBackendMessage('Service online');
-          writeDemoSession(null);
-          const mergedUser = applySavedProfileToUser(res.data);
-          writePersistedSession(mergedUser);
-          setCurrentUser(mergedUser);
-          setLoadingUser(false);
-          return mergedUser;
-        }
-        writePersistedSession(null);
-        setCurrentUser(null);
-        return null;
-      }
-
-      if (isDemoModeEnabled()) {
-        const demoUser = authenticateDemoAccount(email, password);
-        if (demoUser) {
-          setBackendConnected(false);
-          setBackendMessage('Local mode active');
-          return demoUser;
-        }
-      }
-
-      setCurrentUser(null);
-      return null;
+      const res = await AgriHubApi.login(email, password);
+      setBackendConnected(true);
+      setBackendMessage('Service online');
+      if (!res.success || !res.data) return null;
+      setIsDemoMode(false);
+      return startSession(applySavedProfileToUser(res.data), remember);
     } catch (err: any) {
-      const isAuthRejection =
-        err instanceof ApiError &&
-        err.isHttpError &&
-        (err.status === 401 || err.status === 403 || err.status === 422);
-
-      if (isAuthRejection) {
-        // If MySQL only seeded admin@agrihub.local and user signed in with local admin@agrihub.com credentials,
-        // allow local admin mode instead of locking out the frontend Admin Panel.
-        if (isDemoModeEnabled() && email.trim().toLowerCase() === 'admin@agrihub.com') {
-          const localAdmin = authenticateDemoAccount(email, password);
-          if (localAdmin) {
-            setBackendConnected(true);
-            setBackendMessage('Local admin active (sign in via Sync Bar for MySQL sync)');
-            return localAdmin;
-          }
+      const rejected = err instanceof ApiError && err.isHttpError && [401, 403, 422, 429].includes(err.status ?? 0);
+      if (rejected) {
+        setBackendConnected(true);
+        setBackendMessage('Service online');
+        // The server may only know admin@agrihub.local; the sample admin still opens the console on this device.
+        if (err.status !== 429 && isDemoModeEnabled() && sameEmail(email, 'admin@agrihub.com')) {
+          const localAdmin = await authenticateLocal(email, password, remember);
+          if (localAdmin) return localAdmin;
         }
-        // Real backend rejected credentials -> propagate error without bypassing
+        if (err.status === 401) return null;
+        throw err;
+      }
+      // The server cannot be reached: accounts on this device still work.
+      setBackendConnected(false);
+      if (!isDemoModeEnabled()) {
+        setBackendMessage(err?.message || 'Service unavailable');
+        throw new AuthError('unavailable', err?.message || 'Service unavailable');
+      }
+      setBackendMessage('Local mode active');
+      return authenticateLocal(email, password, remember);
+    }
+  }, [authenticateLocal, startSession]);
+
+  const register = useCallback(async (data: any): Promise<boolean> => {
+    const email = String(data.email || '').trim().toLowerCase();
+    if (String(data.password || '').length < MIN_PASSWORD) {
+      throw new AuthError('weak_password', `Use at least ${MIN_PASSWORD} characters.`);
+    }
+    if (hasConfiguredBackend()) {
+      try {
+        const res = await AgriHubApi.register({ ...data, email });
+        if (!res.success) return false;
+        const signedIn = await AgriHubApi.login(email, data.password);
+        if (!signedIn.success || !signedIn.data) return false;
         setBackendConnected(true);
         setIsDemoMode(false);
         setBackendMessage('Service online');
-        setCurrentUser(null);
-        throw err;
+        startSession(signedIn.data, true);
+        return true;
+      } catch (err: any) {
+        if (err instanceof ApiError && err.status === 409) throw new AuthError('email_taken', err.message);
+        if (err instanceof ApiError && err.isHttpError && err.status !== 503) throw err;
+        if (!isDemoModeEnabled()) throw new AuthError('unavailable', err?.message || 'Service unavailable');
+        // Offline: the account is made on this device.
       }
-
-      // Network / 404 / 5xx / Backend temporarily unreachable -> allow Local-First fallback if enabled
-      setBackendConnected(false);
-      if (isDemoModeEnabled()) {
-        setIsDemoMode(true);
-        const demoUser = authenticateDemoAccount(email, password);
-        if (demoUser) {
-          setBackendMessage('Local mode active');
-          return demoUser;
-        }
-        setCurrentUser(null);
-        return null;
-      }
-
-      setBackendMessage(err?.message || 'Service unavailable');
-      setCurrentUser(null);
-      throw err;
-    } finally {
-      setLoadingUser(false);
     }
-  }, [authenticateDemoAccount]);
+    if (!isDemoModeEnabled()) return false;
 
-  const register = useCallback(async (data: any): Promise<boolean> => {
-    setLoadingUser(true);
-    try {
-      if (hasConfiguredBackend()) {
+    if (findAccount(email) || (await directoryRow(email))) {
+      throw new AuthError('email_taken', 'An account with this email already exists.');
+    }
+    const account: LocalAccount = {
+      id: Date.now(),
+      role: ['farmer', 'supplier'].includes(data.role) ? data.role : 'buyer',
+      full_name: String(data.full_name || '').trim(),
+      email,
+      phone: String(data.phone || '').trim(),
+      business_name: String(data.business_name || '').trim(),
+      address: String(data.address || '').trim(),
+      tax_or_nid_no: String(data.tax_or_nid_no || '').trim(),
+      is_verified: false, // checked in the admin console
+      secret: await hashPassword(data.password),
+      listed: true
+    };
+    await ensureOfflineDbSeeded();
+    const now = new Date().toISOString();
+    await offlineDb.users.put({
+      id: account.id,
+      role: account.role,
+      full_name: account.full_name,
+      email: account.email,
+      phone: account.phone,
+      business_name: account.business_name,
+      tax_or_nid_no: account.tax_or_nid_no || '',
+      address: account.address,
+      is_verified: account.is_verified,
+      created_at: now.replace('T', ' ').slice(0, 19),
+      syncStatus: 'pending',
+      localUpdatedAt: now
+    });
+    saveLocalAccount(account);
+    setIsDemoMode(true);
+    startSession(toSessionUser(account), true);
+    return true;
+  }, [startSession]);
+
+  const resetPassword = useCallback<AuthContextType['resetPassword']>(
+    async (payload) => {
+      if (payload.new_password.length < MIN_PASSWORD) {
+        return { success: false, code: 'weak_password', message: `Use at least ${MIN_PASSWORD} characters.` };
+      }
+      // A session made on this device has its password here, whatever the server knows.
+      const localSession = Boolean(currentUser?.is_demo);
+      if (hasConfiguredBackend() && !localSession) {
         try {
-          const res = await AgriHubApi.register(data);
-          if (res.success) {
-            const loginRes = await AgriHubApi.login(data.email, data.password);
-            if (loginRes.success && loginRes.data) {
-              setBackendConnected(true);
-              setIsDemoMode(false);
-              setBackendMessage('Service online');
-              writeDemoSession(null);
-              setCurrentUser(loginRes.data);
-              return true;
-            }
-          }
-          return false;
+          const res = await AgriHubApi.resetPassword(payload);
+          return { success: res.success, message: res.message || '' };
         } catch (err: any) {
-          if (err instanceof ApiError && err.isHttpError && err.status !== 503) {
-            throw err;
-          }
-          // Fall through to demo registration on network outage if enabled
+          if (err instanceof ApiError && err.isHttpError && err.status !== 503 && err.status !== 404) throw err;
           if (!isDemoModeEnabled()) throw err;
         }
       }
-
-      if (isDemoModeEnabled()) {
-        const newAccount: DemoAccount = {
-          id: Math.floor(Date.now() % 1000000),
-          role: (data.role || 'buyer') as DemoAccount['role'],
-          full_name: data.full_name || 'AgriHub Member',
-          email: String(data.email || '').trim().toLowerCase(),
-          phone: data.phone || '+880 1700-000000',
-          business_name: data.business_name || 'Agro Trade Partner',
-          address: data.address || 'Dhaka Trade Corridor',
-          is_verified: true,
-          passwords: [data.password]
-        };
-        saveExtraDemoUser(newAccount);
-        const userPayload = {
-          id: newAccount.id,
-          role: newAccount.role,
-          full_name: newAccount.full_name,
-          email: newAccount.email,
-          phone: newAccount.phone,
-          business_name: newAccount.business_name,
-          address: newAccount.address,
-          is_verified: true,
-          is_demo: true
-        };
-        writeDemoSession(userPayload);
-        writePersistedSession(userPayload);
-        saveAccountSnapshot(userPayload, {
-          profile: {
-            full_name: userPayload.full_name,
-            phone: userPayload.phone,
-            business_name: userPayload.business_name,
-            address: userPayload.address,
-            email: userPayload.email
-          }
-        });
-        setIsDemoMode(true);
-        setCurrentUser(userPayload);
-        return true;
-      }
-
-      return false;
-    } finally {
-      setLoadingUser(false);
-    }
-  }, []);
-
-  const resetPassword = useCallback(
-    async (payload: {
-      email?: string;
-      verification_ref?: string;
-      current_password?: string;
-      new_password: string;
-    }): Promise<{ success: boolean; message: string }> => {
-      if (hasConfiguredBackend()) {
-        try {
-          const res = await AgriHubApi.resetPassword(payload);
-          if (res.success) {
-            return {
-              success: true,
-              message: res.message || 'Password updated successfully.'
-            };
-          }
-          return {
-            success: false,
-            message: res.message || 'Password reset failed.'
-          };
-        } catch (err: any) {
-          if (err instanceof ApiError && err.isHttpError && err.status !== 503 && err.status !== 404) {
-            throw err;
-          }
-          if (!isDemoModeEnabled()) {
-            throw err;
-          }
-        }
-      }
-
       if (!isDemoModeEnabled()) {
-        return {
-          success: false,
-          message: 'Password reset service is currently unavailable.'
-        };
+        return { success: false, code: 'unavailable', message: 'Password reset is not available right now.' };
       }
 
-      await ensureOfflineDbSeeded();
-      const offlineUsers = await offlineDb.users.toArray();
-      const allAccounts = getEffectiveDemoAccounts();
-
+      const done = { success: true, message: 'Password changed.' };
       if (currentUser && payload.current_password !== undefined) {
-        const activeEmail = String(currentUser.email || '').trim().toLowerCase();
-        const existingAccount = allAccounts.find(
-          (acc) => acc.email.toLowerCase() === activeEmail
-        );
-        if (existingAccount && !existingAccount.passwords.includes(payload.current_password)) {
-          return {
-            success: false,
-            message: 'Current password is incorrect.'
-          };
+        const account = findAccount(currentUser.email);
+        if (!account || !(await passwordMatches(account, payload.current_password))) {
+          return { success: false, code: 'wrong_password', message: 'Current password is incorrect.' };
         }
-        const updatedAccount: DemoAccount = existingAccount
-          ? { ...existingAccount, passwords: [payload.new_password] }
-          : {
-              id: Number(currentUser.id || 1),
-              role: (currentUser.role || 'buyer') as DemoAccount['role'],
-              full_name: currentUser.full_name || 'AgriHub Member',
-              email: activeEmail || 'member@agrihub.local',
-              phone: currentUser.phone || '+880 1700-000000',
-              business_name: currentUser.business_name || 'AgriHub Partner',
-              address: currentUser.address || 'Dhaka Trade Corridor',
-              is_verified: Boolean(currentUser.is_verified ?? true),
-              passwords: [payload.new_password]
-            };
-        saveExtraDemoUser(updatedAccount);
-        return {
-          success: true,
-          message: 'Password updated successfully. Your new password is active.'
-        };
+        const { passwords: _old, ...rest } = account;
+        saveLocalAccount({ ...rest, secret: await hashPassword(payload.new_password) });
+        return done;
       }
 
-      const normalizedEmail = String(payload.email || '').trim().toLowerCase();
-      const normalizedRef = normalizeVerificationRef(payload.verification_ref || '');
-      if (!normalizedEmail || !normalizedRef) {
-        return {
-          success: false,
-          message: 'Email and phone number or Trade License / NID are required.'
-        };
-      }
-
-      const demoMatch = allAccounts.find((acc) => acc.email.toLowerCase() === normalizedEmail);
-      const offlineMatch = offlineUsers.find(
-        (u) => String(u.email || '').trim().toLowerCase() === normalizedEmail
-      );
-
-      const candidate = demoMatch || (offlineMatch
-        ? {
-            id: Number(offlineMatch.id),
-            role: offlineMatch.role as DemoAccount['role'],
-            full_name: offlineMatch.full_name,
-            email: offlineMatch.email,
-            phone: offlineMatch.phone,
-            business_name: offlineMatch.business_name,
-            address: offlineMatch.address,
-            is_verified: Boolean(offlineMatch.is_verified),
-            passwords: ['Password123!']
-          }
-        : null);
-
-      if (!candidate) {
-        return {
-          success: false,
-          message: 'No registered account found for that email address.'
-        };
-      }
-
-      const refMatches = [
-        candidate.phone,
-        candidate.business_name,
-        offlineMatch?.phone,
-        offlineMatch?.tax_or_nid_no
-      ]
-        .map((v) => normalizeVerificationRef(v || ''))
-        .filter(Boolean);
-
-      if (!refMatches.some((ref) => ref === normalizedRef || ref.endsWith(normalizedRef) || normalizedRef.endsWith(ref))) {
-        return {
-          success: false,
-          message: 'Verification phone number or Trade License / NID does not match our records.'
-        };
-      }
-
-      saveExtraDemoUser({
-        ...candidate,
-        passwords: [payload.new_password]
-      });
-
-      return {
-        success: true,
-        message: 'Password updated successfully. You can now sign in with your new password.'
+      // One answer for every failure, so the form does not reveal who has an account.
+      const noMatch = { success: false, code: 'no_match' as const, message: 'Those details do not match an account.' };
+      const ref = plainRef(payload.verification_ref);
+      const row = await directoryRow(payload.email || '');
+      const account = findAccount(payload.email || '');
+      const known = [row?.tax_or_nid_no, account?.tax_or_nid_no].map(plainRef).filter((r) => r.length >= 4 && r !== 'pendingreview');
+      if ((!account && !row) || (account?.listed && !row) || !known.includes(ref)) return noMatch;
+      const base: LocalAccount = account || {
+        id: Number(row!.id),
+        role: row!.role,
+        full_name: row!.full_name,
+        email: row!.email.trim().toLowerCase(),
+        phone: row!.phone,
+        business_name: row!.business_name,
+        address: row!.address,
+        tax_or_nid_no: row!.tax_or_nid_no,
+        is_verified: row!.is_verified,
+        listed: true
       };
+      if (base.role === 'admin') return noMatch;
+      const { passwords: _old, ...rest } = base;
+      saveLocalAccount({ ...rest, secret: await hashPassword(payload.new_password) });
+      return done;
     },
     [currentUser]
   );
 
-  const updateCurrentUserProfile = useCallback(
-    async (updates: {
-      full_name: string;
-      phone?: string;
-      business_name?: string;
-      address?: string;
-      email?: string;
-    }) => {
+  const updateCurrentUserProfile = useCallback<AuthContextType['updateCurrentUserProfile']>(
+    async (updates) => {
+      if (!currentUser) throw new Error('Sign in first.');
       const nextUser = {
-        ...(currentUser || { id: 1, role: 'admin', is_verified: true }),
+        ...currentUser,
         full_name: updates.full_name.trim(),
-        phone: updates.phone?.trim() ?? currentUser?.phone ?? '',
-        business_name: updates.business_name?.trim() ?? currentUser?.business_name ?? '',
-        address: updates.address?.trim() ?? currentUser?.address ?? '',
-        email: updates.email?.trim() ?? currentUser?.email ?? 'admin@agrihub.com'
+        phone: updates.phone?.trim() ?? currentUser.phone ?? '',
+        business_name: updates.business_name?.trim() ?? currentUser.business_name ?? '',
+        address: updates.address?.trim() ?? currentUser.address ?? '',
+        email: updates.email?.trim().toLowerCase() || currentUser.email,
+        tax_or_nid_no: updates.tax_or_nid_no?.trim() ?? currentUser.tax_or_nid_no
       };
+      const emailChanged = !sameEmail(nextUser.email, currentUser.email);
+      const local = currentUser.is_demo || !hasConfiguredBackend();
 
+      if (emailChanged && local) {
+        if (findAccount(nextUser.email) || (await directoryRow(nextUser.email))) {
+          throw new AuthError('email_taken', 'An account with this email already exists.');
+        }
+        const account = findAccount(currentUser.email);
+        if (account) saveLocalAccount({ ...account, email: nextUser.email }, currentUser.email);
+        moveAccountSnapshot(currentUser.email, nextUser.email);
+      }
+
+      const row = await directoryRow(currentUser.email);
+      if (row) {
+        await offlineDb.users.update(row.id, {
+          full_name: nextUser.full_name,
+          phone: nextUser.phone,
+          business_name: nextUser.business_name,
+          address: nextUser.address,
+          email: nextUser.email,
+          ...(nextUser.tax_or_nid_no ? { tax_or_nid_no: nextUser.tax_or_nid_no } : {}),
+          syncStatus: 'pending',
+          localUpdatedAt: new Date().toISOString()
+        });
+      }
+
+      await carryRecords(currentUser, nextUser);
       setCurrentUser(nextUser);
       writePersistedSession(nextUser);
       saveAccountSnapshot(nextUser, {
@@ -638,30 +535,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       });
 
-      if (isDemoMode || nextUser.is_demo || !hasConfiguredBackend()) {
-        writeDemoSession(nextUser);
-      }
-
-      // Sync update to backend if reachable, else offline cache keeps it updated
-      if (hasConfiguredBackend() && backendConnected && nextUser.id) {
+      if (!local && backendConnected && nextUser.id) {
         try {
           await AgriHubApi.updateUser({
             id: Number(nextUser.id),
             full_name: nextUser.full_name,
-            role: nextUser.role || 'admin',
+            role: nextUser.role,
             phone: nextUser.phone,
             business_name: nextUser.business_name,
             address: nextUser.address,
             is_verified: Boolean(nextUser.is_verified)
           });
         } catch {
-          // Keep local profile updated even if offline
+          // Saved here; the server copy follows when it can.
         }
       }
-
       return nextUser;
     },
-    [backendConnected, currentUser, isDemoMode]
+    [backendConnected, currentUser]
   );
 
   const logout = useCallback(async () => {
@@ -672,9 +563,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Clear local auth state even if backend call fails
     } finally {
+      sessionVersionRef.current += 1;
       setCurrentUser(null);
       writePersistedSession(null);
-      writeDemoSession(null);
       try {
         localStorage.removeItem('agrihub_user');
         localStorage.removeItem('agrihub_cart_v1');

@@ -1,11 +1,6 @@
 <?php
 /**
- * =====================================================================
- * AgriHub - Agriculture Supply Chain Management System
- * Database Connection Handler (PDO Singleton)
- * File: config/database.php
- * =====================================================================
- * Supports:
+ * One shared PDO connection. Reads:
  * - Standard env vars: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS
  * - Railway / Cloud MySQL vars: MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER, MYSQLPASSWORD
  * - DSN strings: DATABASE_URL or MYSQL_URL (mysql://user:pass@host:port/db)
@@ -16,6 +11,9 @@ if (!defined('AGRIHUB_APP')) {
 }
 
 require_once __DIR__ . '/config.php';
+
+/** The database cannot be reached or is not configured. Answered as HTTP 503. */
+class DatabaseUnavailable extends RuntimeException {}
 
 class Database {
     private static ?PDO $instance = null;
@@ -61,18 +59,15 @@ class Database {
     }
 
     /**
-     * Get the single active PDO connection instance.
-     * Throws PDOException cleanly on failure so API endpoints return JSON (never raw HTML).
-     *
-     * @return PDO Active PDO database connection
-     * @throws PDOException if connection fails or config is incomplete
+     * The shared connection.
+     * @throws DatabaseUnavailable
      */
     public static function getConnection(): PDO {
         if (self::$instance === null) {
             $cfg = self::resolveConfig();
 
             if ($cfg['host'] === '' || $cfg['name'] === '' || $cfg['user'] === '') {
-                throw new PDOException('Database environment configuration is incomplete (DB_HOST, DB_NAME, DB_USER).');
+                throw new DatabaseUnavailable('Database environment configuration is incomplete (DB_HOST, DB_NAME, DB_USER).');
             }
 
             $charset = self::DB_CHARSET;
@@ -82,7 +77,7 @@ class Database {
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '" . date('P') . "'"
             ];
 
             // Optional SSL CA path for managed MySQL providers (PlanetScale, Aiven, Railway, TiDB)
@@ -94,8 +89,7 @@ class Database {
             try {
                 self::$instance = new PDO($dsn, $cfg['user'], $cfg['pass'], $options);
             } catch (PDOException $e) {
-                error_log('AgriHub Database Connection Failed: ' . $e->getMessage());
-                throw $e;
+                throw new DatabaseUnavailable($e->getMessage(), 0, $e);
             }
         }
 

@@ -41,7 +41,10 @@ export type OfflineProduct = ProductItem & SyncMetaFields;
 export type OfflineCategory = CategoryItem & SyncMetaFields;
 export type OfflineUser = UserItem & SyncMetaFields;
 export type OfflineOrder = OrderItem & SyncMetaFields;
-export type OfflineShipment = LogisticsShipment & SyncMetaFields;
+export type OfflineShipment = LogisticsShipment & SyncMetaFields & {
+  /** The arrival time as a moment; `eta` holds the same in words. */
+  etaAt?: string;
+};
 export type OfflineWarehouse = WarehouseItem & SyncMetaFields;
 
 export interface SyncQueueItem {
@@ -87,6 +90,17 @@ export interface SyncLogEntry {
   details?: Record<string, any>;
 }
 
+/** One line of the activity history: who did what to which record. */
+export interface ActivityEntry {
+  id?: number;
+  action: string;
+  actor: string;
+  role: string;
+  target: string;
+  details: Record<string, any>;
+  createdAt: string;
+}
+
 export class AgriHubOfflineDB extends Dexie {
   products!: Table<OfflineProduct, number>;
   categories!: Table<OfflineCategory, number>;
@@ -98,6 +112,7 @@ export class AgriHubOfflineDB extends Dexie {
   conflicts!: Table<SyncConflictRecord, number>;
   syncLogs!: Table<SyncLogEntry, number>;
   docsState!: Table<DocsDocumentState, string>;
+  activity!: Table<ActivityEntry, number>;
 
   constructor() {
     super('agrihub_offline_v1');
@@ -126,6 +141,8 @@ export class AgriHubOfflineDB extends Dexie {
       syncLogs: '++id, timestamp, level, action, entityType',
       docsState: 'id'
     });
+
+    this.version(3).stores({ activity: '++id, action, createdAt' });
   }
 }
 
@@ -252,21 +269,21 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
             level: 'info',
             action: 'OFFLINE_DB_INITIALIZED',
             entityType: 'system',
-            message: 'IndexedDB offline cache (agrihub_offline_v1) seeded with demo catalog, orders, and logistics.'
+            message: 'Sample records loaded on this device.'
           },
           {
             timestamp: t2,
             level: 'success',
             action: 'SNAPSHOT_CACHED',
             entityType: 'product',
-            message: `Cached ${INITIAL_PRODUCTS.length} produce lots and ${INITIAL_CATEGORIES.length} categories for offline access.`
+            message: `${INITIAL_PRODUCTS.length} lots and ${INITIAL_CATEGORIES.length} categories saved for use without a connection.`
           },
           {
             timestamp: t3,
             level: 'info',
             action: 'SYNC_READY',
             entityType: 'system',
-            message: 'Offline mutation queue armed with idempotency keys & conflict detection.'
+            message: 'Ready to send changes when a server is set up.'
           }
         ]);
       }
@@ -297,5 +314,16 @@ export async function addSyncLog(entry: Omit<SyncLogEntry, 'id' | 'timestamp'>):
     }
   } catch (err) {
     console.warn('Unable to write sync log:', err);
+  }
+}
+
+/** Adds a line to the activity history. A failed write never stops the change it describes. */
+export async function recordActivity(entry: Omit<ActivityEntry, 'id' | 'createdAt'>): Promise<void> {
+  try {
+    await offlineDb.activity.add({ ...entry, createdAt: new Date().toISOString() });
+    const extra = (await offlineDb.activity.count()) - 500;
+    if (extra > 0) await offlineDb.activity.bulkDelete(await offlineDb.activity.orderBy('id').limit(extra).primaryKeys());
+  } catch (err) {
+    console.warn('Unable to write activity:', err);
   }
 }

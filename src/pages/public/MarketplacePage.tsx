@@ -1,851 +1,264 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Search,
-  Sprout,
-  CheckCircle2,
-  Thermometer,
-  MapPin,
-  ShoppingBag,
-  Store,
-  X,
-  AlertTriangle,
-  ShieldCheck,
-  BadgeCheck,
-  RefreshCw,
-  Apple,
-  Wheat,
-  Milk,
-  Droplets,
-  Carrot,
-  Leaf,
-  Calendar,
-  Clock,
-  Boxes,
-  Tag,
-  Star,
-  ShoppingCart
-} from 'lucide-react';
-import { AgriHubApi, hasConfiguredBackend } from '../../api';
-import { ensureOfflineDbSeeded, offlineDb } from '../../lib/offlineDb';
-import {
-  mergeServerCategoriesToDexie,
-  mergeServerProductsToDexie
-} from '../../lib/syncService';
-import {
-  INITIAL_PRODUCTS,
-  INITIAL_CATEGORIES,
-  ProductItem,
-  CategoryItem
-} from '../../mockData';
-import {
-  useLanguage,
-  translateCategoryName,
-  translateCategoryDescription
-} from '../../context/LanguageContext';
+import { AnimatePresence } from 'motion/react';
+import { LayoutGrid, Rows3, Search, SlidersHorizontal, X } from 'lucide-react';
+import type { ProductItem } from '../../mockData';
+import { translateCategoryName, useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
+import { useConsoleSettings } from '../../lib/consoleSettings';
+import { matching, NO_FILTERS, readFilters, sorted, writeFilters, type Filters, type Sort } from '../../components/market/filters';
+import DistrictMap from '../../components/market/DistrictMap';
+import HarvestTape from '../../components/market/HarvestTape';
+import Ledger from '../../components/market/Ledger';
+import LotCard from '../../components/market/LotCard';
+import PriceRange from '../../components/market/PriceRange';
+import { farmOf } from '../../components/market/names';
+import { districtName, districtOf } from '../../components/market/places';
+import { useLots } from '../../components/market/useLots';
+import '../../components/market/market.css';
+import { Dialog, EmptyState } from '../../ui';
+import { useMedia, usePageTitle } from '../../ui/hooks';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 
-function renderCategoryIcon(name: string, className = 'w-4 h-4') {
-  const lower = name.toLowerCase();
-  if (lower.includes('fruit') || lower.includes('berr')) return <Apple className={className} strokeWidth={1.75} />;
-  if (lower.includes('grain') || lower.includes('cereal') || lower.includes('rice')) return <Wheat className={className} strokeWidth={1.75} />;
-  if (lower.includes('dairy') || lower.includes('milk')) return <Milk className={className} strokeWidth={1.75} />;
-  if (lower.includes('oil') || lower.includes('seed')) return <Droplets className={className} strokeWidth={1.75} />;
-  if (lower.includes('veg')) return <Carrot className={className} strokeWidth={1.75} />;
-  return <Leaf className={className} strokeWidth={1.75} />;
-}
-
-function normalizeApiProduct(p: any): ProductItem {
-  return {
-    id: Number(p.id),
-    farmer_id: Number(p.farmer_id ?? p.farmer?.id ?? 0),
-    farmerName:
-      p.farmerName ||
-      (p.farmer?.business_name
-        ? `${p.farmer.name} (${p.farmer.business_name})`
-        : p.farmer?.name || p.farmer_name || 'Verified Farmer'),
-    farmLocation: p.farmLocation || p.farmer?.location || 'Rajshahi Agro Zone',
-    category:
-      typeof p.category === 'string'
-        ? p.category
-        : p.category?.name || p.category_name || 'Fresh Produce',
-    category_id: Number(p.category_id ?? p.category?.id ?? 0),
-    title: p.title || '',
-    batchNumber: p.batchNumber || p.batch_number || '',
-    harvestDate: p.harvestDate || p.harvest_date || '—',
-    expiryDate: p.expiryDate || p.expiry_date || '—',
-    unitPrice: Number(p.unitPrice ?? p.unit_price ?? 0),
-    unitType: p.unitType || p.unit_type || 'kg',
-    quantityAvailable: Number(p.quantityAvailable ?? p.quantity_available ?? 0),
-    storageTempCelsius: Number(p.storageTempCelsius ?? p.storage_temp_celsius ?? 4.5),
-    isOrganic: Boolean(p.isOrganic ?? p.is_organic),
-    status: p.status || 'active',
-    imageUrl: p.imageUrl || p.image_url || undefined
-  };
-}
-
-function normalizeApiCategory(c: any): CategoryItem {
-  return {
-    id: Number(c.id),
-    name: c.name || '',
-    slug: c.slug || '',
-    description: c.description || '',
-    skuCount: Number(c.skuCount ?? c.product_count ?? 0),
-    tempRange: c.tempRange || '0°C – 18°C',
-    iconName: c.iconName || 'Leaf'
-  };
-}
+const FIRST = 24;
 
 export default function MarketplacePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const { language, tr } = useLanguage();
-  const { addToCart, openOrderCheckout } = useCart();
+  const { cartItems, addToCart } = useCart();
+  const { lowStock } = useConsoleSettings();
+  const { lots, categories, refreshing, problem, reload } = useLots();
+  const [params, setParams] = useSearchParams();
+  const desktop = useMedia('(min-width: 1024px)');
+  usePageTitle(tr('Market', 'বাজার'));
+  const n = (v: number) => formatNumber(v, language);
 
-  const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
-  const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
-  const [loading, setLoading] = useState<boolean>(false);
+  /* The address is the state, so a filtered market can be shared, and Back undoes a filter. */
+  const filters = useMemo(() => readFilters(params), [params]);
+  const set = useCallback((change: Partial<Filters>, replace = false) => setParams((prev) => writeFilters(prev, change), { replace, preventScrollReset: true }), [setParams]);
+  // A drag is one step in the history, however many values it passes through.
+  const dragging = useRef(0);
+  const slide = useCallback((change: Partial<Filters>) => {
+    set(change, Date.now() - dragging.current < 1200);
+    dragging.current = Date.now();
+  }, [set]);
 
-  const [searchQuery, setSearchQuery] = useState<string>(
-    searchParams.get('q') || searchParams.get('search') || ''
-  );
-  const [selectedCategory, setSelectedCategory] = useState<string>(searchParams.get('category') || 'all');
-  const [organicOnly, setOrganicOnly] = useState<boolean>(searchParams.get('organic') === 'true');
-  const [inStockOnly] = useState<boolean>(true);
-  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'qty_desc'>('newest');
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const PAGE_SIZE = 12;
-
-  const [inspectLot, setInspectLot] = useState<ProductItem | null>(null);
-  const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
-
+  const [typed, setTyped] = useState(filters.q);
+  const lastSent = useRef(filters.q);
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setInspectLot(null);
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, []);
-
-  const loadMarketData = async () => {
-    setLoading(true);
-    try {
-      await ensureOfflineDbSeeded();
-      const [localProds, localCats] = await Promise.all([
-        offlineDb.products.toArray(),
-        offlineDb.categories.toArray()
-      ]);
-      if (localProds.length > 0) {
-        setProducts([...localProds].sort((a, b) => Number(b.id) - Number(a.id)));
-      }
-      if (localCats.length > 0) {
-        setCategories(localCats);
-      }
-
-      if (!hasConfiguredBackend()) {
-        return;
-      }
-
-      const [prodsRes, catsRes] = await Promise.allSettled([
-        AgriHubApi.getProducts(),
-        AgriHubApi.getCategories()
-      ]);
-
-      const nowIso = new Date().toISOString();
-      if (prodsRes.status === 'fulfilled' && prodsRes.value.success && Array.isArray(prodsRes.value.data) && prodsRes.value.data.length > 0) {
-        const normalized = prodsRes.value.data.map((raw: any) => ({
-          ...normalizeApiProduct(raw),
-          syncStatus: 'synced' as const,
-          localUpdatedAt: nowIso,
-          serverUpdatedAt: raw.updated_at || raw.created_at || nowIso
-        }));
-        await mergeServerProductsToDexie(normalized);
-        const refreshed = await offlineDb.products.toArray();
-        setProducts([...refreshed].sort((a, b) => Number(b.id) - Number(a.id)));
-      }
-      if (catsRes.status === 'fulfilled' && catsRes.value.success && Array.isArray(catsRes.value.data) && catsRes.value.data.length > 0) {
-        const normalizedCats = catsRes.value.data.map((raw: any) => ({
-          ...normalizeApiCategory(raw),
-          syncStatus: 'synced' as const,
-          localUpdatedAt: nowIso,
-          serverUpdatedAt: raw.created_at || nowIso
-        }));
-        await mergeServerCategoriesToDexie(normalizedCats);
-        setCategories(await offlineDb.categories.toArray());
-      }
-    } catch {
-      // Keep IndexedDB / fallback catalog
-    } finally {
-      setLoading(false);
+    // Back, a footer link or "clear": the box follows the address. Its own typing does not.
+    if (filters.q !== lastSent.current) {
+      lastSent.current = filters.q;
+      setTyped(filters.q);
     }
+  }, [filters.q]);
+  useEffect(() => {
+    if (typed === lastSent.current) return;
+    const t = window.setTimeout(() => {
+      const fresh = lastSent.current === '';
+      lastSent.current = typed;
+      set({ q: typed }, !fresh);
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [typed, set]);
+
+  const shownFilters = useDeferredValue(filters);
+  const list = useMemo(() => sorted(matching(lots ?? [], shownFilters), shownFilters.sort), [lots, shownFilters]);
+  const base = useMemo(() => matching(lots ?? [], shownFilters, 'category'), [lots, shownFilters]);
+  const forTape = useMemo(() => matching(lots ?? [], shownFilters, 'fresh'), [lots, shownFilters]);
+  const forPrice = useMemo(() => (lots ?? []).filter((l) => l.quantityAvailable > 0), [lots]);
+  const districts = useMemo(() => {
+    const by = new Map<string, number>();
+    for (const lot of matching(lots ?? [], shownFilters, 'district')) {
+      const d = districtOf(lot.farmLocation);
+      if (d) by.set(d, (by.get(d) ?? 0) + 1);
+    }
+    return [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [lots, shownFilters]);
+  const selling = useMemo(() => (lots ?? []).filter((l) => l.quantityAvailable > 0), [lots]);
+  const farms = useMemo(() => new Set(selling.map((l) => farmOf(l.farmerName, 'en').farm || l.farmerName)).size, [selling]);
+
+  /* Two-way hover: a card lights its district and its day; a district lights its cards. */
+  const [hotLot, setHotLot] = useState<number | null>(null);
+  const [hotDistrict, setHotDistrict] = useState<string | null>(null);
+  const lit = (lot: ProductItem) => lot.id === hotLot || (hotDistrict !== null && districtOf(lot.farmLocation) === hotDistrict);
+  const mapHot = hotDistrict ?? (hotLot !== null ? districtOf(lots?.find((l) => l.id === hotLot)?.farmLocation) : null);
+
+  const cart = useMemo(() => new Map(cartItems.map((i) => [i.productId, i.quantity])), [cartItems]);
+  // Cards are memoised; this keeps their "add" from changing on every cart update.
+  const addRef = useRef(addToCart);
+  addRef.current = addToCart;
+  const add = useCallback((lot: ProductItem, q: number) => addRef.current(lot, q), []);
+
+  const [all, setAll] = useState(false);
+  const key = params.toString();
+  useEffect(() => setAll(false), [key]);
+  const visible = all ? list : list.slice(0, FIRST);
+
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => { if (desktop) setSheet(false); }, [desktop]);
+  const clear = () => {
+    setTyped('');
+    lastSent.current = '';
+    set(NO_FILTERS);
   };
 
-  useEffect(() => {
-    loadMarketData();
-  }, []);
+  const category = categories.find((c) => filters.category && c.name.toLowerCase().includes(filters.category.toLowerCase()));
+  const chips: [string, Partial<Filters>][] = [
+    ...(filters.q ? [[`“${filters.q}”`, { q: '' }] as [string, Partial<Filters>]] : []),
+    ...(filters.category ? [[translateCategoryName(category?.name ?? filters.category, language), { category: '' }] as [string, Partial<Filters>]] : []),
+    ...(filters.district ? [[districtName(filters.district, language), { district: '' }] as [string, Partial<Filters>]] : []),
+    ...(filters.organic ? [[tr('Organic', 'অর্গানিক'), { organic: false }] as [string, Partial<Filters>]] : []),
+    ...(filters.min !== null ? [[tr(`From ${formatCurrency(filters.min, 'en')}`, `${formatCurrency(filters.min, 'bn')} থেকে`), { min: null }] as [string, Partial<Filters>]] : []),
+    ...(filters.max !== null ? [[tr(`Up to ${formatCurrency(filters.max, 'en')}`, `${formatCurrency(filters.max, 'bn')} পর্যন্ত`), { max: null }] as [string, Partial<Filters>]] : []),
+    ...(filters.fresh !== null ? [[filters.fresh === 0 ? tr('Harvested today', 'আজ তোলা') : tr(`Last ${filters.fresh} days`, `গত ${n(filters.fresh)} দিন`), { fresh: null }] as [string, Partial<Filters>]] : []),
+    ...(filters.sold ? [[tr('With sold-out lots', 'শেষ হওয়া লটসহ'), { sold: false }] as [string, Partial<Filters>]] : [])
+  ];
 
-  useEffect(() => {
-    const cat = searchParams.get('category');
-    if (cat) setSelectedCategory(cat);
-    const qParam = searchParams.get('q') || searchParams.get('search');
-    if (qParam !== null) setSearchQuery(qParam);
-  }, [searchParams]);
-
-  const updateCategoryFilter = (catName: string) => {
-    setSelectedCategory(catName);
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (catName === 'all') next.delete('category');
-      else next.set('category', catName);
-      return next;
-    });
+  const sorts: Record<Sort, string> = {
+    fresh: tr('Freshest first', 'সবচেয়ে তাজা'),
+    price_asc: tr('Lowest price', 'কম দাম আগে'),
+    price_desc: tr('Highest price', 'বেশি দাম আগে'),
+    stock: tr('Most in stock', 'বেশি মজুদ আগে'),
+    expiry: tr('Best before, soonest', 'মেয়াদ আগে শেষ')
   };
 
-  const updateOrganicFilter = (checked: boolean) => {
-    setOrganicOnly(checked);
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (checked) next.set('organic', 'true');
-      else next.delete('organic');
-      return next;
-    });
-  };
+  const controls = (
+    <div className="space-y-7">
+      <div>
+        <DistrictMap className="h-80 lg:h-[21rem]" counts={districts} selected={filters.district} hot={mapHot} onHot={setHotDistrict} onSelect={(d) => set({ district: d })} />
+        <label className="mt-2 flex items-center gap-3 text-sm">
+          <span className="shrink-0 font-semibold">{tr('District', 'জেলা')}</span>
+          <select value={filters.district} onChange={(e) => set({ district: e.target.value })} className="agri-input">
+            <option value="">{tr('All districts', 'সব জেলা')}</option>
+            {[...new Set([...districts.map(([d]) => d), ...(filters.district ? [filters.district] : [])])].sort().map((d) => <option key={d} value={d}>{districtName(d, language)} ({n(districts.find(([x]) => x === d)?.[1] ?? 0)})</option>)}
+          </select>
+        </label>
+      </div>
 
-  const filteredProducts = useMemo(() => {
-    const result = products.filter(p => {
-      if (p.status === 'archived') return false;
-      const q = searchQuery.toLowerCase().trim();
-      const matchQuery =
-        q === '' ||
-        p.title.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.batchNumber.toLowerCase().includes(q) ||
-        p.farmerName.toLowerCase().includes(q) ||
-        p.farmLocation.toLowerCase().includes(q);
+      <div role="group" aria-label={tr('Category', 'ধরন')} className="border-t border-ink">
+        {[{ id: 0, name: '' }, ...categories].map((c) => {
+          const on = c.name ? c === category : !filters.category;
+          const count = c.name ? base.filter((l) => l.category.toLowerCase() === c.name.toLowerCase()).length : base.length;
+          return (
+            <button key={c.id} type="button" aria-pressed={on} onClick={() => set({ category: c.name })} className={`flex min-h-11 w-full items-center justify-between gap-3 border-b border-line pr-2 text-left text-[15px] transition-[padding,background-color] duration-200 hover:bg-sunken hover:pl-3 ${on ? 'bg-leaf-soft pl-3 font-semibold text-leaf' : ''}`}>
+              <span>{c.name ? translateCategoryName(c.name, language) : tr('Everything', 'সব পণ্য')}</span>
+              <span className="font-mono text-sm tabular-nums">{n(count)}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      const matchCategory =
-        selectedCategory === 'all' ||
-        p.category.toLowerCase().includes(selectedCategory.toLowerCase());
+      <PriceRange lots={forPrice} min={filters.min} max={filters.max} onChange={(min, max) => slide({ min, max })} />
 
-      const matchOrganic = !organicOnly || p.isOrganic;
-      const matchStock = !inStockOnly || (p.quantityAvailable || 0) > 0;
-
-      return matchQuery && matchCategory && matchOrganic && matchStock;
-    });
-
-    result.sort((a, b) => {
-      if (sortBy === 'price_asc') return (a.unitPrice || 0) - (b.unitPrice || 0);
-      if (sortBy === 'price_desc') return (b.unitPrice || 0) - (a.unitPrice || 0);
-      if (sortBy === 'qty_desc') return (b.quantityAvailable || 0) - (a.quantityAvailable || 0);
-      return (b.id || 0) - (a.id || 0);
-    });
-
-    return result;
-  }, [products, searchQuery, selectedCategory, organicOnly, inStockOnly, sortBy]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedCategory, organicOnly, sortBy]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredProducts.slice(start, start + PAGE_SIZE);
-  }, [filteredProducts, currentPage]);
+      <div className="text-[15px]">
+        <Check on={filters.organic} onChange={(v) => set({ organic: v })}>{tr('Organic only', 'শুধু অর্গানিক')}</Check>
+        <Check on={filters.sold} onChange={(v) => set({ sold: v })}>{tr('Show sold-out lots too', 'শেষ হওয়া লটও দেখান')}</Check>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans transition-colors">
-      {/* Toast */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-20 right-4 left-4 sm:left-auto z-50 agri-card flex items-center gap-3 px-4 py-3 shadow-lg text-sm font-medium max-w-md"
-        >
-          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'info' && <RefreshCw className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
-          <span className="text-ink text-xs sm:text-sm">{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label={tr('Dismiss notification', 'বিজ্ঞপ্তি বন্ধ করুন')}
-            className="ml-auto text-ink-3 hover:text-ink p-1 rounded"
-          >
-            <X className="w-4 h-4" strokeWidth={1.75} />
-          </button>
-        </div>
-      )}
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8">
+      <header className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1fr_22rem]">
+        <h1 className="display text-balance text-[clamp(2.6rem,6.6vw,5.2rem)]">
+          {language === 'bn' ? <>মাঠ থেকে আসা <em className="text-leaf">প্রতিটি লট</em></> : <>Every lot, by the day it <em className="text-leaf">left the field</em></>}
+        </h1>
+        <p className="pb-1 text-[1.05rem] leading-relaxed text-ink-2">
+          {lots
+            ? tr(`${selling.length} lots from ${farms} farms. Each farm sets its own price, and every lot keeps its batch number to your door.`, `${n(farms)}টি খামারের ${n(selling.length)}টি লট। দাম ঠিক করে খামার নিজেই, আর ব্যাচ নম্বর থাকে আপনার দরজা পর্যন্ত।`)
+            : tr('Each farm sets its own price, and every lot keeps its batch number to your door.', 'দাম ঠিক করে খামার নিজেই, আর ব্যাচ নম্বর থাকে আপনার দরজা পর্যন্ত।')}
+        </p>
+      </header>
 
-      {/* Marketplace Header & Category Cards */}
-      <div className="bg-gradient-to-b from-leaf-soft to-surface border-b border-line py-8 px-3 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-leaf uppercase tracking-wider mb-1">
-                <Store className="w-4 h-4" strokeWidth={1.75} />
-                <span>{tr("Bangladesh's Verified Agricultural Marketplace", 'বাংলাদেশের যাচাইকৃত কৃষি মার্কেটপ্লেস')}</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl display text-ink">
-                {tr('Fresh Harvest Marketplace', 'তাজা কৃষিপণ্য মার্কেটপ্লেস')}
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-2 mt-1 max-w-2xl">
-                {tr(
-                  'Buy fresh fruits, grains, dairy, oils, and vegetables directly from verified Bangladeshi farmers with quality assurance and cold-chain protection.',
-                  'মানের নিশ্চয়তা ও কোল্ড-চেইন সুরক্ষাসহ সরাসরি যাচাইকৃত বাংলাদেশি কৃষকদের কাছ থেকে তাজা ফল, চাল, দুগ্ধ, তেল ও সবজি সংগ্রহ করুন।'
-                )}
-              </p>
-            </div>
+      {problem === 'unreadable' && !lots ? (
+        <div className="mt-12"><EmptyState title={tr('The market did not open', 'বাজার খোলা যায়নি')} action={<button type="button" onClick={reload} className="agri-btn agri-btn-primary">{tr('Try again', 'আবার চেষ্টা করুন')}</button>}>{tr('Your browser is blocking saved data for this site, or it is full. Allow it and try again.', 'ব্রাউজার এই সাইটের তথ্য রাখতে দিচ্ছে না, অথবা জায়গা নেই। অনুমতি দিয়ে আবার চেষ্টা করুন।')}</EmptyState></div>
+      ) : !lots ? (
+        <Loading />
+      ) : (
+        <>
+          <div className="mt-10 border-t border-line pt-5"><HarvestTape lots={forTape} fresh={filters.fresh} hot={hotLot} onHot={setHotLot} onFresh={(fresh) => slide({ fresh })} /></div>
 
-            <button
-              type="button"
-              onClick={loadMarketData}
-              disabled={loading}
-              className="agri-btn agri-btn-secondary self-start md:self-auto"
-            >
-              <RefreshCw
-                className={`w-4 h-4 text-leaf ${loading ? 'animate-spin' : ''}`}
-                strokeWidth={1.75}
-              />
-              <span>{loading ? tr('Refreshing...', 'হালনাগাদ হচ্ছে...') : tr('Refresh Produce', 'পণ্য হালনাগাদ করুন')}</span>
-            </button>
-          </div>
+          <div className="mt-10 grid gap-x-10 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+            {desktop && <aside aria-label={tr('Filters', 'ফিল্টার')} className="sticky top-20 max-h-[calc(100dvh-6rem)] self-start overflow-y-auto overscroll-contain pb-4 pr-1">{controls}</aside>}
 
-          {/* Interactive Visual Category Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => updateCategoryFilter('all')}
-              className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf ${
-                selectedCategory === 'all'
-                  ? 'bg-leaf text-on-leaf border-leaf shadow-md'
-                  : 'agri-card agri-card-interactive text-ink'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    selectedCategory === 'all'
-                      ? 'bg-surface/15 text-on-leaf '
-                      : 'bg-leaf-soft text-leaf '
-                  }`}
-                >
-                  <Boxes className="w-4 h-4" strokeWidth={1.75} />
-                </div>
-                <span
-                  className={`text-[11px] font-mono font-bold ${
-                    selectedCategory === 'all' ? 'text-on-leaf ' : 'text-ink-3'
-                  }`}
-                >
-                  {formatNumber(products.length, language)}
-                </span>
-              </div>
-              <div>
-                <div className="font-bold text-xs">{tr('All Produce', 'সব কৃষিপণ্য')}</div>
-                <div
-                  className={`text-[10px] mt-0.5 ${
-                    selectedCategory === 'all' ? 'text-on-leaf ' : 'text-ink-3'
-                  }`}
-                >
-                  {tr('View full catalog', 'সকল ব্যাচ দেখুন')}
-                </div>
-              </div>
-            </button>
-
-            {categories.map(cat => {
-              const count = products.filter(p => p.category.toLowerCase().includes(cat.name.toLowerCase())).length;
-              const isSelected = selectedCategory.toLowerCase() === cat.name.toLowerCase();
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => updateCategoryFilter(cat.name)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf ${
-                    isSelected
-                      ? 'bg-leaf text-on-leaf border-leaf shadow-md'
-                      : 'agri-card agri-card-interactive text-ink'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                        isSelected
-                          ? 'bg-surface/15 text-on-leaf '
-                          : 'bg-leaf-soft text-leaf '
-                      }`}
-                    >
-                      {renderCategoryIcon(cat.name, 'w-4 h-4')}
-                    </div>
-                    <span
-                      className={`text-[11px] font-mono font-bold ${
-                        isSelected ? 'text-on-leaf ' : 'text-ink-3'
-                      }`}
-                    >
-                      {formatNumber(count, language)}
-                    </span>
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs leading-snug line-clamp-1">
-                      {translateCategoryName(cat.name, language)}
-                    </div>
-                    <div
-                      className={`text-[10px] mt-0.5 line-clamp-1 ${
-                        isSelected ? 'text-on-leaf ' : 'text-ink-3'
-                      }`}
-                    >
-                      {translateCategoryDescription(cat.name, cat.description, language)}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search & Sort Controls */}
-          <div className="pt-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div className="md:col-span-6 relative">
-              <label htmlFor="market-search" className="sr-only">
-                {tr('Search produce', 'পণ্য খুঁজুন')}
-              </label>
-              <Search
-                className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <input
-                id="market-search"
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder={tr('Search crop, farmer name, batch code, or district...', 'ফসলের নাম, কৃষক, ব্যাচ কোড বা জেলা খুঁজুন...')}
-                className="agri-input bg-surface pl-9 pr-8"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label={tr('Clear search', 'অনুসন্ধান মুছুন')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.75} />
-                </button>
-              )}
-            </div>
-
-            <div className="md:col-span-3">
-              <label htmlFor="market-sort" className="sr-only">
-                {tr('Sort produce', 'সাজান')}
-              </label>
-              <select
-                id="market-sort"
-                value={sortBy}
-                onChange={e => setSortBy(e.target.value as any)}
-                className="agri-input bg-surface font-medium"
-              >
-                <option value="newest">{tr('Newest Harvest First', 'সর্বশেষ সংগৃহীত ফসল')}</option>
-                <option value="price_asc">{tr('Price: Low to High', 'দাম: কম থেকে বেশি')}</option>
-                <option value="price_desc">{tr('Price: High to Low', 'দাম: বেশি থেকে কম')}</option>
-                <option value="qty_desc">{tr('Highest Stock Available', 'সর্বোচ্চ মজুত')}</option>
-              </select>
-            </div>
-
-            <div className="md:col-span-3 flex items-center md:justify-end">
-              <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs text-leaf bg-leaf-soft border border-leaf/30 px-3.5 py-2.5 rounded-xl w-full md:w-auto justify-center md:justify-start">
-                <input
-                  type="checkbox"
-                  checked={organicOnly}
-                  onChange={e => updateOrganicFilter(e.target.checked)}
-                  className="rounded border-leaf text-leaf focus:ring-leaf"
-                />
-                <Leaf className="w-4 h-4 text-leaf " strokeWidth={1.75} />
-                <span>{tr('Certified Organic Only', 'শুধু অর্গানিক পণ্য')}</span>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Product Grid */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2 pb-3 border-b border-line">
-          <div>
-            {tr('Showing', 'প্রদর্শিত হচ্ছে')}{' '}
-            <strong className="text-ink font-mono">{formatNumber(filteredProducts.length, language)}</strong>{' '}
-            {tr('verified harvest lots ready for delivery', 'টি যাচাইকৃত ফসলের ব্যাচ ডেলিভারির জন্য প্রস্তুত')}
-          </div>
-          <div className="flex items-center gap-1.5 text-leaf font-semibold">
-            <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span>{tr('Quality checked & cold-chain protected', 'মান যাচাইকৃত ও কোল্ড-চেইন সুরক্ষিত')}</span>
-          </div>
-        </div>
-
-        {filteredProducts.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-              {paginatedProducts.map(product => {
-                const isOutOfStock = (product.quantityAvailable || 0) <= 0;
-                const isLowStock = (product.quantityAvailable || 0) > 0 && (product.quantityAvailable || 0) <= 200;
-                const stockPercentage = Math.min(100, Math.round(((product.quantityAvailable || 0) / 3000) * 100));
-                const isFeatured = product.id % 5 === 1 || (product.isOrganic && product.quantityAvailable >= 1500);
-
-                return (
-                  <div
-                    key={product.id}
-                    className="agri-card agri-card-interactive overflow-hidden flex flex-col justify-between group"
-                  >
-                    <div>
-                      {/* Clean Agricultural Top Strip (Zero Pill Clutter) */}
-                      <div className="px-5 py-3.5 bg-leaf-soft border-b border-line flex items-center justify-between gap-2 text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-ink">
-                          {renderCategoryIcon(product.category, 'w-4 h-4 text-leaf ')}
-                          <span>{translateCategoryName(product.category, language)}</span>
-                        </span>
-
-                        <div className="inline-flex items-center gap-1.5 text-ink-2 font-semibold">
-                          {isFeatured && (
-                            <span className="inline-flex items-center gap-1 text-grain ">
-                              <Star className="w-3 h-3 fill-grain text-grain" />
-                              <span>{tr('Featured', 'নির্বাচিত')}</span>
-                            </span>
-                          )}
-                          {isFeatured && (product.isOrganic || true) && <span aria-hidden="true">·</span>}
-                          {product.isOrganic && (
-                            <>
-                              <span className="inline-flex items-center gap-1 text-leaf ">
-                                <Leaf className="w-3.5 h-3.5" strokeWidth={1.75} />
-                                <span>{tr('Organic', 'অর্গানিক')}</span>
-                              </span>
-                              <span aria-hidden="true">·</span>
-                            </>
-                          )}
-                          <span className="inline-flex items-center gap-1 font-mono">
-                            <Thermometer className="w-3.5 h-3.5 text-leaf " strokeWidth={1.75} />
-                            {product.storageTempCelsius}°C
-                          </span>
-                        </div>
-                      </div>
-
-                      {product.imageUrl && (
-                        <div className="aspect-[16/9] w-full bg-sunken border-b border-line overflow-hidden">
-                          <img
-                            src={product.imageUrl}
-                            alt={product.title}
-                            referrerPolicy="no-referrer"
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                          />
-                        </div>
-                      )}
-
-                      <div className="p-5 space-y-3">
-                        <h3 className="font-bold text-ink text-base group-hover:text-leaf transition leading-snug">
-                          {product.title}
-                        </h3>
-
-                        {/* Clean Unboxed Metadata */}
-                        <div className="space-y-1.5 text-xs text-ink-2">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                            <span className="inline-flex items-center gap-1 font-mono text-leaf font-semibold">
-                              <Tag className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              <span>{product.batchNumber}</span>
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-leaf ">
-                              <BadgeCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              <span>{tr('Verified Farmer', 'যাচাইকৃত কৃষক')}</span>
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 pt-0.5">
-                            <MapPin className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
-                            <span className="truncate">{product.farmLocation}</span>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <Sprout className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
-                            <span className="truncate font-semibold text-ink">
-                              {product.farmerName}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Harvest & Freshness Dates */}
-                        <div className="pt-3 border-t border-line grid grid-cols-2 gap-2 text-[11px] text-ink-2">
-                          <div className="flex items-start gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-ink-3 mt-0.5 shrink-0" strokeWidth={1.75} />
-                            <div>
-                              <span className="block text-ink-3">{tr('Harvested', 'সংগ্রহের তারিখ')}</span>
-                              <span className="font-medium text-ink">{product.harvestDate}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-start gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-ink-3 mt-0.5 shrink-0" strokeWidth={1.75} />
-                            <div>
-                              <span className="block text-ink-3">{tr('Best Before', 'মেয়াদ সীমা')}</span>
-                              <span className="font-medium text-ink">{product.expiryDate}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Stock Indicator */}
-                        <div className="pt-1 space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-ink-2 flex items-center gap-1.5">
-                              {isOutOfStock ? (
-                                <AlertTriangle className="w-3.5 h-3.5 text-chili" strokeWidth={1.75} />
-                              ) : isLowStock ? (
-                                <Clock className="w-3.5 h-3.5 text-grain " strokeWidth={1.75} />
-                              ) : (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
-                              )}
-                              <span>
-                                {isOutOfStock
-                                  ? tr('Out of Stock', 'মজুত শেষ')
-                                  : isLowStock
-                                  ? tr('Low Stock', 'সীমিত মজুত')
-                                  : tr('In Stock', 'পর্যাপ্ত মজুত')}
-                              </span>
-                            </span>
-                            <span className="font-mono font-bold text-ink">
-                              {isOutOfStock
-                                ? formatNumber(0, language)
-                                : `${formatNumber(product.quantityAvailable, language)} ${product.unitType}`}
-                            </span>
-                          </div>
-                          <div className="w-full bg-sunken rounded-full h-1.5 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                isOutOfStock ? 'bg-chili' : isLowStock ? 'bg-grain' : 'bg-leaf '
-                              }`}
-                              style={{ width: `${Math.max(5, stockPercentage)}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Pricing & Standardized Action Footer */}
-                    <div className="px-5 py-4 bg-sunken border-t border-line flex items-center justify-between gap-2.5">
-                      <div className="min-w-0">
-                        <div className="text-[10px] text-ink-3 uppercase font-bold tracking-wider">
-                          {tr('Trade Price', 'নির্ধারিত দর')}
-                        </div>
-                        <div className="text-base sm:text-lg font-extrabold text-ink font-mono truncate">
-                          {formatCurrency(product.unitPrice, language)}
-                          <span className="text-xs font-normal text-ink-3 font-sans">/{product.unitType}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setInspectLot(product)}
-                          aria-label={tr(`View origin details for ${product.title}`, `${product.title} এর উৎস দেখুন`)}
-                          className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
-                          title={tr('Origin & Quality Card', 'উৎস ও মান সনদ')}
-                        >
-                          <ShieldCheck className="w-4 h-4 text-leaf " strokeWidth={1.75} />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isOutOfStock}
-                          onClick={() => addToCart(product)}
-                          aria-label={tr(`Add ${product.title} to cart`, `${product.title} কার্টে যোগ করুন`)}
-                          title={tr('Add to Trade Cart', 'কার্টে যোগ করুন')}
-                          className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
-                        >
-                          <ShoppingCart className="w-4 h-4 text-leaf " strokeWidth={1.75} />
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={isOutOfStock}
-                          onClick={() => openOrderCheckout(product, Math.min(250, product.quantityAvailable || 100))}
-                          className="agri-btn agri-btn-primary agri-btn-sm h-9"
-                        >
-                          <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{isOutOfStock ? tr('Sold Out', 'শেষ') : tr('Order Now', 'অর্ডার করুন')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {totalPages > 1 && (
-              <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line text-xs">
-                <span className="text-ink-2">
-                  {tr('Page', 'পৃষ্ঠা')} <strong className="text-ink font-mono">{formatNumber(currentPage, language)}</strong>{' '}
-                  {tr('of', 'এর মধ্যে')} <strong className="text-ink font-mono">{formatNumber(totalPages, language)}</strong>
-                </span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    className="agri-btn agri-btn-secondary agri-btn-sm"
-                  >
-                    {tr('Previous', 'পূর্ববর্তী')}
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`w-9 h-9 rounded-xl font-mono font-bold transition cursor-pointer ${
-                        currentPage === page
-                          ? 'bg-leaf text-on-leaf '
-                          : 'bg-surface border border-line text-ink hover:bg-leaf-soft '
-                      }`}
-                    >
-                      {formatNumber(page, language)}
-                    </button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="relative min-w-0 flex-1 basis-full sm:basis-60">
+                  <span className="sr-only">{tr('Search the market', 'বাজারে খুঁজুন')}</span>
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-ink-3" strokeWidth={1.75} aria-hidden />
+                  <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} enterKeyHint="search" placeholder={tr('Crop, farm, district or batch', 'ফসল, খামার, জেলা বা ব্যাচ')} className="agri-input pl-10! [&::-webkit-search-cancel-button]:hidden" />
+                  {typed && <button type="button" onClick={() => setTyped('')} aria-label={tr('Clear the search', 'খোঁজা মুছুন')} className="absolute right-0 top-0 grid size-11 place-items-center text-ink-3 hover:text-ink"><X className="size-4" strokeWidth={1.75} /></button>}
+                </label>
+                {!desktop && <button type="button" onClick={() => setSheet(true)} className="agri-btn agri-btn-secondary"><SlidersHorizontal className="size-4" strokeWidth={1.75} />{tr('Filters', 'ফিল্টার')}{chips.length > 0 && ` (${n(chips.length)})`}</button>}
+                <label className="min-w-0 flex-1 sm:flex-none">
+                  <span className="sr-only">{tr('Sort by', 'সাজান')}</span>
+                  <select value={filters.sort} onChange={(e) => set({ sort: e.target.value as Sort })} className="agri-input">
+                    {(Object.keys(sorts) as Sort[]).map((s) => <option key={s} value={s}>{sorts[s]}</option>)}
+                  </select>
+                </label>
+                <div role="group" aria-label={tr('View', 'দেখার ধরন')} className="flex border border-ink/35">
+                  {([['grid', LayoutGrid, tr('Cards', 'কার্ড')], ['ledger', Rows3, tr('Table', 'তালিকা')]] as const).map(([v, Icon, label]) => (
+                    <button key={v} type="button" aria-pressed={filters.view === v} aria-label={label} title={label} onClick={() => set({ view: v })} className={`grid size-[42px] place-items-center ${filters.view === v ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-sunken'}`}><Icon className="size-[18px]" strokeWidth={1.75} /></button>
                   ))}
-                  <button
-                    type="button"
-                    disabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    className="agri-btn agri-btn-secondary agri-btn-sm"
-                  >
-                    {tr('Next', 'পরবর্তী')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="agri-card p-10 sm:p-12 text-center space-y-3">
-            <div className="w-12 h-12 bg-leaf-soft text-leaf rounded-full flex items-center justify-center mx-auto">
-              <Sprout className="w-6 h-6" strokeWidth={1.75} />
-            </div>
-            <h3 className="font-bold text-ink text-base">
-              {tr('No Matching Harvest Lots', 'কোনো মিল পাওয়া যায়নি')}
-            </h3>
-            <p className="text-xs text-ink-2 max-w-sm mx-auto">
-              {tr(
-                "We couldn't find produce matching your current search or category selection.",
-                'আপনার অনুসন্ধান বা নির্বাচিত বিভাগের সাথে কোনো ফসলের মিল পাওয়া যায়নি।'
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                updateCategoryFilter('all');
-                updateOrganicFilter(false);
-              }}
-              className="agri-btn agri-btn-primary mt-2"
-            >
-              {tr('Reset Filters', 'সব ফিল্টার মুছুন')}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ================= PRODUCT ORIGIN & QUALITY MODAL ================= */}
-      {inspectLot && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="market-origin-modal-title"
-          className="fixed inset-0 z-50 bg-night/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
-        >
-          <div className="agri-card max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-line">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-leaf-soft text-leaf flex items-center justify-center font-bold">
-                  <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h3 id="market-origin-modal-title" className="font-bold text-ink text-sm leading-tight">
-                    {tr('Product Origin & Quality Card', 'পণ্যের উৎস ও মান সনদ')}
-                  </h3>
-                  <div className="font-mono text-[11px] text-leaf ">{inspectLot.batchNumber}</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectLot(null)}
-                aria-label={tr('Close origin details', 'তথ্য বন্ধ করুন')}
-                className="text-ink-3 hover:text-ink p-1.5 rounded-lg hover:bg-sunken transition"
-              >
-                <X className="w-4 h-4" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3.5 bg-sunken border border-line rounded-xl space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Product Name:', 'পণ্যের নাম:')}</span>
-                  <span className="font-bold text-ink text-right">{inspectLot.title}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}</span>
-                  <span className="font-semibold text-ink text-right">{inspectLot.farmerName}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Farm Location:', 'খামারের অবস্থান:')}</span>
-                  <span className="text-ink-2 text-right">{inspectLot.farmLocation}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Harvest Date:', 'সংগ্রহের তারিখ:')}</span>
-                  <span className="font-mono text-ink">{inspectLot.harvestDate}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Storage Temp:', 'সংরক্ষণ তাপমাত্রা:')}</span>
-                  <span className="font-mono font-bold text-leaf ">{inspectLot.storageTempCelsius}°C</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-ink-3">{tr('Growing Standard:', 'উৎপাদন মান:')}</span>
-                  <span className="font-semibold text-leaf ">
-                    {inspectLot.isOrganic
-                      ? tr('Certified Organic', 'সার্টিফাইড অর্গানিক')
-                      : tr('Farm-Fresh Standard', 'স্বাভাবিক মানসম্মত')}
-                  </span>
                 </div>
               </div>
 
-              <div className="p-3.5 bg-leaf-soft border border-leaf/30 rounded-xl text-[11px] text-leaf space-y-1">
-                <div className="font-bold flex items-center gap-1.5">
-                  <BadgeCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
-                  <span>{tr('Verified Quality Record', 'যাচাইকৃত মানের রেকর্ড')}</span>
-                </div>
-                <p className="opacity-90 leading-relaxed">
-                  {tr(
-                    'This harvest lot comes from a vetted producer and is stored under temperature-controlled protection.',
-                    'এই ফসলটি যাচাইকৃত কৃষকের কাছ থেকে সংগৃহীত এবং নির্ধারিত তাপমাত্রায় সুরক্ষিত রয়েছে।'
-                  )}
-                </p>
+              <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2">
+                <p role="status" className="mr-2 text-[15px] font-semibold tabular-nums">{list.length === 1 ? tr('1 lot', '১টি লট') : tr(`${list.length} lots`, `${n(list.length)}টি লট`)}</p>
+                {chips.map(([label, off]) => (
+                  <button key={label} type="button" onClick={() => { if ('q' in off) setTyped(''); set(off); }} aria-label={tr(`Remove filter: ${label}`, `ফিল্টার সরান: ${label}`)} className="group/chip relative inline-flex h-8 max-w-60 items-center gap-1.5 bg-leaf-soft px-2.5 text-sm font-semibold text-leaf after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-leaf hover:text-on-leaf"><span className="truncate">{label}</span><X className="size-3.5 shrink-0" strokeWidth={2} /></button>
+                ))}
+                {chips.length > 0 && <button type="button" onClick={clear} className="min-h-11 px-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">{tr('Clear all', 'সব মুছুন')}</button>}
+                {refreshing && <span className="ml-auto text-sm text-ink-3">{tr('Checking for new lots…', 'নতুন লট দেখা হচ্ছে…')}</span>}
+                {problem === 'stale' && <span role="status" className="ml-auto text-sm text-grain">{tr('Showing the last saved prices.', 'শেষবারের দাম দেখানো হচ্ছে।')} <button type="button" onClick={reload} className="min-h-11 font-semibold underline underline-offset-4">{tr('Try again', 'আবার চেষ্টা করুন')}</button></span>}
               </div>
-            </div>
 
-            <div className="pt-2 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setInspectLot(null)}
-                className="agri-btn agri-btn-secondary"
-              >
-                {tr('Close', 'বন্ধ করুন')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const lot = inspectLot;
-                  setInspectLot(null);
-                  openOrderCheckout(lot, Math.min(250, lot.quantityAvailable || 100));
-                }}
-                className="agri-btn agri-btn-primary"
-              >
-                {tr('Order This Lot', 'অর্ডার করুন')}
-              </button>
+              <div className="mt-3">
+                {list.length === 0 ? (
+                  <EmptyState title={lots.length ? tr('No lot matches all of that', 'এর সাথে কোনো লট মেলে না') : tr('Nothing on sale yet', 'এখনো কিছু বিক্রিতে নেই')} action={lots.length ? <button type="button" onClick={clear} className="agri-btn agri-btn-primary">{tr('Clear all filters', 'সব ফিল্টার মুছুন')}</button> : undefined}>
+                    {lots.length ? tr('Take one filter off above, or start again.', 'ওপর থেকে একটি ফিল্টার সরান, অথবা নতুন করে শুরু করুন।') : tr('Lots appear here as soon as a farm lists them.', 'খামার লট দিলেই এখানে দেখা যাবে।')}
+                  </EmptyState>
+                ) : filters.view === 'ledger' ? (
+                  <Ledger lots={visible} hot={lit} cart={cart} sort={filters.sort} onSort={(sort) => set({ sort })} onHot={setHotLot} onAdd={add} />
+                ) : (
+                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {visible.map((lot, i) => <LotCard key={lot.id} lot={lot} wide={i === 0 && visible.length > 2} hot={lit(lot)} inCart={cart.get(lot.id) ?? 0} lowStock={lowStock} onHot={setHotLot} onAdd={add} />)}
+                    </AnimatePresence>
+                  </ul>
+                )}
+                {list.length > visible.length && <div className="mt-8 flex justify-center"><button type="button" onClick={() => setAll(true)} className="agri-btn agri-btn-secondary agri-btn-lg">{tr(`Show all ${list.length} lots`, `সব ${n(list.length)}টি লট দেখান`)}</button></div>}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
+
+      <Dialog open={sheet} onClose={() => setSheet(false)} title={tr('Filters', 'ফিল্টার')} side footer={<div className="flex gap-2">{chips.length > 0 && <button type="button" onClick={clear} className="agri-btn agri-btn-secondary">{tr('Clear all', 'সব মুছুন')}</button>}<button type="button" onClick={() => setSheet(false)} className="agri-btn agri-btn-primary flex-1">{list.length === 1 ? tr('Show 1 lot', '১টি লট দেখান') : tr(`Show ${list.length} lots`, `${n(list.length)}টি লট দেখান`)}</button></div>}>
+        {controls}
+      </Dialog>
+    </div>
+  );
+}
+
+function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: string }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 hover:text-leaf">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="size-[18px] accent-leaf" />
+      {children}
+    </label>
+  );
+}
+
+function Loading() {
+  const { tr } = useLanguage();
+  return (
+    <div role="status" className="mt-10 border-t border-line pt-5">
+      <span className="sr-only">{tr('Opening the market…', 'বাজার খোলা হচ্ছে…')}</span>
+      <div aria-hidden className="animate-pulse motion-reduce:animate-none">
+        <div className="h-32 bg-sunken" />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:ml-[20rem] xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-96 bg-sunken" />)}</div>
+      </div>
     </div>
   );
 }

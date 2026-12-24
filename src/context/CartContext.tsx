@@ -1,622 +1,376 @@
-import React, { Suspense, createContext, lazy, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import {
-  X,
-  ShoppingCart,
-  Trash2,
-  Plus,
-  Minus,
-  Tag,
-  Truck,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  CreditCard,
-  Banknote,
-  Smartphone
-} from 'lucide-react';
-import { AgriHubApi } from '../api';
-import { INITIAL_ORDERS, OrderItem, ProductItem } from '../mockData';
-import { ensureOfflineDbSeeded, offlineDb } from '../lib/offlineDb';
+import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { liveQuery } from 'dexie';
+import { AnimatePresence, motion } from 'motion/react';
+import { AgriHubApi, ApiError, hasConfiguredBackend } from '../api';
+import type { OrderItem, ProductItem } from '../mockData';
+import { ensureOfflineDbSeeded, offlineDb, type OfflineOrder } from '../lib/offlineDb';
+import { StockError, nextOrderNumber, placeOrder } from '../lib/orderFlow';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
-import { formatCurrency, formatNumber } from '../utils/formatters';
-import {
-  AVAILABLE_COUPONS,
-  CheckoutCartItem,
-  DeliveryZone,
-  PaymentMethod,
-  calculateOrderBreakdown,
-  roundCurrency
-} from '../utils/pricing';
+import { useOfflineSync } from './OfflineSyncContext';
+import { formatQuantity, localStamp } from '../utils/formatters';
+import { calculateOrderBreakdown, normalizeCouponCode, roundCurrency, type CheckoutCartItem, type DeliveryZone, type PaymentMethod } from '../utils/pricing';
 import { normalizeApiOrderToOrderItem } from '../utils/invoiceGenerator';
-import {
-  getAccountVaultKey,
-  loadAccountSnapshot,
-  readPersistedSession,
-  saveAccountSnapshot
-} from '../utils/accountVault';
+import { getAccountVaultKey, loadAccountSnapshot, readPersistedSession, saveAccountSnapshot } from '../utils/accountVault';
+import { isOwnOrder, ordersVisibleTo } from '../components/market/orderAccess';
+import type { CheckoutInfo, CheckoutStep, LineNote } from '../components/market/CheckoutSheet';
+import { lotTitle } from '../components/market/names';
+import { districtOf } from '../components/market/places';
+import { bdPhone } from '../components/portal/validate';
+import { CropArt } from '../ui/CropArt';
 
 const InvoiceModal = lazy(() => import('../components/common/InvoiceModal'));
+const CheckoutSheet = lazy(() => import('../components/market/CheckoutSheet'));
 
 const CART_STORAGE_KEY = 'agrihub_cart_v1';
-const ORDERS_STORAGE_KEY = 'agrihub_orders_v1';
+
+export type PlacedOrder = OrderItem & { buyerAccountEmail?: string };
 
 interface CartContextType {
   cartItems: CheckoutCartItem[];
   cartCount: number;
   drawerOpen: boolean;
+  /** The orders this person may see, live from this device's records. */
   localOrders: OrderItem[];
   activeInvoiceOrder: OrderItem | null;
   openCartDrawer: () => void;
   closeCartDrawer: () => void;
   addToCart: (product: ProductItem, quantity?: number) => void;
+  /** Puts the lot in the cart and goes straight to delivery and payment. */
   openOrderCheckout: (product: ProductItem, quantity?: number) => void;
   updateCartItemQuantity: (productId: number, quantity: number) => void;
   removeFromCart: (productId: number) => void;
   clearCart: () => void;
   openInvoice: (order: OrderItem | any) => void;
   closeInvoice: () => void;
-  recordOrder: (order: OrderItem) => void;
-  updateLocalOrderStatus: (orderId: number, status: OrderItem['orderStatus']) => void;
+  recordOrder: (order: OrderItem) => Promise<void>;
+  /** Rejects when the order cannot take that step. */
+  updateLocalOrderStatus: (orderId: number, status: OrderItem['orderStatus']) => Promise<void>;
+  deliveryZone: DeliveryZone;
+  setDeliveryZone: (zone: DeliveryZone) => void;
+  checkoutInfo: CheckoutInfo;
+  saveCheckoutInfo: (info: CheckoutInfo) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function readInitialSessionUser(): any | null {
-  const persisted = readPersistedSession();
-  if (persisted) return persisted;
-  try {
-    const raw = localStorage.getItem('agrihub_demo_session');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+/* Earlier versions filled these in for everyone; they are nobody's real details. */
+const OLD_DEFAULTS = ['+880 1711-000800', 'FreshBasket Central Distribution Hub, Tejgaon, Dhaka 1215'];
+const real = (v: unknown) => (typeof v === 'string' && v.trim() && !OLD_DEFAULTS.includes(v) ? v : '');
+
+const NOBODY: CheckoutInfo = { customerName: '', customerEmail: '', customerPhone: '', deliveryAddress: '' };
+
+function infoFromProfile(user: any): CheckoutInfo {
+  if (!user) return NOBODY;
+  return {
+    customerName: user.business_name || user.full_name || '',
+    customerEmail: user.email || '',
+    customerPhone: user.phone || '',
+    deliveryAddress: user.address || ''
+  };
 }
 
-function loadStoredCart(): CheckoutCartItem[] {
-  try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-    const activeUser = readInitialSessionUser();
-    const snapshot = loadAccountSnapshot(activeUser);
-    if (Array.isArray(snapshot?.cartItems)) {
-      return snapshot.cartItems;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return [];
+function infoFor(user: any): CheckoutInfo {
+  const profile = infoFromProfile(user), saved = loadAccountSnapshot(user)?.checkoutInfo;
+  if (!saved) return profile;
+  return {
+    customerName: real(saved.customerName) || profile.customerName,
+    customerEmail: real(saved.customerEmail) || profile.customerEmail,
+    customerPhone: real(saved.customerPhone) || profile.customerPhone,
+    deliveryAddress: real(saved.deliveryAddress) || profile.deliveryAddress
+  };
 }
 
-function loadStoredOrders(): OrderItem[] {
+const zoneFor = (address: string): DeliveryZone => {
+  const d = districtOf(address);
+  return !d || d === 'Dhaka' ? 'dhaka' : 'regional';
+};
+
+function readCart(user: any): CheckoutCartItem[] {
   try {
-    const activeUser = readInitialSessionUser();
-    if (!activeUser) return [];
-    const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-    const snapshot = loadAccountSnapshot(activeUser);
-    if (Array.isArray(snapshot?.orders) && snapshot.orders.length > 0) {
-      return snapshot.orders;
-    }
-    return INITIAL_ORDERS;
+    const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
   } catch {
-    // fallback to seed orders if logged in
+    // Unreadable cart: fall through to the account's saved one.
   }
-  return readInitialSessionUser() ? INITIAL_ORDERS : [];
+  return loadAccountSnapshot(user)?.cartItems ?? [];
 }
 
-function loadInitialCheckoutField(
-  field: 'customerName' | 'customerEmail' | 'customerPhone' | 'deliveryAddress'
-): string {
-  const activeUser = readInitialSessionUser();
-  if (!activeUser) return '';
-  const snapshot = loadAccountSnapshot(activeUser);
-  const saved = snapshot?.checkoutInfo?.[field];
-  if (typeof saved === 'string' && saved.trim() !== '') {
-    return saved;
-  }
-  switch (field) {
-    case 'customerName':
-      return activeUser.business_name || activeUser.full_name || '';
-    case 'customerEmail':
-      return activeUser.email || '';
-    case 'customerPhone':
-      return activeUser.phone || '+880 1711-000800';
-    case 'deliveryAddress':
-      return activeUser.address || 'FreshBasket Central Distribution Hub, Tejgaon, Dhaka 1215';
-  }
+function toCartItem(product: ProductItem, quantity: number): CheckoutCartItem {
+  return {
+    productId: product.id,
+    title: product.title,
+    batchNumber: product.batchNumber,
+    farmerName: product.farmerName,
+    category: product.category,
+    unitPrice: roundCurrency(Number(product.unitPrice)),
+    unitType: product.unitType || 'kg',
+    quantity,
+    maxAvailable: Math.max(0, Number(product.quantityAvailable) || 0),
+    storageTempCelsius: Number(product.storageTempCelsius ?? 4.5),
+    isOrganic: Boolean(product.isOrganic)
+  };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { currentUser, backendConnected } = useAuth();
+  const { saveOrderStatusOfflineFirst } = useOfflineSync();
   const { language, tr } = useLanguage();
 
-  const [cartItems, setCartItems] = useState<CheckoutCartItem[]>(loadStoredCart);
-  const [localOrders, setLocalOrders] = useState<OrderItem[]>(loadStoredOrders);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [activeInvoiceOrder, setActiveInvoiceOrder] = useState<OrderItem | null>(null);
-
-  // Checkout form state
-  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('dhaka');
+  const [cartItems, setCartItems] = useState<CheckoutCartItem[]>(() => readCart(readPersistedSession()));
+  const [localOrders, setLocalOrders] = useState<OrderItem[]>([]);
+  const [checkoutInfo, setCheckoutInfo] = useState<CheckoutInfo>(() => infoFor(readPersistedSession()));
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>(() => zoneFor(infoFor(readPersistedSession()).deliveryAddress));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('bkash_nagad');
-  const [couponInput, setCouponInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState('');
-  const [customerName, setCustomerName] = useState(() => loadInitialCheckoutField('customerName'));
-  const [customerEmail, setCustomerEmail] = useState(() => loadInitialCheckoutField('customerEmail'));
-  const [customerPhone, setCustomerPhone] = useState(() => loadInitialCheckoutField('customerPhone'));
-  const [deliveryAddress, setDeliveryAddress] = useState(() =>
-    loadInitialCheckoutField('deliveryAddress')
-  );
-  const [orderNotes, setOrderNotes] = useState('Fresh cold-chain delivery requested');
+  const [coupon, setCoupon] = useState('');
+  const [orderNote, setOrderNote] = useState('');
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sheetUsed, setSheetUsed] = useState(false);
+  const [step, setStep] = useState<CheckoutStep>('cart');
+  const [lineNotes, setLineNotes] = useState<Record<number, LineNote>>({});
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [cartToast, setCartToast] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [activeInvoiceOrder, setActiveInvoiceOrder] = useState<OrderItem | null>(null);
+  const [toast, setToast] = useState<{ title: string; category: string; text: string; key: number } | null>(null);
 
-  const [hydratedAccountKey, setHydratedAccountKey] = useState<string | null>(() =>
-    getAccountVaultKey(currentUser)
-  );
-  const prevUserRef = useRef<any | null>(currentUser);
-  const prevAccountKeyRef = useRef<string | null>(getAccountVaultKey(currentUser));
-  const accountStateRef = useRef({
-    cartItems,
-    localOrders,
-    customerName,
-    customerEmail,
-    customerPhone,
-    deliveryAddress
-  });
+  const cartRef = useRef(cartItems);
+  cartRef.current = cartItems;
 
-  accountStateRef.current = {
-    cartItems,
-    localOrders,
-    customerName,
-    customerEmail,
-    customerPhone,
-    deliveryAddress
-  };
+  /* ---------- Whose cart this is ---------- */
 
-  const activeAccountKey = getAccountVaultKey(currentUser);
-  const isAccountHydrated = Boolean(currentUser && activeAccountKey && hydratedAccountKey === activeAccountKey);
+  const accountKey = getAccountVaultKey(currentUser);
+  // The account the state above belongs to. Nothing is saved to an account until its state is loaded.
+  const [owner, setOwner] = useState<string | null>(() => getAccountVaultKey(readPersistedSession()));
+  const prevUser = useRef<any>(currentUser);
 
   useEffect(() => {
-    try {
-      if (currentUser) {
-        if (!isAccountHydrated) return;
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
-      } else if (cartItems.length > 0) {
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
-      } else {
-        localStorage.removeItem(CART_STORAGE_KEY);
+    const before = prevUser.current;
+    prevUser.current = currentUser;
+    if (accountKey === owner) {
+      // Same person with an edited profile: fields they had not overridden follow it.
+      if (currentUser && before && before !== currentUser) {
+        const was = infoFromProfile(before), is = infoFromProfile(currentUser);
+        setCheckoutInfo((v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, !x || x === was[k as keyof CheckoutInfo] ? is[k as keyof CheckoutInfo] : x])) as unknown as CheckoutInfo);
       }
-    } catch {
-      // ignore storage errors
+      return;
     }
-  }, [cartItems, currentUser, isAccountHydrated]);
-
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        if (!isAccountHydrated) return;
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(localOrders));
-      } else {
-        localStorage.removeItem(ORDERS_STORAGE_KEY);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [localOrders, currentUser, isAccountHydrated]);
-
-  // Continuously keep signed-in user's account vault updated ONLY once hydrated for this account
-  useEffect(() => {
-    if (!currentUser || !isAccountHydrated) return;
-    saveAccountSnapshot(currentUser, {
-      cartItems,
-      orders: localOrders,
-      checkoutInfo: {
-        customerName,
-        customerEmail,
-        customerPhone,
-        deliveryAddress
-      }
-    });
-  }, [
-    currentUser,
-    isAccountHydrated,
-    cartItems,
-    localOrders,
-    customerName,
-    customerEmail,
-    customerPhone,
-    deliveryAddress
-  ]);
-
-  // Handle login/logout transitions cleanly:
-  // - On browser refresh while logged in: prevAccountKey === nextAccountKey -> nothing wiped, session & data stay intact!
-  // - On explicit logout: snapshot saved, active cart/orders/customer fields wiped clean!
-  // - On subsequent login: restore that account's saved cart, orders, and profile fields before enabling auto-save!
-  useEffect(() => {
-    const prevKey = prevAccountKeyRef.current;
-    const prevUser = prevUserRef.current;
-    const nextKey = getAccountVaultKey(currentUser);
-
-    if (prevKey && prevKey !== nextKey && hydratedAccountKey === prevKey) {
-      saveAccountSnapshot(prevUser, {
-        cartItems: accountStateRef.current.cartItems,
-        orders: accountStateRef.current.localOrders,
-        checkoutInfo: {
-          customerName: accountStateRef.current.customerName,
-          customerEmail: accountStateRef.current.customerEmail,
-          customerPhone: accountStateRef.current.customerPhone,
-          deliveryAddress: accountStateRef.current.deliveryAddress
-        }
-      });
-    }
-
-    if (!currentUser && prevKey) {
-      // Logged out -> wipe active UI cart, orders, and checkout info cleanly
-      setHydratedAccountKey(null);
+    if (!accountKey) {
       setCartItems([]);
       setLocalOrders([]);
-      setCustomerName('');
-      setCustomerEmail('');
-      setCustomerPhone('');
-      setDeliveryAddress('');
-      setAppliedCoupon('');
-      setCouponInput('');
+      setCheckoutInfo(NOBODY);
+      setDeliveryZone('dhaka');
+      setCoupon('');
+      setOrderNote('');
+      setPlaced(null);
       setActiveInvoiceOrder(null);
       setDrawerOpen(false);
-      try {
-        localStorage.removeItem(CART_STORAGE_KEY);
-        localStorage.removeItem(ORDERS_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-    } else if (currentUser && nextKey && nextKey !== prevKey) {
-      // Logged in (or switched account) -> restore saved account items & info
-      const snapshot = loadAccountSnapshot(currentUser);
-      if (snapshot) {
-        if (Array.isArray(snapshot.cartItems)) {
-          setCartItems((guestItems) =>
-            snapshot.cartItems && snapshot.cartItems.length > 0 ? snapshot.cartItems : guestItems
-          );
-        }
-        const restoredOrders =
-          Array.isArray(snapshot.orders) && snapshot.orders.length > 0
-            ? snapshot.orders
-            : INITIAL_ORDERS;
-        setLocalOrders(restoredOrders);
-        if (snapshot.orders && snapshot.orders.length > 0) {
-          ensureOfflineDbSeeded()
-            .then(() =>
-              offlineDb.orders.bulkPut(
-                snapshot.orders!.map((o) => ({
-                  ...o,
-                  syncStatus: (o as any).syncStatus || 'pending',
-                  localUpdatedAt: (o as any).localUpdatedAt || new Date().toISOString()
-                }))
-              )
-            )
-            .catch(() => {});
-        }
-        setCustomerName(
-          snapshot.checkoutInfo?.customerName ||
-            currentUser.business_name ||
-            currentUser.full_name ||
-            ''
-        );
-        setCustomerEmail(snapshot.checkoutInfo?.customerEmail || currentUser.email || '');
-        setCustomerPhone(snapshot.checkoutInfo?.customerPhone || currentUser.phone || '+880 1711-000800');
-        setDeliveryAddress(
-          snapshot.checkoutInfo?.deliveryAddress ||
-            currentUser.address ||
-            'FreshBasket Central Distribution Hub, Tejgaon, Dhaka 1215'
-        );
-      } else {
-        setLocalOrders(INITIAL_ORDERS);
-        setCustomerName(currentUser.business_name || currentUser.full_name || '');
-        setCustomerEmail(currentUser.email || '');
-        setCustomerPhone(currentUser.phone || '+880 1711-000800');
-        setDeliveryAddress(
-          currentUser.address || 'FreshBasket Central Distribution Hub, Tejgaon, Dhaka 1215'
-        );
-      }
-      setHydratedAccountKey(nextKey);
-    } else if (currentUser && nextKey) {
-      setHydratedAccountKey(nextKey);
-      setCustomerName((prev) => prev || currentUser.business_name || currentUser.full_name || '');
-      setCustomerEmail((prev) => prev || currentUser.email || '');
-      setCustomerPhone((prev) => currentUser.phone || prev);
-      setDeliveryAddress((prev) => currentUser.address || prev);
+      setStep('cart');
+      setLineNotes({});
+    } else {
+      const snapshot = loadAccountSnapshot(currentUser), saved = snapshot?.cartItems ?? [];
+      // Lots picked before signing in join the account's saved cart. Another account's cart never does.
+      setCartItems((now) => (owner === null ? [...saved, ...now.filter((i) => !saved.some((s) => s.productId === i.productId))] : saved));
+      const info = infoFor(currentUser);
+      setCheckoutInfo(info);
+      setDeliveryZone(zoneFor(info.deliveryAddress));
+      void restoreOrders(currentUser, snapshot?.orders ?? []);
     }
-
-    prevUserRef.current = currentUser;
-    prevAccountKeyRef.current = nextKey;
-  }, [currentUser, hydratedAccountKey]);
+    setOwner(accountKey);
+  }, [currentUser, accountKey, owner]);
 
   useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen]);
+    if (accountKey !== owner) return;
+    try {
+      if (cartItems.length) localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+      else localStorage.removeItem(CART_STORAGE_KEY);
+      localStorage.removeItem('agrihub_orders_v1'); // earlier versions copied every order here
+    } catch {
+      // Storage is full or blocked: the cart lasts for this visit.
+    }
+    if (currentUser) saveAccountSnapshot(currentUser, { cartItems, orders: localOrders.filter((o) => isOwnOrder(currentUser, o)), checkoutInfo });
+  }, [cartItems, localOrders, checkoutInfo, currentUser, accountKey, owner]);
 
-  const toastTimerRef = useRef<number | null>(null);
+  /* ---------- Orders ---------- */
+
+  const viewer = useRef(currentUser);
+  viewer.current = currentUser;
+  const role = currentUser?.role;
 
   useEffect(() => {
+    if (!accountKey) {
+      setLocalOrders([]);
+      return;
+    }
+    let sub: { unsubscribe(): void } | undefined, stopped = false;
+    ensureOfflineDbSeeded()
+      .then(() => {
+        if (stopped) return;
+        sub = liveQuery(async () => {
+          const [orders, products, shipments] = await Promise.all([offlineDb.orders.toArray(), role === 'farmer' ? offlineDb.products.toArray() : [], role === 'supplier' ? offlineDb.shipments.toArray() : []]);
+          return ordersVisibleTo(viewer.current, orders, products, shipments).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        }).subscribe({ next: setLocalOrders, error: () => setLocalOrders((loadAccountSnapshot(viewer.current)?.orders ?? []).filter((o) => isOwnOrder(viewer.current, o))) });
+      })
+      .catch(() => undefined);
     return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      stopped = true;
+      sub?.unsubscribe();
     };
+  }, [accountKey, role]);
+
+  const recordOrder = useCallback(async (order: OrderItem) => {
+    await placeOrder(order);
   }, []);
 
-  const showNotice = useCallback((msg: string) => {
-    setCartToast(msg);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setCartToast(null), 3200);
+  const updateLocalOrderStatus = useCallback(
+    async (orderId: number, status: OrderItem['orderStatus']) => {
+      const order = await offlineDb.orders.get(orderId);
+      if (order) await saveOrderStatusOfflineFirst(order, status);
+    },
+    [saveOrderStatusOfflineFirst]
+  );
+
+  /* ---------- Cart ---------- */
+
+  const showToast = useCallback((product: ProductItem, text: string) => setToast({ title: product.title, category: product.category, text, key: Date.now() }), []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  /** Adds to the line for this lot, up to what is in stock. Returns the quantity now in the cart. */
+  const put = useCallback((product: ProductItem, wanted: number, mode: 'add' | 'set'): number => {
+    const max = Math.max(0, Number(product.quantityAvailable) || 0);
+    if (max < 1 || product.status === 'archived') return 0;
+    const had = cartRef.current.find((i) => i.productId === product.id)?.quantity ?? 0;
+    const quantity = Math.min(max, Math.max(1, Math.round(mode === 'add' ? had + wanted : wanted)));
+    const line = toCartItem(product, quantity);
+    const next = had ? cartRef.current.map((i) => (i.productId === product.id ? line : i)) : [...cartRef.current, line];
+    cartRef.current = next;
+    setCartItems(next);
+    setLineNotes(({ [product.id]: _, ...rest }) => rest);
+    return quantity;
   }, []);
 
   const addToCart = useCallback(
-    (product: ProductItem, quantity?: number) => {
-      const maxAvail = Math.max(1, Number(product.quantityAvailable || 1));
-      const desiredQty = Math.min(maxAvail, Math.max(1, quantity ?? Math.min(50, maxAvail)));
-
-      setCartItems((prev) => {
-        const existing = prev.find((item) => item.productId === product.id);
-        if (existing) {
-          const nextQty = Math.min(maxAvail, existing.quantity + desiredQty);
-          return prev.map((item) =>
-            item.productId === product.id
-              ? {
-                  ...item,
-                  unitPrice: roundCurrency(Number(product.unitPrice)),
-                  quantity: nextQty,
-                  maxAvailable: maxAvail
-                }
-              : item
-          );
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            title: product.title,
-            batchNumber: product.batchNumber,
-            farmerName: product.farmerName,
-            category: product.category,
-            unitPrice: roundCurrency(Number(product.unitPrice)),
-            unitType: product.unitType || 'kg',
-            quantity: desiredQty,
-            maxAvailable: maxAvail,
-            storageTempCelsius: Number(product.storageTempCelsius ?? 4.5),
-            isOrganic: Boolean(product.isOrganic)
-          }
-        ];
-      });
-
-      showNotice(
-        tr(
-          `${product.title} added to cart.`,
-          `${product.title} কার্টে যোগ করা হয়েছে।`
-        )
+    (product: ProductItem, quantity = 50) => {
+      const had = cartRef.current.find((i) => i.productId === product.id)?.quantity ?? 0;
+      const now = put(product, quantity, 'add'), name = lotTitle(product.title, language), unit = product.unitType || 'kg';
+      showToast(
+        product,
+        now === 0
+          ? tr(`${name} has sold out.`, `${name} বিক্রি হয়ে গেছে।`)
+          : now < had + quantity
+          ? tr(`${name}: the whole lot, ${formatQuantity(now, unit, 'en')}, is in your cart.`, `${name}: পুরো লট, ${formatQuantity(now, unit, 'bn')}, আপনার কার্টে।`)
+          : tr(`${name}: ${formatQuantity(now, unit, 'en')} in your cart.`, `${name}: কার্টে ${formatQuantity(now, unit, 'bn')}।`)
       );
     },
-    [showNotice, tr]
+    [put, showToast, language, tr]
   );
 
-  const openOrderCheckout = useCallback(
-    (product: ProductItem, quantity?: number) => {
-      const maxAvail = Math.max(1, Number(product.quantityAvailable || 1));
-      const desiredQty = Math.min(maxAvail, Math.max(1, quantity ?? Math.min(100, maxAvail)));
+  const openSheet = useCallback((at: CheckoutStep) => {
+    setStep(at);
+    setPlaced(null);
+    setCheckoutError(null);
+    setSheetUsed(true);
+    setToast(null);
+    setDrawerOpen(true);
+    void reviseCart();
+    // reviseCart only reads refs and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      setCartItems((prev) => {
-        const existing = prev.find((item) => item.productId === product.id);
-        if (existing) {
-          return prev.map((item) =>
-            item.productId === product.id
-              ? { ...item, quantity: Math.max(item.quantity, desiredQty), maxAvailable: maxAvail }
-              : item
-          );
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            title: product.title,
-            batchNumber: product.batchNumber,
-            farmerName: product.farmerName,
-            category: product.category,
-            unitPrice: roundCurrency(Number(product.unitPrice)),
-            unitType: product.unitType || 'kg',
-            quantity: desiredQty,
-            maxAvailable: maxAvail,
-            storageTempCelsius: Number(product.storageTempCelsius ?? 4.5),
-            isOrganic: Boolean(product.isOrganic)
-          }
-        ];
-      });
-      setCheckoutError(null);
-      setDrawerOpen(true);
+  const openOrderCheckout = useCallback(
+    (product: ProductItem, quantity = 50) => {
+      if (put(product, quantity, 'set') === 0) return addToCart(product, quantity);
+      openSheet('details');
     },
-    []
+    [put, addToCart, openSheet]
   );
 
   const updateCartItemQuantity = useCallback((productId: number, quantity: number) => {
-    setCartItems((prev) =>
-      prev.map((item) => {
-        if (item.productId !== productId) return item;
-        const clamped = Math.min(item.maxAvailable, Math.max(1, Math.round(quantity || 1)));
-        return { ...item, quantity: clamped };
-      })
-    );
+    setCartItems((prev) => prev.map((i) => (i.productId === productId ? { ...i, quantity: Math.min(i.maxAvailable, Math.max(1, Math.round(quantity) || 1)) } : i)));
+    setLineNotes(({ [productId]: _, ...rest }) => rest);
   }, []);
 
   const removeFromCart = useCallback((productId: number) => {
-    setCartItems((prev) => prev.filter((item) => item.productId !== productId));
+    setCartItems((prev) => prev.filter((i) => i.productId !== productId));
+    setLineNotes(({ [productId]: _, ...rest }) => rest);
   }, []);
 
   const clearCart = useCallback(() => {
     setCartItems([]);
-    setAppliedCoupon('');
-    setCouponInput('');
+    setCoupon('');
+    setLineNotes({});
   }, []);
 
-  const openInvoice = useCallback((orderInput: OrderItem | any) => {
-    if (!orderInput) return;
-    const normalized =
-      'orderNumber' in orderInput && Array.isArray(orderInput.items)
-        ? (orderInput as OrderItem)
-        : normalizeApiOrderToOrderItem(orderInput);
-    setActiveInvoiceOrder(normalized);
-  }, []);
-
-  const closeInvoice = useCallback(() => {
-    setActiveInvoiceOrder(null);
-  }, []);
-
-  const recordOrder = useCallback((order: OrderItem) => {
-    setLocalOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id && o.orderNumber !== order.orderNumber)]);
-    ensureOfflineDbSeeded()
-      .then(() =>
-        offlineDb.orders.put({
-          ...order,
-          syncStatus: 'pending',
-          localUpdatedAt: new Date().toISOString()
-        })
-      )
-      .catch(() => {
-        // Non-blocking fallback if IndexedDB is unavailable
-      });
-  }, []);
-
-  const updateLocalOrderStatus = useCallback((orderId: number, status: OrderItem['orderStatus']) => {
-    const nextPaymentStatus =
-      status === 'delivered'
-        ? 'paid'
-        : status === 'cancelled'
-        ? 'refunded'
-        : undefined;
-
-    setLocalOrders((prev) =>
-      prev.map((item) =>
-        item.id === orderId
-          ? {
-              ...item,
-              orderStatus: status,
-              paymentStatus: nextPaymentStatus || item.paymentStatus
-            }
-          : item
-      )
-    );
-
-    ensureOfflineDbSeeded()
-      .then(async () => {
-        const existing = await offlineDb.orders.get(orderId);
-        if (existing) {
-          await offlineDb.orders.update(orderId, {
-            orderStatus: status,
-            paymentStatus: (nextPaymentStatus || existing.paymentStatus) as OrderItem['paymentStatus'],
-            localUpdatedAt: new Date().toISOString()
-          });
+  /** Brings each line in step with the lot as it is now. True when something changed. */
+  async function reviseCart(): Promise<boolean> {
+    try {
+      await ensureOfflineDbSeeded();
+      const lots = new Map((await offlineDb.products.bulkGet(cartRef.current.map((i) => i.productId))).flatMap((p) => (p ? [[p.id, p] as const] : [])));
+      const notes: Record<number, LineNote> = {};
+      const next = cartRef.current.map((i) => {
+        const lot = lots.get(i.productId), left = lot && lot.status !== 'archived' ? Number(lot.quantityAvailable) || 0 : 0;
+        if (!lot || left < 1) {
+          notes[i.productId] = { kind: 'gone' };
+          return i;
         }
-      })
-      .catch(() => {
-        // Ignore IndexedDB error
+        const price = roundCurrency(Number(lot.unitPrice));
+        if (price !== i.unitPrice) notes[i.productId] = { kind: 'price', was: i.unitPrice };
+        if (i.quantity > left) notes[i.productId] = { kind: 'less', available: left };
+        return { ...i, unitPrice: price, maxAvailable: left, quantity: Math.min(i.quantity, left) };
       });
-  }, []);
+      const changed = Object.keys(notes).length > 0;
+      if (changed || JSON.stringify(next) !== JSON.stringify(cartRef.current)) setCartItems(next);
+      setLineNotes((old) => (changed ? { ...old, ...notes } : old));
+      return changed;
+    } catch {
+      return false; // Records cannot be read; the order step checks stock again.
+    }
+  }
 
   const breakdown = useMemo(
-    () =>
-      calculateOrderBreakdown({
-        items: cartItems,
-        couponCode: appliedCoupon,
-        deliveryZone
-      }),
-    [cartItems, appliedCoupon, deliveryZone]
+    () => calculateOrderBreakdown({ items: cartItems.filter((i) => lineNotes[i.productId]?.kind !== 'gone'), couponCode: coupon, deliveryZone }),
+    [cartItems, lineNotes, coupon, deliveryZone]
   );
 
-  const handleApplyCoupon = (codeOverride?: string) => {
-    const nextCode = (codeOverride ?? couponInput).trim().toUpperCase();
-    setCouponInput(nextCode);
-    setAppliedCoupon(nextCode);
-  };
+  /* ---------- Placing the order ---------- */
 
-  const handleCheckoutSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCheckoutError(null);
+  const busy = useRef(false);
 
-    if (cartItems.length === 0) {
-      setCheckoutError(tr('Your cart is empty.', 'আপনার কার্ট খালি রয়েছে।'));
-      return;
-    }
-
-    if (!deliveryAddress.trim()) {
-      setCheckoutError(tr('Delivery address is required.', 'ডেলিভারির ঠিকানা প্রদান করুন।'));
-      return;
-    }
-
+  const submitOrder = async () => {
+    if (busy.current || cartItems.length === 0) return;
+    busy.current = true;
     setSubmitting(true);
+    setCheckoutError(null);
     try {
-      let apiOrderNumber = '';
-      let apiOrderId = Date.now();
-
-      if (backendConnected) {
-        const res = await AgriHubApi.createOrder({
-          items: cartItems.map((item) => ({
-            product_id: item.productId,
-            quantity: item.quantity
-          })),
-          delivery_address: deliveryAddress.trim(),
-          notes: orderNotes.trim()
-        });
-        if (res.success && res.data) {
-          apiOrderNumber = res.data.order_number || '';
-          if (res.data.order_id) apiOrderId = Number(res.data.order_id);
-        }
+      if (await reviseCart()) {
+        setStep('cart');
+        return;
+      }
+      const online = hasConfiguredBackend() && !currentUser?.is_demo;
+      if (online && !backendConnected) {
+        throw new Error(tr('We can’t reach the order desk right now. Your cart is saved, so try again in a moment.', 'এই মুহূর্তে অর্ডার ডেস্কে পৌঁছানো যাচ্ছে না। কার্ট রাখা আছে, একটু পর আবার চেষ্টা করুন।'));
       }
 
-      const orderNumber =
-        apiOrderNumber || `AGRI-ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-      const invoiceNumber = `INV-${orderNumber.replace(/[^0-9A-Z]/gi, '').slice(-8)}`;
-      const firstItem = cartItems[0];
-
-      const newOrder: OrderItem = {
-        id: apiOrderId,
-        invoiceNumber,
-        orderNumber,
-        buyerName:
-          customerName.trim() ||
-          currentUser?.business_name ||
-          currentUser?.full_name ||
-          'Verified Buyer',
-        buyerEmail: customerEmail.trim() || currentUser?.email || 'buyer@agrihub.bd',
-        buyerPhone: customerPhone.trim() || '+880 1711-000800',
-        productTitle:
-          cartItems.length > 1
-            ? `${firstItem.title} (+${cartItems.length - 1} ${tr('more', 'আরো')})`
-            : firstItem.title,
-        batchNumber: firstItem.batchNumber,
-        unitPrice: firstItem.unitPrice,
+      const phone = bdPhone(checkoutInfo.customerPhone) ?? checkoutInfo.customerPhone.trim();
+      const address = checkoutInfo.deliveryAddress.trim(), first = cartItems[0];
+      const local: PlacedOrder = {
+        id: Date.now(),
+        orderNumber: '',
+        buyerName: checkoutInfo.customerName.trim(),
+        buyerEmail: checkoutInfo.customerEmail.trim(),
+        ...(currentUser?.email ? { buyerAccountEmail: currentUser.email } : {}),
+        buyerPhone: phone,
+        productTitle: cartItems.length > 1 ? `${first.title} (+${cartItems.length - 1} more)` : first.title,
+        batchNumber: first.batchNumber,
+        unitPrice: first.unitPrice,
         quantity: breakdown.totalUnits,
-        unitType: cartItems.length === 1 ? firstItem.unitType : 'units',
-        items: breakdown.items.map((line) => ({
-          productId: line.productId,
-          title: line.title,
-          batchNumber: line.batchNumber,
-          unitPrice: line.unitPrice,
-          quantity: line.quantity,
-          unitType: line.unitType,
-          lineTotal: line.lineTotal
-        })),
+        unitType: new Set(cartItems.map((i) => i.unitType)).size === 1 ? first.unitType : 'units',
+        items: breakdown.items,
         subtotal: breakdown.subtotal,
         shippingFee: breakdown.shipping,
         discountAmount: breakdown.discount,
@@ -624,542 +378,138 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         taxAmount: breakdown.tax,
         totalAmount: breakdown.grandTotal,
         paymentMethod,
-        paymentStatus: paymentMethod === 'cod' ? 'pending' : 'escrow_held',
+        paymentStatus: 'pending', // nothing has been paid yet
         orderStatus: 'placed',
-        deliveryAddress: deliveryAddress.trim(),
-        notes: orderNotes.trim(),
-        createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16)
+        deliveryAddress: address,
+        notes: orderNote.trim(),
+        createdAt: localStamp()
       };
 
-      recordOrder(newOrder);
+      let order: PlacedOrder;
+      if (online) {
+        const res = await AgriHubApi.createOrder({
+          items: cartItems.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
+          delivery_address: address,
+          notes: local.notes,
+          coupon_code: local.couponCode,
+          delivery_zone: deliveryZone,
+          payment_method: paymentMethod,
+          contact_name: local.buyerName,
+          contact_phone: phone
+        });
+        if (!res.success || !res.data?.order_number) throw new Error(res.message);
+        const d = res.data;
+        // The server's figures are the ones on record.
+        order = {
+          ...local,
+          id: Number(d.order_id) || local.id,
+          orderNumber: d.order_number,
+          invoiceNumber: d.invoice_number || invoiceNumberFor(d.order_number),
+          subtotal: Number(d.subtotal ?? local.subtotal),
+          shippingFee: Number(d.shipping_fee ?? local.shippingFee),
+          discountAmount: Number(d.discount_amount ?? local.discountAmount),
+          couponCode: d.coupon_code === undefined ? local.couponCode : d.coupon_code || undefined,
+          taxAmount: Number(d.tax_amount ?? local.taxAmount),
+          totalAmount: Number(d.total_amount),
+          paymentMethod: d.payment_method || local.paymentMethod,
+          paymentStatus: (d.payment_status as OrderItem['paymentStatus']) || local.paymentStatus,
+          orderStatus: (d.order_status as OrderItem['orderStatus']) || local.orderStatus,
+          items: d.items?.length ? normalizeApiOrderToOrderItem({ ...d, items: d.items }).items?.map((l) => ({ ...local.items?.find((x) => x.productId === l.productId), ...l, title: l.title, batchNumber: l.batchNumber === '—' ? local.items?.find((x) => x.productId === l.productId)?.batchNumber ?? l.batchNumber : l.batchNumber })) : local.items
+        };
+      } else {
+        const orderNumber = await nextOrderNumber();
+        order = { ...local, orderNumber, invoiceNumber: invoiceNumberFor(orderNumber) };
+      }
+
+      const actor = currentUser ? { name: currentUser.full_name, role: currentUser.role } : undefined;
+      if (online) await placeOrder(order, { checked: true, actor }).catch(() => undefined); // the server has it; this device's copy can wait
+      else await placeOrder(order, { actor });
+      setPlaced(order);
       clearCart();
-      setDrawerOpen(false);
-      setActiveInvoiceOrder(newOrder);
-    } catch (err: any) {
-      setCheckoutError(
-        err?.message ||
-          tr('Unable to complete checkout. Please try again.', 'চেকআউট সম্পন্ন করা যায়নি।')
-      );
+      setOrderNote('');
+      setStep('done');
+    } catch (e: any) {
+      if (e instanceof StockError) {
+        await reviseCart();
+        setStep('cart');
+      } else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        setCheckoutError(tr('Sign in with a buyer account to place this order. Your cart will still be here.', 'এই অর্ডার দিতে ক্রেতা অ্যাকাউন্টে সাইন ইন করুন। কার্ট থেকে যাবে।'));
+      } else {
+        setCheckoutError(e?.message || tr('The order did not go through. Nothing was ordered; please try again.', 'অর্ডারটি হয়নি। কিছুই অর্ডার হয়নি, আবার চেষ্টা করুন।'));
+      }
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   };
 
-  const cartCount = useMemo(() => cartItems.length, [cartItems]);
+  /* ---------- Shared value ---------- */
 
-  const openCartDrawer = useCallback(() => setDrawerOpen(true), []);
+  const openInvoice = useCallback((order: OrderItem | any) => {
+    if (order) setActiveInvoiceOrder('orderNumber' in order && Array.isArray(order.items) ? order : normalizeApiOrderToOrderItem(order));
+  }, []);
+  const closeInvoice = useCallback(() => setActiveInvoiceOrder(null), []);
+  const openCartDrawer = useCallback(() => openSheet('cart'), [openSheet]);
   const closeCartDrawer = useCallback(() => setDrawerOpen(false), []);
 
-  const cartValue = useMemo<CartContextType>(
+  const value = useMemo<CartContextType>(
     () => ({
-      cartItems,
-      cartCount,
-      drawerOpen,
-      localOrders,
-      activeInvoiceOrder,
-      openCartDrawer,
-      closeCartDrawer,
-      addToCart,
-      openOrderCheckout,
-      updateCartItemQuantity,
-      removeFromCart,
-      clearCart,
-      openInvoice,
-      closeInvoice,
-      recordOrder,
-      updateLocalOrderStatus
+      cartItems, cartCount: cartItems.length, drawerOpen, localOrders, activeInvoiceOrder, openCartDrawer, closeCartDrawer, addToCart, openOrderCheckout,
+      updateCartItemQuantity, removeFromCart, clearCart, openInvoice, closeInvoice, recordOrder, updateLocalOrderStatus, deliveryZone, setDeliveryZone,
+      checkoutInfo, saveCheckoutInfo: setCheckoutInfo
     }),
-    [
-      cartItems,
-      cartCount,
-      drawerOpen,
-      localOrders,
-      activeInvoiceOrder,
-      openCartDrawer,
-      closeCartDrawer,
-      addToCart,
-      openOrderCheckout,
-      updateCartItemQuantity,
-      removeFromCart,
-      clearCart,
-      openInvoice,
-      closeInvoice,
-      recordOrder,
-      updateLocalOrderStatus
-    ]
+    [cartItems, drawerOpen, localOrders, activeInvoiceOrder, openCartDrawer, closeCartDrawer, addToCart, openOrderCheckout, updateCartItemQuantity, removeFromCart, clearCart, openInvoice, closeInvoice, recordOrder, updateLocalOrderStatus, deliveryZone, checkoutInfo]
   );
 
   return (
-    <CartContext.Provider value={cartValue}>
+    <CartContext.Provider value={value}>
       {children}
 
-      {/* Compact Toast when adding to cart */}
-      {cartToast && !drawerOpen && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="no-print fixed bottom-5 left-4 sm:left-6 z-40 bg-surface border border-leaf/35 rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-ink"
-        >
-          <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
-          <span>{cartToast}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setCartToast(null);
-              setDrawerOpen(true);
-            }}
-            className="text-leaf font-bold hover:underline ml-1"
-          >
-            {tr('View Cart', 'কার্ট দেখুন')}
-          </button>
-        </div>
+      <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-4 bottom-4 z-[90] sm:right-auto sm:w-[25rem]">
+        <AnimatePresence>
+          {toast && !drawerOpen && (
+            <motion.div key={toast.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12, position: 'absolute' }} transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }} data-theme="dark" className="pointer-events-auto flex w-full items-center gap-3 border border-line bg-canvas pr-1 text-ink shadow-xl">
+              <span className="size-16 shrink-0 overflow-hidden"><CropArt title={toast.title} category={toast.category} /></span>
+              <p className="min-w-0 flex-1 py-2 text-sm leading-snug">{toast.text}</p>
+              <button type="button" onClick={openCartDrawer} className="min-h-11 shrink-0 px-3 text-sm font-semibold text-grain hover:underline">{tr('View cart', 'কার্ট দেখুন')}</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {sheetUsed && (
+        <Suspense fallback={null}>
+          <CheckoutSheet
+            open={drawerOpen}
+            onClose={() => activeInvoiceOrder || closeCartDrawer() /* Escape closes the invoice on top first */}
+            step={step}
+            setStep={setStep}
+            items={cartItems}
+            notes={lineNotes}
+            setQuantity={updateCartItemQuantity}
+            remove={removeFromCart}
+            clear={clearCart}
+            breakdown={breakdown}
+            coupon={coupon}
+            applyCoupon={(c) => setCoupon(normalizeCouponCode(c))}
+            zone={deliveryZone}
+            setZone={setDeliveryZone}
+            payment={paymentMethod}
+            setPayment={setPaymentMethod}
+            info={checkoutInfo}
+            setInfo={setCheckoutInfo}
+            orderNote={orderNote}
+            setOrderNote={setOrderNote}
+            signedInEmail={currentUser?.email}
+            submitting={submitting}
+            error={checkoutError}
+            placeOrder={submitOrder}
+            placed={placed}
+            openInvoice={openInvoice}
+          />
+        </Suspense>
       )}
 
-      {/* Global Slide-Over Cart & Checkout Drawer */}
-      {drawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="agrihub-checkout-title"
-          className="no-print fixed inset-0 z-50 bg-night/55 backdrop-blur-xs flex justify-end"
-        >
-          <div className="bg-surface w-full max-w-xl h-full shadow-2xl border-l border-line flex flex-col justify-between">
-            {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between bg-canvas">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-leaf text-on-leaf flex items-center justify-center shrink-0">
-                  <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h2 id="agrihub-checkout-title" className="display text-ink text-sm sm:text-base">
-                    {tr('Trade Cart & Checkout', 'ট্রেড কার্ট ও চেকআউট')}
-                  </h2>
-                  <p className="text-[11px] text-ink-2">
-                    {formatNumber(cartItems.length, language)}{' '}
-                    {tr('harvest lots selected', 'টি ফসলের ব্যাচ নির্বাচিত')}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label={tr('Close checkout drawer', 'চেকআউট বন্ধ করুন')}
-                className="p-2 rounded-lg text-ink-3 hover:text-ink hover:bg-leaf-soft transition"
-              >
-                <X className="w-5 h-5" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-xs">
-              {cartItems.length === 0 ? (
-                <div className="py-16 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-leaf-soft text-leaf flex items-center justify-center mx-auto">
-                    <ShoppingCart className="w-6 h-6" strokeWidth={1.75} />
-                  </div>
-                  <h3 className="font-bold text-ink text-sm">
-                    {tr('Your procurement cart is empty', 'আপনার কার্টটি এখনো খালি')}
-                  </h3>
-                  <p className="text-xs text-ink-2 max-w-xs mx-auto">
-                    {tr(
-                      'Add fresh harvest lots from the Marketplace to calculate delivery, tax, and generate an official invoice.',
-                      'ডেলিভারি, ভ্যাট ও ইনভয়েস তৈরি করতে মার্কেটপ্লেস থেকে তাজা কৃষিপণ্য কার্টে যোগ করুন।'
-                    )}
-                  </p>
-                </div>
-              ) : (
-                <form id="agrihub-checkout-form" onSubmit={handleCheckoutSubmit} className="space-y-5">
-                  {checkoutError && (
-                    <div
-                      role="alert"
-                      className="p-3 rounded-xl bg-chili-soft border border-chili/35 text-chili flex items-center gap-2"
-                    >
-                      <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
-                      <span>{checkoutError}</span>
-                    </div>
-                  )}
-
-                  {/* Line Items */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-ink uppercase tracking-wider text-[11px]">
-                        {tr('Selected Harvest Lots', 'নির্বাচিত ফসলের ব্যাচ')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={clearCart}
-                        className="text-[11px] font-semibold text-chili hover:underline"
-                      >
-                        {tr('Clear All', 'সব মুছুন')}
-                      </button>
-                    </div>
-
-                    {cartItems.map((item) => {
-                      const lineItem = breakdown.items.find((i) => i.productId === item.productId);
-                      const lineTotal = lineItem ? lineItem.lineTotal : item.unitPrice * item.quantity;
-
-                      return (
-                        <div
-                          key={item.productId}
-                          className="p-3.5 rounded-xl bg-canvas border border-line space-y-2.5"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="font-bold text-ink text-xs sm:text-sm truncate">
-                                {item.title}
-                              </div>
-                              <div className="text-[11px] text-ink-2 flex flex-wrap items-center gap-2 mt-0.5">
-                                <span className="font-mono text-leaf font-semibold">
-                                  {item.batchNumber}
-                                </span>
-                                <span>·</span>
-                                <span>
-                                  {formatCurrency(item.unitPrice, language)} / {item.unitType}
-                                </span>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => removeFromCart(item.productId)}
-                              aria-label={tr(`Remove ${item.title}`, `${item.title} সরান`)}
-                              className="p-1.5 text-ink-3 hover:text-chili rounded-lg transition"
-                            >
-                              <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                            </button>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 pt-1">
-                            <div className="inline-flex items-center border border-line bg-surface rounded-lg overflow-hidden">
-                              <button
-                                type="button"
-                                onClick={() => updateCartItemQuantity(item.productId, item.quantity - 10)}
-                                aria-label={tr('Decrease quantity', 'পরিমাণ কমান')}
-                                className="px-2.5 py-1.5 text-leaf hover:bg-leaf-soft"
-                              >
-                                <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              </button>
-                              <input
-                                type="number"
-                                min={1}
-                                max={item.maxAvailable}
-                                value={item.quantity}
-                                onChange={(e) =>
-                                  updateCartItemQuantity(item.productId, Number(e.target.value))
-                                }
-                                aria-label={tr('Quantity', 'পরিমাণ')}
-                                className="w-16 text-center font-mono font-bold text-ink bg-transparent py-1 focus:outline-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => updateCartItemQuantity(item.productId, item.quantity + 10)}
-                                aria-label={tr('Increase quantity', 'পরিমাণ বাড়ান')}
-                                className="px-2.5 py-1.5 text-leaf hover:bg-leaf-soft"
-                              >
-                                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              </button>
-                            </div>
-
-                            <div className="text-right">
-                              <div className="text-[10px] text-ink-3">
-                                {formatNumber(item.quantity, language)} {item.unitType}
-                              </div>
-                              <div className="font-mono tabular-nums font-bold text-ink text-sm">
-                                {formatCurrency(lineTotal, language)}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Delivery Zone & Coupon */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-ink mb-1.5">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Truck className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
-                          {tr('Cold-Chain Delivery Zone', 'ডেলিভারি অঞ্চল')}
-                        </span>
-                      </label>
-                      <select
-                        value={deliveryZone}
-                        onChange={(e) => setDeliveryZone(e.target.value as DeliveryZone)}
-                        className="agri-input"
-                      >
-                        <option value="dhaka">
-                          {tr('Dhaka Metro Hub (BDT 450)', 'ঢাকা মেট্রো হাব (৳ ৪৫০)')}
-                        </option>
-                        <option value="regional">
-                          {tr('Nationwide Corridor (BDT 850)', 'সারা দেশ করিডোর (৳ ৮৫০)')}
-                        </option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="checkout-coupon" className="block font-bold text-ink mb-1.5">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Tag className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
-                          {tr('Promo / Trade Coupon', 'প্রোমো কুপন কোড')}
-                        </span>
-                      </label>
-                      <div className="flex gap-1.5">
-                        <input
-                          id="checkout-coupon"
-                          type="text"
-                          value={couponInput}
-                          onChange={(e) => setCouponInput(e.target.value)}
-                          placeholder="AGRI10"
-                          className="agri-input flex-1 min-w-0 font-mono uppercase"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleApplyCoupon()}
-                          className="agri-btn agri-btn-primary agri-btn-sm shrink-0"
-                        >
-                          {tr('Apply', 'প্রয়োগ')}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick Coupon Suggestions + Validation */}
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] font-semibold text-ink-3">
-                        {tr('Quick codes:', 'কুপন:')}
-                      </span>
-                      {AVAILABLE_COUPONS.map((c) => (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => handleApplyCoupon(c.code)}
-                          title={language === 'bn' ? c.labelBn : c.labelEn}
-                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border transition ${
-                            breakdown.couponCode === c.code && breakdown.couponApplied
-                              ? 'bg-leaf text-on-leaf border-leaf'
-                              : 'bg-leaf-soft text-leaf border-leaf/30 hover:bg-leaf-soft'
-                          }`}
-                        >
-                          {c.code}
-                        </button>
-                      ))}
-                    </div>
-                    {(breakdown.couponErrorEn || breakdown.couponErrorBn) && (
-                      <p className="text-[11px] text-grain">
-                        {language === 'bn' ? breakdown.couponErrorBn : breakdown.couponErrorEn}
-                      </p>
-                    )}
-                    {breakdown.subtotal > 0 && breakdown.subtotal < breakdown.freeShippingThreshold && (
-                      <p className="text-[11px] text-leaf">
-                        {tr(
-                          `Free shipping on orders ${formatCurrency(breakdown.freeShippingThreshold, 'en')}+`,
-                          `${formatCurrency(breakdown.freeShippingThreshold, 'bn')}+ অর্ডারে ফ্রি ডেলিভারি`
-                        )}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Payment Method */}
-                  <div>
-                    <span className="block font-bold text-ink mb-2">
-                      {tr('Payment Method', 'পেমেন্ট পদ্ধতি')}
-                    </span>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        {
-                          id: 'bkash_nagad' as PaymentMethod,
-                          label: tr('bKash / Nagad', 'বিকাশ / নগদ'),
-                          icon: <Smartphone className="w-4 h-4 text-leaf" strokeWidth={1.75} />
-                        },
-                        {
-                          id: 'bank_escrow' as PaymentMethod,
-                          label: tr('Bank Transfer', 'ব্যাংক ট্রান্সফার'),
-                          icon: <CreditCard className="w-4 h-4 text-leaf" strokeWidth={1.75} />
-                        },
-                        {
-                          id: 'cod' as PaymentMethod,
-                          label: tr('Cash on Delivery', 'ক্যাশ অন ডেলিভারি'),
-                          icon: <Banknote className="w-4 h-4 text-leaf" strokeWidth={1.75} />
-                        }
-                      ].map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setPaymentMethod(opt.id)}
-                          className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition font-semibold text-[11px] ${
-                            paymentMethod === opt.id
-                              ? 'bg-leaf-soft border-leaf text-leaf shadow-2xs'
-                              : 'bg-canvas border-line text-ink-2 hover:bg-leaf-soft'
-                          }`}
-                        >
-                          {opt.icon}
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Buyer & Delivery Information */}
-                  <div className="space-y-3 pt-2 border-t border-line">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label htmlFor="chk-name" className="block font-bold text-ink mb-1.5">
-                          {tr('Buyer / Organization Name', 'ক্রেতা বা প্রতিষ্ঠানের নাম')}
-                        </label>
-                        <input
-                          id="chk-name"
-                          type="text"
-                          required
-                          value={customerName}
-                          onChange={(e) => setCustomerName(e.target.value)}
-                          placeholder={tr('e.g. FreshBasket Supermarkets', 'যেমন: ফ্রেশবাস্কেট সুপারমার্কেট')}
-                          className="agri-input"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="chk-phone" className="block font-bold text-ink mb-1.5">
-                          {tr('Contact Phone', 'ফোন নম্বর')}
-                        </label>
-                        <input
-                          id="chk-phone"
-                          type="text"
-                          required
-                          value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
-                          className="agri-input font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="chk-email" className="block font-bold text-ink mb-1.5">
-                        {tr('Invoice Email Address', 'ইনভয়েস ইমেইল')}
-                      </label>
-                      <input
-                        id="chk-email"
-                        type="email"
-                        required
-                        value={customerEmail}
-                        onChange={(e) => setCustomerEmail(e.target.value)}
-                        placeholder="orders@company.bd"
-                        className="agri-input"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="chk-address" className="block font-bold text-ink mb-1.5">
-                        {tr('Delivery Hub / Store Address', 'ডেলিভারি ঠিকানা')}
-                      </label>
-                      <input
-                        id="chk-address"
-                        type="text"
-                        required
-                        value={deliveryAddress}
-                        onChange={(e) => setDeliveryAddress(e.target.value)}
-                        className="agri-input"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="chk-notes" className="block font-bold text-ink mb-1.5">
-                        {tr('Handling Instructions', 'সংরক্ষণ ও পরিবহন নির্দেশনা')}
-                      </label>
-                      <input
-                        id="chk-notes"
-                        type="text"
-                        value={orderNotes}
-                        onChange={(e) => setOrderNotes(e.target.value)}
-                        className="agri-input"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Standardized Mathematical Order Summary */}
-                  <div className="p-4 rounded-2xl bg-leaf-soft border border-leaf/30 space-y-2">
-                    <div className="flex items-center justify-between text-ink-2">
-                      <span>{tr('Total Quantity:', 'মোট পরিমাণ:')}</span>
-                      <span className="font-mono tabular-nums font-semibold">
-                        {formatNumber(breakdown.totalUnits, language)}{' '}
-                        {cartItems.length === 1 ? cartItems[0].unitType : tr('units', 'ইউনিট')}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-ink-2">
-                      <span>{tr('Subtotal:', 'উপমোট (Subtotal):')}</span>
-                      <span className="font-mono tabular-nums font-semibold">
-                        {formatCurrency(breakdown.subtotal, language)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-ink-2">
-                      <span>{tr('Shipping:', 'পরিবহন খরচ:')}</span>
-                      <span className="font-mono tabular-nums font-semibold">
-                        {breakdown.shipping === 0
-                          ? tr('Free', 'ফ্রি')
-                          : formatCurrency(breakdown.shipping, language)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-ink-2">
-                      <span>
-                        {tr('Discount:', 'ছাড়:')}
-                        {breakdown.couponApplied ? ` (${breakdown.couponCode})` : ''}
-                      </span>
-                      <span className="font-mono tabular-nums font-semibold text-leaf">
-                        -{formatCurrency(breakdown.discount, language)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-ink-2">
-                      <span>{tr('Tax / VAT (5%):', 'ভ্যাট ও কর (৫%):')}</span>
-                      <span className="font-mono tabular-nums font-semibold">
-                        {formatCurrency(breakdown.tax, language)}
-                      </span>
-                    </div>
-                    <div className="pt-2.5 border-t border-leaf/30 flex items-center justify-between text-sm font-bold text-ink">
-                      <span>{tr('Grand Total:', 'সর্বমোট মূল্য:')}</span>
-                      <span className="font-mono tabular-nums text-base text-leaf">
-                        {formatCurrency(breakdown.grandTotal, language)}
-                      </span>
-                    </div>
-                  </div>
-                </form>
-              )}
-            </div>
-
-            {/* Drawer Footer */}
-            {cartItems.length > 0 && (
-              <div className="p-4 sm:p-5 border-t border-line bg-canvas space-y-2.5">
-                <div className="flex items-center justify-between text-xs text-ink-2">
-                  <span className="inline-flex items-center gap-1.5 text-leaf font-semibold">
-                    <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    {tr('Protected payment & instant PDF invoice', 'সুরক্ষিত পেমেন্ট ও তাৎক্ষণিক PDF ইনভয়েস')}
-                  </span>
-                  <span className="font-mono font-bold text-ink">
-                    {formatCurrency(breakdown.grandTotal, language)}
-                  </span>
-                </div>
-
-                <button
-                  type="submit"
-                  form="agrihub-checkout-form"
-                  disabled={submitting}
-                  className="agri-btn agri-btn-primary w-full py-3 text-xs sm:text-sm"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  <span>
-                    {submitting
-                      ? tr('Confirming & Generating Invoice...', 'অর্ডার ও ইনভয়েস তৈরি হচ্ছে...')
-                      : tr('Place Order & View Invoice', 'অর্ডার সম্পন্ন করুন ও ইনভয়েস দেখুন')}
-                  </span>
-                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Global Invoice Modal */}
       {activeInvoiceOrder && (
         <Suspense fallback={null}>
           <InvoiceModal order={activeInvoiceOrder} onClose={closeInvoice} />
@@ -1169,10 +519,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** "AGRI-ORD-2026-093" is invoiced as "INV-2026-093". */
+function invoiceNumberFor(orderNumber: string): string {
+  return /-ORD-/.test(orderNumber) ? orderNumber.replace(/^.*-ORD-/, 'INV-') : `INV-${orderNumber}`;
+}
+
+/** Puts back orders this account placed that the device no longer holds. What the device holds is newer, so it wins. */
+async function restoreOrders(user: any, saved: OrderItem[]): Promise<void> {
+  const own = saved.filter((o) => isOwnOrder(user, o));
+  if (!own.length) return;
+  try {
+    await ensureOfflineDbSeeded();
+    const known = await offlineDb.orders.toArray(), ids = new Set(known.map((o) => o.id)), numbers = new Set(known.map((o) => o.orderNumber));
+    const missing = own.filter((o) => !ids.has(o.id) && !numbers.has(o.orderNumber));
+    await offlineDb.orders.bulkPut(missing.map((o) => ({ syncStatus: 'pending', localUpdatedAt: new Date().toISOString(), ...o }) as OfflineOrder));
+  } catch {
+    // The saved copy stays with the account for next time.
+  }
+}
+
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) {
-    throw new Error('useCart must be used within a CartProvider');
-  }
+  if (!ctx) throw new Error('useCart must be used within a CartProvider');
   return ctx;
 }

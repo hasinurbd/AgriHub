@@ -43,11 +43,13 @@ export interface OrderPricingBreakdown {
 }
 
 export const FREE_SHIPPING_THRESHOLD = 100000;
+export const DELIVERY_FEES: Record<DeliveryZone, number> = { dhaka: 450, regional: 850 };
 export const STANDARD_TAX_RATE = 0.05;
 
 export function roundCurrency(value: number): number {
   if (!Number.isFinite(value)) return 0;
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  // toPrecision drops binary noise first, so 1.005 and 4321.565 both round up.
+  return Math.round(Number((value * 100).toPrecision(14))) / 100;
 }
 
 export function calculateLineTotal(unitPrice: number, quantity: number): number {
@@ -63,18 +65,18 @@ export function normalizeCouponCode(code?: string): string {
 export const AVAILABLE_COUPONS = [
   {
     code: 'AGRI10',
-    labelEn: '10% off produce subtotal (up to BDT 15,000)',
+    labelEn: '10% off the produce, up to BDT 15,000',
     labelBn: 'মোট পণ্যের মূল্যে ১০% ছাড় (সর্বোচ্চ ৳ ১৫,০০০)'
   },
   {
     code: 'FRESH500',
-    labelEn: 'BDT 500 off orders BDT 2,500+',
+    labelEn: 'BDT 500 off when the produce comes to BDT 2,500 or more',
     labelBn: '৳ ২,৫০০+ অর্ডারে ৳ ৫০০ ছাড়'
   },
   {
     code: 'FREESHIP',
-    labelEn: 'Free nationwide cold-chain shipping',
-    labelBn: 'ফ্রি সারা দেশে কোল্ড-চেইন পরিবহন'
+    labelEn: 'Free delivery anywhere in Bangladesh',
+    labelBn: 'সারা দেশে ফ্রি ডেলিভারি'
   }
 ];
 
@@ -101,8 +103,8 @@ export function evaluateCoupon(
         applied: false,
         discount: 0,
         freeShipping: false,
-        errorEn: 'Add items to apply AGRI10.',
-        errorBn: 'AGRI10 ব্যবহার করতে পণ্য যোগ করুন।'
+        errorEn: 'Add a lot first, then apply AGRI10.',
+        errorBn: 'আগে একটি লট যোগ করুন, তারপর AGRI10 দিন।'
       };
     }
     const discount = Math.min(15000, roundCurrency(subtotal * 0.1));
@@ -116,7 +118,7 @@ export function evaluateCoupon(
         applied: false,
         discount: 0,
         freeShipping: false,
-        errorEn: 'FRESH500 requires a minimum subtotal of BDT 2,500.',
+        errorEn: 'FRESH500 needs at least BDT 2,500 of produce.',
         errorBn: 'FRESH500 ব্যবহার করতে ন্যূনতম ৳ ২,৫০০ টাকার পণ্য প্রয়োজন।'
       };
     }
@@ -132,7 +134,7 @@ export function evaluateCoupon(
     applied: false,
     discount: 0,
     freeShipping: false,
-    errorEn: 'Invalid coupon code. Try AGRI10, FRESH500, or FREESHIP.',
+    errorEn: 'We don’t recognise that code. Try AGRI10, FRESH500 or FREESHIP.',
     errorBn: 'সঠিক কুপন কোড নয়। AGRI10, FRESH500 অথবা FREESHIP চেষ্টা করুন।'
   };
 }
@@ -144,7 +146,7 @@ export function calculateShippingFee(
 ): number {
   if (subtotal <= 0) return 0;
   if (freeShippingCoupon || subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-  return deliveryZone === 'dhaka' ? 450 : 850;
+  return DELIVERY_FEES[deliveryZone] ?? DELIVERY_FEES.regional;
 }
 
 export function calculateOrderBreakdown(params: {

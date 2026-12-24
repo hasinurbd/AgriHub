@@ -1,212 +1,141 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - User Directory & Member Management (CRUD)
- * File: api/admin/users.php
- * Methods: GET, POST, PUT, PATCH, DELETE
- * Role: Admin Only
- * =====================================================================
- */
+/* /admin/users.php: GET list, POST create, PUT update, PATCH verify, DELETE ?id=. Admin only. */
 
 require_once __DIR__ . '/../../helpers/response.php';
+requireMethod('GET', 'POST', 'PUT', 'PATCH', 'DELETE');
 
-$adminUser = requireRole('admin');
+const USER_ROLES = ['admin', 'farmer', 'supplier', 'buyer'];
+
+$admin = requireRole('admin');
 $pdo = Database::getConnection();
-$method = $_SERVER['REQUEST_METHOD'];
-
-const ALLOWED_USER_ROLES = ['admin', 'farmer', 'supplier', 'buyer'];
+$method = requestMethod();
 
 if ($method === 'GET') {
-    try {
-        $where = ["1=1"];
-        $params = [];
+    $where = ['1 = 1'];
+    $params = [];
+    $role = textField($_GET, 'role');
+    if (in_array($role, USER_ROLES, true)) {
+        $where[] = 'role = ?';
+        $params[] = $role;
+    }
+    $search = textField($_GET, 'search');
+    if ($search !== '') {
+        $where[] = "(full_name LIKE ? OR email LIKE ? OR COALESCE(business_name, '') LIKE ?)";
+        array_push($params, ...array_fill(0, 3, likePattern($search)));
+    }
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE ' . implode(' AND ', $where) . ' ORDER BY id');
+    $stmt->execute($params);
+    sendJsonResponse(true, array_map(fn($u) => publicMember($u) + ['updated_at' => $u['updated_at']], $stmt->fetchAll()), 'Members.');
+}
 
-        if (!empty($_GET['role']) && in_array($_GET['role'], ALLOWED_USER_ROLES, true)) {
-            $where[] = "role = :role";
-            $params[':role'] = $_GET['role'];
+$input = getJsonInput();
+$id = (int)($input['id'] ?? $input['user_id'] ?? $_GET['id'] ?? 0);
+$existing = null;
+if ($method !== 'POST') {
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
+    $stmt->execute([$id]);
+    $existing = $stmt->fetch();
+    if (!$existing) {
+        sendJsonResponse(false, null, 'Member not found.', 404);
+    }
+}
+
+if ($method === 'PATCH') {
+    if (!isset($input['is_verified'])) {
+        failValidation(['Say whether the member is verified.']);
+    }
+    $verified = (bool)$input['is_verified'];
+    $pdo->prepare('UPDATE users SET is_verified = ? WHERE id = ?')->execute([$verified ? 1 : 0, $id]);
+    recordAuditLog($pdo, $admin['id'], 'USER_VERIFICATION_UPDATED', ['target_user_id' => $id, 'is_verified' => $verified]);
+    sendJsonResponse(true, ['user_id' => $id, 'is_verified' => $verified], $verified ? 'Member verified.' : 'Verification removed.');
+}
+
+if ($method === 'DELETE') {
+    if ($id === $admin['id']) {
+        sendJsonResponse(false, null, 'You cannot delete the account you are signed in with.', 409);
+    }
+    try {
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            sendJsonResponse(false, null, 'This member has lots, orders or trips on record, so the account cannot be deleted.', 409);
         }
-
-        if (!empty($_GET['search'])) {
-            $where[] = "(full_name LIKE :s OR email LIKE :s OR COALESCE(business_name, '') LIKE :s)";
-            $params[':s'] = '%' . trim((string)$_GET['search']) . '%';
-        }
-
-        $sql = "SELECT id, role, full_name, email, phone, business_name, tax_or_nid_no, address, is_verified, created_at, updated_at 
-                FROM users 
-                WHERE " . implode(' AND ', $where) . " 
-                ORDER BY id ASC";
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        $users = $stmt->fetchAll();
-
-        $formatted = array_map(function($u) {
-            return [
-                'id'            => (int)$u['id'],
-                'role'          => $u['role'],
-                'full_name'     => $u['full_name'],
-                'email'         => $u['email'],
-                'phone'         => $u['phone'],
-                'business_name' => $u['business_name'],
-                'tax_or_nid_no' => $u['tax_or_nid_no'],
-                'address'       => $u['address'],
-                'is_verified'   => (bool)$u['is_verified'],
-                'created_at'    => $u['created_at'],
-                'updated_at'    => $u['updated_at']
-            ];
-        }, $users);
-
-        sendJsonResponse(true, $formatted, 'Users retrieved successfully.');
-    } catch (PDOException $e) {
-        error_log("Users fetch error: " . $e->getMessage());
-        sendJsonResponse(false, null, 'Failed to fetch users.', 500);
+        throw $e;
     }
-} elseif ($method === 'POST') {
-    $input = getJsonInput();
-    $fullName     = trim((string)($input['full_name'] ?? ''));
-    $email        = filter_var(strtolower(trim((string)($input['email'] ?? ''))), FILTER_VALIDATE_EMAIL);
-    $password     = (string)($input['password'] ?? 'Password123!');
-    $role         = trim((string)($input['role'] ?? 'buyer'));
-    $phone        = trim((string)($input['phone'] ?? ''));
-    $businessName = trim((string)($input['business_name'] ?? ''));
-    $taxOrNid     = trim((string)($input['tax_or_nid_no'] ?? ''));
-    $address      = trim((string)($input['address'] ?? ''));
-    $isVerified   = isset($input['is_verified']) ? ($input['is_verified'] ? 1 : 0) : 1;
+    recordAuditLog($pdo, $admin['id'], 'USER_DELETED', ['target_user_id' => $id, 'role' => $existing['role']]);
+    sendJsonResponse(true, ['id' => $id], 'Member deleted.');
+}
 
-    if (strlen($fullName) < 2 || !$email || strlen($password) < 6 || !in_array($role, ALLOWED_USER_ROLES, true)) {
-        sendJsonResponse(false, null, 'Valid name, email, role, and password (min 6 chars) are required.', 422);
+$role = textField($input, 'role', $existing['role'] ?? 'buyer');
+$row = ['role' => $role, 'full_name' => textField($input, 'full_name')];
+foreach (['phone' => 25, 'business_name' => 150, 'tax_or_nid_no' => 80, 'address' => 500] as $field => $max) {
+    // A field the client did not send keeps its value.
+    $row[$field] = array_key_exists($field, $input) ? (textField($input, $field) ?: null) : ($existing[$field] ?? null);
+    $lengths[$field] = mb_strlen((string)$row[$field]) <= $max;
+}
+$row['is_verified'] = isset($input['is_verified']) ? ($input['is_verified'] ? 1 : 0) : (int)($existing['is_verified'] ?? 0);
+
+$errors = [];
+$password = $input['password'] ?? '';
+$temporary = null;
+if (mb_strlen($row['full_name']) < 2 || mb_strlen($row['full_name']) > 120) {
+    $errors[] = 'Enter the member\'s full name.';
+}
+if (!in_array($role, USER_ROLES, true)) {
+    $errors[] = 'Unknown role.';
+}
+if (in_array(false, $lengths, true)) {
+    $errors[] = 'One of the fields is too long.';
+}
+if (!is_string($password) || ($password !== '' && (strlen($password) < 8 || strlen($password) > 72))) {
+    $errors[] = 'The password must be 8 to 72 characters.';
+}
+if (!$existing) {
+    $row['email'] = filter_var(strtolower(textField($input, 'email')), FILTER_VALIDATE_EMAIL);
+    if (!$row['email'] || strlen($row['email']) > 150) {
+        $errors[] = 'Enter a valid email address.';
     }
-
-    try {
-        $dup = $pdo->prepare("SELECT id FROM users WHERE email = :email LIMIT 1");
-        $dup->execute([':email' => $email]);
-        if ($dup->fetch()) {
-            sendJsonResponse(false, null, 'An account with this email already exists.', 409);
-        }
-
-        $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);
-        $stmt = $pdo->prepare(
-            "INSERT INTO users (role, full_name, email, phone, password_hash, business_name, tax_or_nid_no, address, is_verified)
-             VALUES (:role, :full_name, :email, :phone, :password_hash, :business_name, :tax_or_nid_no, :address, :is_verified)"
-        );
-        $stmt->execute([
-            ':role'          => $role,
-            ':full_name'     => $fullName,
-            ':email'         => $email,
-            ':phone'         => $phone ?: null,
-            ':password_hash' => $hash,
-            ':business_name' => $businessName ?: null,
-            ':tax_or_nid_no' => $taxOrNid ?: null,
-            ':address'       => $address ?: null,
-            ':is_verified'   => $isVerified
-        ]);
-
-        $newId = (int)$pdo->lastInsertId();
-        recordAuditLog($pdo, $adminUser['id'], 'USER_CREATED', ['target_user_id' => $newId, 'role' => $role]);
-
-        sendJsonResponse(true, [
-            'id'            => $newId,
-            'role'          => $role,
-            'full_name'     => $fullName,
-            'email'         => $email,
-            'phone'         => $phone ?: null,
-            'business_name' => $businessName ?: null,
-            'tax_or_nid_no' => $taxOrNid ?: null,
-            'address'       => $address ?: null,
-            'is_verified'   => (bool)$isVerified,
-            'created_at'    => date('Y-m-d H:i:s')
-        ], 'Member account created successfully.', 201);
-    } catch (PDOException $e) {
-        error_log("User create error: " . $e->getMessage());
-        sendJsonResponse(false, null, 'Failed to create member account.', 500);
+    if ($password === '') {
+        $password = $temporary = rtrim(strtr(base64_encode(random_bytes(9)), '+/', 'xy'), '=');
     }
-} elseif ($method === 'PUT') {
-    $input = getJsonInput();
-    $userId       = (int)($input['id'] ?? $input['user_id'] ?? 0);
-    $fullName     = trim((string)($input['full_name'] ?? ''));
-    $role         = trim((string)($input['role'] ?? ''));
-    $phone        = trim((string)($input['phone'] ?? ''));
-    $businessName = trim((string)($input['business_name'] ?? ''));
-    $taxOrNid     = trim((string)($input['tax_or_nid_no'] ?? ''));
-    $address      = trim((string)($input['address'] ?? ''));
-    $isVerified   = isset($input['is_verified']) ? ($input['is_verified'] ? 1 : 0) : 1;
+}
+if ($errors) {
+    failValidation($errors);
+}
+if ($existing && $id === $admin['id'] && $role !== 'admin') {
+    sendJsonResponse(false, null, 'You cannot take the admin role away from yourself.', 409);
+}
+if ($password !== '') {
+    $row['password_hash'] = password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);
+}
 
-    if ($userId <= 0 || strlen($fullName) < 2 || !in_array($role, ALLOWED_USER_ROLES, true)) {
-        sendJsonResponse(false, null, 'Valid user ID, full name, and role are required.', 422);
-    }
-
-    try {
-        $stmt = $pdo->prepare(
-            "UPDATE users
-             SET role = :role,
-                 full_name = :full_name,
-                 phone = :phone,
-                 business_name = :business_name,
-                 tax_or_nid_no = :tax_or_nid_no,
-                 address = :address,
-                 is_verified = :is_verified
-             WHERE id = :id"
-        );
-        $stmt->execute([
-            ':role'          => $role,
-            ':full_name'     => $fullName,
-            ':phone'         => $phone ?: null,
-            ':business_name' => $businessName ?: null,
-            ':tax_or_nid_no' => $taxOrNid ?: null,
-            ':address'       => $address ?: null,
-            ':is_verified'   => $isVerified,
-            ':id'            => $userId
-        ]);
-
-        recordAuditLog($pdo, $adminUser['id'], 'USER_UPDATED', ['target_user_id' => $userId, 'role' => $role]);
-        sendJsonResponse(true, ['id' => $userId], 'Member details updated.');
-    } catch (PDOException $e) {
-        error_log("User update error: " . $e->getMessage());
-        sendJsonResponse(false, null, 'Failed to update member details.', 500);
-    }
-} elseif ($method === 'PATCH') {
-    $input = getJsonInput();
-    $userId = (int)($input['user_id'] ?? 0);
-    $isVerified = isset($input['is_verified']) ? ($input['is_verified'] ? 1 : 0) : 1;
-
-    if ($userId <= 0) {
-        sendJsonResponse(false, null, 'Valid user ID is required.', 422);
-    }
-
-    try {
-        $stmt = $pdo->prepare("UPDATE users SET is_verified = :verified WHERE id = :id");
-        $stmt->execute([':verified' => $isVerified, ':id' => $userId]);
-
-        recordAuditLog($pdo, $adminUser['id'] ?? null, 'USER_VERIFICATION_UPDATED', [
-            'target_user_id' => $userId,
-            'is_verified'    => (bool)$isVerified
-        ]);
-
-        sendJsonResponse(true, ['user_id' => $userId, 'is_verified' => (bool)$isVerified], 'Member verification status updated.');
-    } catch (PDOException $e) {
-        error_log("User verification update error: " . $e->getMessage());
-        sendJsonResponse(false, null, 'Failed to update verification.', 500);
-    }
-} elseif ($method === 'DELETE') {
-    $input = getJsonInput();
-    $userId = (int)($input['id'] ?? $_GET['id'] ?? 0);
-
-    if ($userId <= 0) {
-        sendJsonResponse(false, null, 'Valid user ID is required.', 422);
-    }
-    if ($userId === (int)$adminUser['id']) {
-        sendJsonResponse(false, null, 'You cannot delete your own active administrator account.', 409);
-    }
-
-    try {
-        $del = $pdo->prepare("DELETE FROM users WHERE id = :id");
-        $del->execute([':id' => $userId]);
-        recordAuditLog($pdo, $adminUser['id'], 'USER_DELETED', ['target_user_id' => $userId]);
-        sendJsonResponse(true, ['id' => $userId], 'Member removed successfully.');
-    } catch (PDOException $e) {
-        error_log("User delete error: " . $e->getMessage());
-        sendJsonResponse(false, null, 'Cannot remove member with linked orders, products, or shipments.', 409);
+$columns = array_keys($row);
+if ($existing) {
+    $pdo->prepare('UPDATE users SET ' . implode(', ', array_map(fn($c) => "{$c} = ?", $columns)) . ' WHERE id = ?')
+        ->execute([...array_values($row), $id]);
+    if ($id === $admin['id'] && $password !== '') {
+        $_SESSION['pw_stamp'] = passwordStamp($row['password_hash']);
     }
 } else {
-    sendJsonResponse(false, null, 'Method not allowed.', 405);
+    try {
+        $pdo->prepare('INSERT INTO users (' . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')')
+            ->execute(array_values($row));
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            sendJsonResponse(false, null, 'An account with this email address already exists.', 409);
+        }
+        throw $e;
+    }
+    $id = (int)$pdo->lastInsertId();
 }
+recordAuditLog($pdo, $admin['id'], $existing ? 'USER_UPDATED' : 'USER_CREATED', [
+    'target_user_id' => $id, 'role' => $role, 'password_changed' => $existing && $password !== ''
+]);
+
+$stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
+$stmt->execute([$id]);
+$data = publicMember($stmt->fetch());
+if ($temporary) {
+    $data['temporary_password'] = $temporary;
+}
+sendJsonResponse(true, $data, $existing ? 'Member saved.' : 'Member added.', $existing ? 200 : 201);

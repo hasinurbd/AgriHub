@@ -3,20 +3,14 @@ import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Routes, Route, Navigate, Link, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineSyncProvider } from './context/OfflineSyncContext';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageProvider, translateRole, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { CartProvider } from './context/CartContext';
-import { hasConfiguredBackend, isDemoModeEnabled } from './api';
+import { isDemoModeEnabled } from './api';
+import { LogoMark } from './brand/Logo';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/public/Navbar';
 import Footer from './components/public/Footer';
-import {
-  ShieldAlert,
-  ShieldCheck,
-  LogIn,
-  ShoppingBag,
-  RefreshCw
-} from 'lucide-react';
 
 const StoryPage = lazy(() => import('./story/StoryPage'));
 const MarketplacePage = lazy(() => import('./pages/public/MarketplacePage'));
@@ -38,94 +32,46 @@ const AgriAssistantWidget = lazy(() => import('./components/public/AgriAssistant
 function RouteLoader() {
   const { tr } = useLanguage();
   return (
-    <div className="min-h-[60vh] flex items-center justify-center p-6">
-      <div className="agri-card bg-surface px-5 py-3.5 flex items-center gap-3 text-xs font-semibold text-ink-2">
-        <RefreshCw className="w-4 h-4 text-leaf animate-spin" strokeWidth={1.75} />
-        <span>{tr('Loading AgriHub...', 'অ্যাগ্রিহাব লোড হচ্ছে...')}</span>
-      </div>
+    <div className="grid min-h-[70vh] place-items-center bg-canvas text-ink" role="status">
+      <span className="flex items-center gap-3 text-ink-2">
+        <LogoMark size={26} className="pulse-dot text-ink" />
+        {tr('Loading', 'লোড হচ্ছে')}
+      </span>
     </div>
   );
 }
 
-// Protected Admin Route wrapper enforcing role === 'admin', with zero-password auto-entry when no live DB backend is connected
+/** The console is for administrators; anyone else is sent to its sign-in page and brought back after. */
 function ProtectedAdminRoute() {
-  const { currentUser, isAdmin, loadingUser, backendConnected, loginDemoRole } = useAuth();
+  const { currentUser, isAdmin, loadingUser, loginDemoRole } = useAuth();
   const { tr } = useLanguage();
+  const { pathname, search } = useLocation();
 
-  const noLiveBackend = !hasConfiguredBackend() || backendConnected === false;
-
-  const canAutoEnterLocalAdmin = (() => {
-    if (!noLiveBackend || !isDemoModeEnabled()) return false;
-    try {
-      return sessionStorage.getItem('agrihub_admin_signed_out') !== '1';
-    } catch {
-      return true;
-    }
-  })();
-
-  useEffect(() => {
-    if (!loadingUser && !currentUser && canAutoEnterLocalAdmin) {
-      loginDemoRole('admin');
-    }
-  }, [loadingUser, currentUser, canAutoEnterLocalAdmin, loginDemoRole]);
-
-  if (!currentUser && (loadingUser || canAutoEnterLocalAdmin)) {
-    return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="agri-card bg-surface p-6 flex items-center gap-3 text-xs font-semibold text-ink-2">
-          <RefreshCw className="w-4 h-4 text-leaf animate-spin" strokeWidth={1.75} />
-          <span>{tr('Opening Admin Console...', 'অ্যাডমিন কনসোল খোলা হচ্ছে...')}</span>
-        </div>
-      </div>
-    );
-  }
-
+  if (!currentUser && loadingUser) return <RouteLoader />;
   if (!currentUser) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to={`/admin/login?redirect=${encodeURIComponent(pathname + search)}`} replace />;
   }
 
   if (!isAdmin) {
-    const canInstantSwitch = isDemoModeEnabled();
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="agri-card bg-surface rounded-3xl max-w-md w-full p-8 shadow-xl text-center space-y-4">
-          <div className="w-12 h-12 bg-grain-soft border border-grain/35 text-grain rounded-full flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" strokeWidth={1.75} />
-          </div>
-          <h2 className="text-xl display text-ink">
-            {tr('Admin Access Required', 'অ্যাডমিন প্রবেশাধিকার প্রয়োজন')}
-          </h2>
-          <p className="text-xs text-ink-2 leading-relaxed">
-            {tr('You are currently signed in as', 'আপনি বর্তমানে সাইন ইন করেছেন')}{' '}
-            <strong className="text-ink">{currentUser.full_name}</strong> (
-            <span className="capitalize font-semibold text-leaf">{currentUser.role}</span>).{' '}
+      <div className="furrows grid min-h-screen place-items-center bg-canvas p-5 text-ink">
+        <div className="max-w-lg">
+          <h1 className="display text-4xl">{tr('This is the operations desk', 'এটি পরিচালনা ডেস্ক')}</h1>
+          <p className="mt-4 text-ink-2">
             {tr(
-              'Switch to an administrator session to manage the AgriHub Admin Console.',
-              'অ্যাগ্রিহাব অ্যাডমিন কনসোল পরিচালনা করতে অ্যাডমিন সেশনে প্রবেশ করুন।'
+              `You are signed in as ${currentUser.full_name} (${translateRole(currentUser.role, 'en')}). The console needs an administrator account.`,
+              `আপনি ${currentUser.full_name} (${translateRole(currentUser.role, 'bn')}) হিসেবে সাইন ইন করেছেন। কনসোলের জন্য অ্যাডমিন অ্যাকাউন্ট দরকার।`
             )}
           </p>
-
-          <div className="space-y-2 pt-2">
-            {canInstantSwitch ? (
-              <button
-                type="button"
-                onClick={() => loginDemoRole('admin')}
-                className="agri-btn agri-btn-primary w-full"
-              >
-                <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span>{tr('Open Admin Panel (No Password Needed)', 'পাসওয়ার্ড ছাড়াই অ্যাডমিন প্যানেল খুলুন')}</span>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {isDemoModeEnabled() ? (
+              <button type="button" onClick={() => loginDemoRole('admin')} className="agri-btn agri-btn-primary">
+                {tr('Open the sample console', 'নমুনা কনসোল খুলুন')}
               </button>
             ) : (
-              <Link to="/admin/login" className="agri-btn agri-btn-primary w-full">
-                <LogIn className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span>{tr('Sign In with Administrator Account', 'অ্যাডমিন অ্যাকাউন্ট দিয়ে সাইন ইন করুন')}</span>
-              </Link>
+              <Link to="/admin/login" className="agri-btn agri-btn-primary">{tr('Sign in as administrator', 'অ্যাডমিন হিসেবে সাইন ইন')}</Link>
             )}
-
-            <Link to="/marketplace" className="agri-btn agri-btn-secondary w-full">
-              <ShoppingBag className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
-              <span>{tr('Return to Public Marketplace', 'মার্কেটপ্লেসে ফিরে যান')}</span>
-            </Link>
+            <Link to="/marketplace" className="agri-btn agri-btn-secondary">{tr('Back to the market', 'বাজারে ফিরুন')}</Link>
           </div>
         </div>
       </div>

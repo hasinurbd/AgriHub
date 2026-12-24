@@ -1,171 +1,157 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - Create Wholesale Order (With Atomic Stock Deduction)
- * File: api/orders/create.php
- * Method: POST
- * Role: Buyer, Admin
- * =====================================================================
- * Features:
- * 1. Strict Database Transaction (ACID compliance)
- * 2. 'FOR UPDATE' row-locking prevents overselling on race conditions
- * 3. Immediate automatic stock deduction from products table
- * 4. Automatic status transition to 'low_stock' or 'out_of_stock'
+/*
+ * POST /orders/create.php
+ * {items: [{product_id, quantity}], delivery_address, delivery_zone?, coupon_code?, payment_method?,
+ *  contact_name?, contact_phone?, notes?}
+ * Prices come from the database and the sums from helpers/pricing.php; nothing priced by the browser is used.
  */
 
 require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/pricing.php';
+require_once __DIR__ . '/../../helpers/orders.php';
+requireMethod('POST');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendJsonResponse(false, null, 'Method not allowed. Use POST.', 405);
-}
-
-// 1. Enforce Buyer or Admin Role
-$user = requireRole(['buyer', 'admin']);
-
+$user = requireRole('buyer', 'admin');
 $input = getJsonInput();
-
-$items           = $input['items'] ?? [];
-$deliveryAddress = trim($input['delivery_address'] ?? '');
-$notes           = trim($input['notes'] ?? '');
-$buyerId         = ($user['role'] === 'admin' && !empty($input['buyer_id'])) ? (int)$input['buyer_id'] : $user['id'];
-
-// Validation
-if (empty($items) || !is_array($items)) {
-    sendJsonResponse(false, null, 'At least one produce item must be in the order.', 422);
-}
-if (empty($deliveryAddress)) {
-    sendJsonResponse(false, null, 'Delivery destination address is required.', 422);
-}
-
 $pdo = Database::getConnection();
 
-try {
-    // 2. Start Atomic Transaction
-    $pdo->beginTransaction();
+$buyerId = $user['role'] === 'admin' && !empty($input['buyer_id']) ? (int)$input['buyer_id'] : $user['id'];
+$address = textField($input, 'delivery_address');
+$notes = textField($input, 'notes');
+$zone = textField($input, 'delivery_zone', 'dhaka');
+$method = textField($input, 'payment_method', 'cod');
+$contactName = textField($input, 'contact_name');
+$contactPhone = textField($input, 'contact_phone');
 
-    $totalAmount = 0.00;
-    $validatedItems = [];
-
-    // Prepared statements used inside the loop
-    $productStmt = $pdo->prepare("SELECT id, title, batch_number, unit_price, unit_type, quantity_available, status 
-                                  FROM products 
-                                  WHERE id = :id FOR UPDATE");
-
-    $deductStmt = $pdo->prepare("UPDATE products 
-                                 SET quantity_available = quantity_available - :deduct_qty,
-                                     status = CASE 
-                                        WHEN quantity_available - :deduct_qty2 <= 0 THEN 'out_of_stock'
-                                        WHEN quantity_available - :deduct_qty3 <= 50 THEN 'low_stock'
-                                        ELSE status 
-                                     END
-                                 WHERE id = :id");
-
-    foreach ($items as $item) {
-        $productId = (int)($item['product_id'] ?? 0);
-        $quantity  = (float)($item['quantity'] ?? 0);
-
-        if ($productId <= 0 || $quantity <= 0) {
-            $pdo->rollBack();
-            sendJsonResponse(false, null, 'Invalid product ID or non-positive quantity requested.', 422);
-        }
-
-        // Lock row and check live inventory
-        $productStmt->execute([':id' => $productId]);
-        $product = $productStmt->fetch();
-
-        if (!$product) {
-            $pdo->rollBack();
-            sendJsonResponse(false, null, "Product #{$productId} does not exist.", 404);
-        }
-
-        if ($product['status'] === 'out_of_stock' || $product['quantity_available'] < $quantity) {
-            $pdo->rollBack();
-            sendJsonResponse(false, null, 
-                "Insufficient stock for '{$product['title']}' (Batch {$product['batch_number']}). Available: {$product['quantity_available']} {$product['unit_type']}, Requested: {$quantity} {$product['unit_type']}.", 
-                400
-            );
-        }
-
-        $unitPrice = (float)$product['unit_price'];
-        $subtotal  = round($quantity * $unitPrice, 2);
-        $totalAmount += $subtotal;
-
-        // 3. Deduct stock immediately
-        $deductStmt->execute([
-            ':deduct_qty'  => $quantity,
-            ':deduct_qty2' => $quantity,
-            ':deduct_qty3' => $quantity,
-            ':id'          => $productId
-        ]);
-
-        $validatedItems[] = [
-            'product_id' => $productId,
-            'title'      => $product['title'],
-            'quantity'   => $quantity,
-            'unit_price' => $unitPrice,
-            'subtotal'   => $subtotal
-        ];
+// The same lot twice becomes one line; ids are sorted so two orders always lock rows in the same order.
+$wanted = [];
+$errors = [];
+foreach (is_array($input['items'] ?? null) ? $input['items'] : [] as $item) {
+    $id = is_array($item) ? (int)($item['product_id'] ?? 0) : 0;
+    $quantity = is_array($item) ? numberField($item, 'quantity') : null;
+    if ($id <= 0 || $quantity === null || $quantity < 0.01 || $quantity > 9999999) {
+        $errors[] = 'Every item needs a lot and a quantity above zero.';
+        break;
     }
-
-    // 4. Generate unique order number (e.g. AGRI-ORD-2026-XXXX)
-    $orderNumber = 'AGRI-ORD-' . date('Y') . '-' . str_pad((string)mt_rand(1, 99999), 5, '0', STR_PAD_LEFT);
-
-    // 5. Insert Order Header
-    $orderStmt = $pdo->prepare("INSERT INTO orders 
-        (order_number, buyer_id, total_amount, payment_status, order_status, delivery_address, notes) 
-        VALUES 
-        (:order_number, :buyer_id, :total_amount, 'escrow_held', 'placed', :delivery_address, :notes)");
-
-    $orderStmt->execute([
-        ':order_number'     => $orderNumber,
-        ':buyer_id'         => $buyerId,
-        ':total_amount'     => $totalAmount,
-        ':delivery_address' => $deliveryAddress,
-        ':notes'            => $notes ?: null
-    ]);
-
-    $orderId = (int)$pdo->lastInsertId();
-
-    // 6. Insert Order Items
-    $itemInsertStmt = $pdo->prepare("INSERT INTO order_items 
-        (order_id, product_id, quantity, unit_price, subtotal) 
-        VALUES 
-        (:order_id, :product_id, :quantity, :unit_price, :subtotal)");
-
-    foreach ($validatedItems as $vi) {
-        $itemInsertStmt->execute([
-            ':order_id'   => $orderId,
-            ':product_id' => $vi['product_id'],
-            ':quantity'   => $vi['quantity'],
-            ':unit_price' => $vi['unit_price'],
-            ':subtotal'   => $vi['subtotal']
-        ]);
-    }
-
-    // 7. Commit Transaction
-    $pdo->commit();
-
-    // 8. Record Audit Log
-    recordAuditLog($pdo, $user['id'], 'ORDER_CREATED', [
-        'order_id'     => $orderId,
-        'order_number' => $orderNumber,
-        'total_amount' => $totalAmount,
-        'items_count'  => count($validatedItems)
-    ]);
-
-    sendJsonResponse(true, [
-        'order_id'       => $orderId,
-        'order_number'   => $orderNumber,
-        'total_amount'   => $totalAmount,
-        'payment_status' => 'escrow_held',
-        'order_status'   => 'placed',
-        'items'          => $validatedItems
-    ], 'Order placed successfully and stock deducted in database.', 201);
-
-} catch (Exception $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    error_log("Order creation failure: " . $e->getMessage());
-    sendJsonResponse(false, null, 'Unable to complete order right now. Please try again.', 500);
+    $wanted[$id] = round(($wanted[$id] ?? 0) + $quantity, 2);
 }
+ksort($wanted);
+
+if (!$errors && (!$wanted || count($wanted) > 50)) {
+    $errors[] = $wanted ? 'An order can hold up to 50 lots.' : 'Add at least one lot to the order.';
+}
+if (mb_strlen($address) < 5 || mb_strlen($address) > 500) {
+    $errors[] = 'Enter the delivery address.';
+}
+if (!isset(DELIVERY_FEES[$zone])) {
+    $errors[] = 'Choose Dhaka or regional delivery.';
+}
+if (!in_array($method, PAYMENT_METHODS, true)) {
+    $errors[] = 'Choose a payment method.';
+}
+if (mb_strlen($notes) > 1000 || mb_strlen($contactName) > 150 || strlen($contactPhone) > 25) {
+    $errors[] = 'One of the fields is too long.';
+}
+if ($errors) {
+    failValidation($errors);
+}
+if ($buyerId !== $user['id']) {
+    $check = $pdo->prepare("SELECT 1 FROM users WHERE id = ? AND role = 'buyer'");
+    $check->execute([$buyerId]);
+    if (!$check->fetch()) {
+        failValidation(['Choose a buyer from the list.']);
+    }
+}
+
+$pdo->beginTransaction();
+$refuse = function (string $message, int $status = 409) use ($pdo): void {
+    $pdo->rollBack();
+    sendJsonResponse(false, null, $message, $status);
+};
+
+$lock = $pdo->prepare('SELECT * FROM products WHERE id = ? FOR UPDATE');
+$deduct = $pdo->prepare('UPDATE products SET quantity_available = ?, status = ? WHERE id = ?');
+$lines = [];
+foreach ($wanted as $id => $quantity) {
+    $lock->execute([$id]);
+    $product = $lock->fetch();
+    $lock->closeCursor();
+    if (!$product || $product['status'] === 'archived') {
+        $refuse('One of these lots is no longer for sale.', 404);
+    }
+    $available = (float)$product['quantity_available'];
+    if ($available < $quantity) {
+        $refuse($available > 0
+            ? "Only {$available} {$product['unit_type']} of {$product['title']} is left."
+            : "{$product['title']} has sold out.");
+    }
+    if ($product['expiry_date'] && $product['expiry_date'] < date('Y-m-d')) {
+        $refuse("{$product['title']} is past its best-before date.");
+    }
+    $left = round($available - $quantity, 2);
+    $deduct->execute([$left, stockStatus($left, $product['status']), $id]);
+    $lines[] = [
+        'product_id'   => $id,
+        'title'        => $product['title'],
+        'batch_number' => $product['batch_number'],
+        'unit_type'    => $product['unit_type'],
+        'unit_price'   => (float)$product['unit_price'],
+        'quantity'     => $quantity
+    ];
+}
+
+$priced = calculateOrderBreakdown($lines, textField($input, 'coupon_code'), $zone);
+if ($priced['coupon_error']) {
+    $refuse($priced['coupon_error'], 422);
+}
+
+$payment = 'pending';
+$insert = $pdo->prepare(
+    "INSERT INTO orders (order_number, buyer_id, contact_name, contact_phone, delivery_zone, subtotal, discount_amount,
+        coupon_code, shipping_fee, tax_amount, total_amount, payment_method, payment_status, order_status, delivery_address, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'placed', ?, ?)"
+);
+for ($try = 0; ; $try++) {
+    $orderNumber = 'AGRI-ORD-' . date('Y') . '-' . random_int(10000, 99999);
+    try {
+        $insert->execute([
+            $orderNumber, $buyerId, $contactName ?: null, $contactPhone ?: null, $zone,
+            $priced['subtotal'], $priced['discount_amount'], $priced['coupon_code'], $priced['shipping_fee'],
+            $priced['tax_amount'], $priced['total_amount'], $method, $payment, $address, $notes ?: null
+        ]);
+        break;
+    } catch (PDOException $e) {
+        // The number was taken; draw another.
+        if ($e->getCode() !== '23000' || $try >= 5) {
+            throw $e;
+        }
+    }
+}
+$orderId = (int)$pdo->lastInsertId();
+$invoiceNumber = 'INV-' . date('Y') . '-' . str_pad((string)$orderId, 4, '0', STR_PAD_LEFT);
+$pdo->prepare('UPDATE orders SET invoice_number = ? WHERE id = ?')->execute([$invoiceNumber, $orderId]);
+
+$insertItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal) VALUES (?, ?, ?, ?, ?)');
+foreach ($lines as $i => $line) {
+    $lines[$i]['subtotal'] = $priced['line_totals'][$i];
+    $insertItem->execute([$orderId, $line['product_id'], $line['quantity'], $line['unit_price'], $priced['line_totals'][$i]]);
+}
+$pdo->commit();
+
+recordAuditLog($pdo, $user['id'], 'ORDER_CREATED', [
+    'order_id' => $orderId, 'order_number' => $orderNumber, 'total_amount' => $priced['total_amount'], 'items_count' => count($lines)
+]);
+
+unset($priced['line_totals'], $priced['coupon_error']);
+sendJsonResponse(true, [
+    'order_id'         => $orderId,
+    'order_number'     => $orderNumber,
+    'invoice_number'   => $invoiceNumber,
+    'delivery_zone'    => $zone,
+    'delivery_address' => $address,
+    'payment_method'   => $method,
+    'payment_status'   => $payment,
+    'order_status'     => 'placed',
+    'created_at'       => date('Y-m-d H:i:s'),
+    'items'            => $lines
+] + $priced, "Order {$orderNumber} placed.", 201);

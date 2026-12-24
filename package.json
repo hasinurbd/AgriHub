@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "agrihub",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "vitest run src",
+    "e2e": "playwright test",
+    "check": "tsc --noEmit && vitest run src && vite build"
   },
   "dependencies": {
     "@fontsource-variable/anek-bangla": "^5.3.1",
@@ -47,5 +50,6 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "world-atlas": "^2.0.2"
-  }
+  },
+  "description": "AgriHub: farm-to-buyer marketplace and cold-chain desk for Bangladesh."
 }

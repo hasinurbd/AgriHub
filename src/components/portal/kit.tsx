@@ -1,0 +1,167 @@
+/* What the three workspaces share: the frame with its tabs, the task list, and the way an action reports back. */
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useLanguage } from '../../context/LanguageContext';
+import { StockError } from '../../lib/orderFlow';
+import { formatNumber } from '../../utils/formatters';
+import { useRecords } from './records';
+import { personText } from './roles';
+import { offlineDb } from '../../lib/offlineDb';
+
+export interface Tab { id: string; label: string; count?: number; panel: ReactNode }
+
+/** Name and headline on top, tabs under it. The open tab is in the address, so Back works. */
+export function Desk({ user, title, tabs }: { user: any; title: ReactNode; tabs: Tab[] }) {
+  const { language, tr } = useLanguage();
+  const [params, setParams] = useSearchParams();
+  const open = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
+  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const row = useRecords(async () => (await offlineDb.users.filter((u) => u.email.toLowerCase() === String(user.email).toLowerCase()).first()) ?? null, [user.email]);
+  const verified = row && !(row instanceof Error) ? row.is_verified : user.is_verified !== false;
+
+  const go = (id: string) => {
+    const next = new URLSearchParams();
+    if (id !== tabs[0].id) next.set('tab', id);
+    setParams(next, { preventScrollReset: true });
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const i = tabs.indexOf(open), to = e.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : e.key === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length] : null;
+    if (!to) return;
+    e.preventDefault();
+    go(to.id);
+    buttons.current[to.id]?.focus();
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pt-12">
+      <p className="text-ink-2">{personText(user.full_name, language)}{user.business_name && <span className="text-ink-3">, {personText(user.business_name, language)}</span>}</p>
+      <h1 className="display mt-1.5 text-balance text-[clamp(2.2rem,5.4vw,4rem)]">{title}</h1>
+      {!verified && (
+        <p className="mt-4 max-w-2xl border-l-2 border-grain pl-4 text-ink-2">
+          {tr('Your account is not verified yet. Someone at AgriHub is checking the number you gave; everything here works in the meantime.', 'আপনার অ্যাকাউন্ট এখনো যাচাই হয়নি। আপনার দেওয়া নম্বরটি অ্যাগ্রিহাবের কেউ মিলিয়ে দেখছেন; ততক্ষণ এখানে সব কাজ করা যাবে।')}
+        </p>
+      )}
+      <div role="tablist" aria-label={tr('Workspace', 'ওয়ার্কস্পেস')} onKeyDown={onKey} className="mt-7 flex gap-x-7 overflow-x-auto border-b border-line [scrollbar-width:none]">
+        {tabs.map((t) => (
+          <button key={t.id} ref={(el) => { buttons.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t === open} aria-controls="desk-panel" tabIndex={t === open ? 0 : -1} onClick={() => go(t.id)} className={`relative flex min-h-12 shrink-0 items-center gap-2 font-semibold transition-colors ${t === open ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
+            {t.label}
+            {!!t.count && <span className={`font-mono text-sm ${t === open ? 'text-grain' : ''}`}>{formatNumber(t.count, language)}</span>}
+            {t === open && <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[3px] bg-grain" transition={{ type: 'spring', stiffness: 420, damping: 38 }} />}
+          </button>
+        ))}
+      </div>
+      <div id="desk-panel" role="tabpanel" aria-labelledby={`tab-${open.id}`} key={open.id} className="pt-8">{open.panel}</div>
+    </div>
+  );
+}
+
+/* ---------- Actions ---------- */
+
+export type Run = (key: string, work: () => Promise<unknown>, done: string) => Promise<boolean>;
+
+/** Runs a change, one at a time, and says in plain words how it went. */
+export function useActions(): { busy: string | null; run: Run; note: ReactNode } {
+  const { tr } = useLanguage();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ text: string; bad: boolean; key: number } | null>(null);
+  const lock = useRef(false);
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), said.bad ? 9000 : 4200);
+    return () => clearTimeout(t);
+  }, [said]);
+
+  const run = useCallback<Run>(async (key, work, done) => {
+    if (lock.current) return false;
+    lock.current = true;
+    setBusy(key);
+    try {
+      await work();
+      setSaid({ text: done, bad: false, key: Date.now() });
+      return true;
+    } catch (e: any) {
+      const bn = e instanceof StockError ? 'এই লটে যথেষ্ট পণ্য নেই।' : /cannot be/.test(e?.message) ? 'এর মধ্যে অবস্থা বদলে গেছে, তাই এই ধাপ এখন নেওয়া যাবে না।' : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।';
+      setSaid({ text: tr(e?.message || 'That was not saved. Try again.', bn), bad: true, key: Date.now() });
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(null);
+    }
+  }, [tr]);
+
+  const note = (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-5 z-[130] flex justify-center">
+      <AnimatePresence>
+        {said && (
+          <motion.p key={said.key} initial={reduce ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`pointer-events-auto max-w-md border-l-4 px-5 py-3 font-semibold shadow-lg ${said.bad ? 'border-chili bg-chili-soft text-chili' : 'border-leaf bg-ink text-canvas'}`}>
+            {said.text}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+  return { busy, run, note };
+}
+
+/* ---------- What needs doing ---------- */
+
+export interface Task { key: string; tone: 'chili' | 'grain' | 'leaf'; ask: ReactNode; detail?: ReactNode; action?: ReactNode }
+
+export function Tasks({ tasks, waiting = [], clear }: { tasks: Task[]; waiting?: Task[]; clear: ReactNode }) {
+  const { language, tr } = useLanguage();
+  const reduce = useReducedMotion();
+  const row = (t: Task, i: number | null) => (
+    <motion.li key={t.key} layout={!reduce} exit={reduce ? undefined : { opacity: 0, x: 40 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-b border-line py-4 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:gap-x-4">
+      <span aria-hidden className={`grid size-8 place-items-center self-start border font-mono text-sm sm:self-center ${i === null ? 'border-line text-ink-3' : { chili: 'border-chili text-chili', grain: 'border-grain text-grain', leaf: 'border-leaf text-leaf' }[t.tone]}`}>{i === null ? '…' : formatNumber(i + 1, language)}</span>
+      <span className="min-w-0">
+        <span className={`block text-[1.05rem] font-semibold leading-snug ${i === null ? 'text-ink-2' : ''}`}>{t.ask}</span>
+        {t.detail && <span className="mt-0.5 block text-ink-2">{t.detail}</span>}
+      </span>
+      {t.action && <span className="col-start-2 flex flex-wrap gap-2 sm:col-start-3">{t.action}</span>}
+    </motion.li>
+  );
+  return (
+    <section aria-label={tr('What needs doing', 'যা করতে হবে')}>
+      {tasks.length ? (
+        <ol className="border-t border-line"><AnimatePresence initial={false}>{tasks.map((t, i) => row(t, i))}</AnimatePresence></ol>
+      ) : (
+        <div className="border-y border-line py-8 text-ink-2">{clear}</div>
+      )}
+      {waiting.length > 0 && (
+        <>
+          <h2 className="mb-2 mt-9 text-sm font-semibold text-ink-3">{tr('Waiting for others', 'অন্যদের অপেক্ষায়')}</h2>
+          <ul className="border-t border-line">{waiting.map((t) => row(t, null))}</ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Figures in a ruled row. */
+export function Figures({ items }: { items: { label: string; value: ReactNode; note?: ReactNode; tone?: string }[] }) {
+  return (
+    <dl className="grid grid-cols-2 border-t border-line sm:flex sm:divide-x sm:divide-line">
+      {items.map((f, i) => (
+        <div key={f.label} className={`min-w-0 flex-1 border-b border-line py-4 sm:px-5 sm:first:pl-0 ${items.length % 2 && i === 0 ? 'max-sm:col-span-2' : ''}`}>
+          <dt className="text-sm text-ink-3">{f.label}</dt>
+          <dd className={`display mt-1 text-[clamp(1.5rem,2.6vw,2.1rem)] tabular-nums ${f.tone ?? ''}`}>{f.value}</dd>
+          {f.note && <dd className="text-sm text-ink-3">{f.note}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function DeskLoading() {
+  const { tr } = useLanguage();
+  return (
+    <div role="status" className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <span className="sr-only">{tr('Opening your workspace', 'ওয়ার্কস্পেস খোলা হচ্ছে')}</span>
+      <div className="h-14 w-2/3 max-w-lg animate-pulse bg-sunken" />
+      {[0, 1, 2].map((i) => <div key={i} className="mt-6 h-14 animate-pulse border-b border-line bg-sunken/60" />)}
+    </div>
+  );
+}

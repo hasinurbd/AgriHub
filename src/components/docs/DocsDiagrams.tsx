@@ -1,280 +1,111 @@
-import React, { useState } from 'react';
-import { Code2, Eye, Layers, ArrowRight } from 'lucide-react';
-import type { DocDiagramType } from '../../types/docs';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
+import { parseFlow, wrapText } from '../../lib/flowchart';
 
-interface DocsDiagramsProps {
-  diagramType: DocDiagramType;
-  diagramCode?: string;
-  sectionTitle?: string;
-}
+const ROW_GAP = 46;
+const LINE = 19;
 
-export default function DocsDiagrams({
-  diagramType,
-  diagramCode,
-  sectionTitle
-}: DocsDiagramsProps) {
-  const [viewMode, setViewMode] = useState<'visual' | 'source'>(
-    diagramType === 'mermaid' ? 'source' : 'visual'
-  );
+/** Draws the flowchart text of a section. Choosing a box shows its note and lights up its links. */
+export default function DocsDiagram({ source, title, still = false }: { source: string; title: string; still?: boolean }) {
+  const { tr } = useLanguage();
+  const flow = useMemo(() => parseFlow(source), [source]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [room, setRoom] = useState(still ? 460 : 0);
+  const box = useRef<HTMLDivElement>(null);
+  const tip = useId().replace(/\W/g, '');
 
-  if (diagramType === 'none') return null;
+  useEffect(() => {
+    if (still || !box.current) return;
+    const seen = new ResizeObserver(([e]) => setRoom(e.contentRect.width));
+    seen.observe(box.current);
+    return () => seen.disconnect();
+  }, [still]);
 
+  const noted = flow.nodes.filter((n) => n.note);
+  const chosen = flow.nodes.find((n) => n.id === picked) ?? noted[0];
+
+  const unit = Math.min(196, room / Math.max(1, flow.span));
+  const width = unit * flow.span;
+  const boxW = unit;
+  const rowH = Array.from({ length: flow.layers }, (_, l) => {
+    const lines = flow.nodes.filter((n) => n.layer === l).map((n) => wrapText(n.text, Math.max(7, Math.floor((boxW - 22) / 7.2))).length);
+    return Math.max(48, Math.max(1, ...lines) * LINE + 22);
+  });
+  const rowY = rowH.map((_, l) => rowH.slice(0, l).reduce((a, b) => a + b + ROW_GAP, 0));
+  const height = flow.layers ? rowY[flow.layers - 1] + rowH[flow.layers - 1] : 0;
+
+  const links = flow.edges.map((e, i) => {
+    const a = flow.nodes.find((n) => n.id === e.from)!, b = flow.nodes.find((n) => n.id === e.to)!;
+    const back = b.layer <= a.layer;
+    const [ax, bx] = [a.x * unit, b.x * unit];
+    const y0 = rowY[a.layer] + rowH[a.layer], y1 = rowY[b.layer];
+    let d: string;
+    if (back) {
+      const x = Math.max(ax, bx) + boxW / 2;
+      const side = Math.min(width, x + 14);
+      d = `M${ax + boxW / 2 - 12},${rowY[a.layer] + rowH[a.layer]} C${side},${rowY[a.layer] + rowH[a.layer] + 30} ${side},${y1 - 30} ${bx + boxW / 2 - 12},${y1 - 6}`;
+    } else {
+      // Leave and arrive a little to one side when several links share a box.
+      const out = flow.edges.filter((x) => x.from === e.from), into = flow.edges.filter((x) => x.to === e.to);
+      const spread = (list: typeof out) => (list.length > 1 ? (list.indexOf(e) - (list.length - 1) / 2) * Math.min(22, (boxW - 24) / list.length) : 0);
+      const stops: [number, number][] = [[ax + spread(out), y0]];
+      for (const v of e.via) stops.push([v.x * unit, rowY[v.layer]], [v.x * unit, rowY[v.layer] + rowH[v.layer]]);
+      stops.push([bx + spread(into), y1 - 7]);
+      d = `M${stops[0]}`;
+      for (let s = 1; s < stops.length; s++) {
+        const [px, py] = stops[s - 1], [x, y] = stops[s];
+        d += px === x ? ` L${x},${y}` : ` C${px},${(py + y) / 2} ${x},${(py + y) / 2} ${x},${y}`;
+      }
+    }
+    const lit = chosen && (e.from === chosen.id || e.to === chosen.id);
+    return { key: i, d, e, lit: Boolean(lit) && !still, tx: (ax + (e.via[0]?.x ?? b.x) * unit) / 2, ty: y0 + ROW_GAP / 2 - 3 };
+  });
+
+  if (!flow.nodes.length) return null;
   return (
-    <div className="my-5 rounded-2xl border border-line bg-surface overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-line bg-sunken flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-          <Layers className="w-4 h-4 text-leaf " strokeWidth={1.75} />
-          <span>
-            {diagramType === 'architecture_svg'
-              ? 'System Architecture Diagram (UI → API → Services → DB)'
-              : diagramType === 'dataflow_svg'
-              ? 'End-to-End Data & AI Flow (Input → Processing → AI → Output → Feedback)'
-              : sectionTitle || 'Editable Mermaid Diagram Specification'}
-          </span>
-        </div>
-
-        <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px] font-semibold">
-          {diagramType !== 'mermaid' && (
-            <button
-              type="button"
-              onClick={() => setViewMode('visual')}
-              className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition whitespace-nowrap shrink-0 ${
-                viewMode === 'visual'
-                  ? 'bg-leaf text-on-leaf'
-                  : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Visual SVG</span>
-            </button>
-          )}
-          {diagramCode && (
-            <button
-              type="button"
-              onClick={() => setViewMode('source')}
-              className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition whitespace-nowrap shrink-0 ${
-                viewMode === 'source'
-                  ? 'bg-leaf text-on-leaf'
-                  : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              <span>Mermaid DSL</span>
-            </button>
+    <figure className="my-7" aria-label={tr(`Diagram: ${title}`, `চিত্র: ${title}`)}>
+      <div className={`grid gap-x-10 gap-y-6 border border-line bg-surface p-4 sm:p-6 ${noted.length && !still ? 'lg:grid-cols-[minmax(0,1fr)_15rem]' : ''}`}>
+        <div ref={box} className="min-w-0">
+          {room > 0 && (
+            <div className="relative mx-auto" style={{ width, height }}>
+              <svg width={width} height={height} className="absolute inset-0 overflow-visible" aria-hidden="true">
+                <defs>
+                  <marker id={`${tip}a`} viewBox="0 0 8 8" refX="4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8z" className="fill-ink-3" /></marker>
+                  <marker id={`${tip}b`} viewBox="0 0 8 8" refX="4" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8z" className="fill-leaf" /></marker>
+                </defs>
+                {[...links].sort((a, b) => Number(a.lit) - Number(b.lit)).map((l) => (
+                  <g key={l.key} fill="none">
+                    <path d={l.d} className={l.lit ? 'stroke-leaf' : 'stroke-ink-3/60'} strokeWidth={l.lit ? 1.75 : 1.25} strokeDasharray={l.e.dotted ? '4 4' : undefined} markerEnd={`url(#${tip}${l.lit ? 'b' : 'a'})`} />
+                    {l.lit && <path d={l.d} className="flow stroke-grain" strokeWidth={3} strokeLinecap="round" />}
+                  </g>
+                ))}
+              </svg>
+              {links.filter((l) => l.e.text).map((l) => (
+                <span key={l.key} className={`absolute max-w-32 -translate-x-1/2 -translate-y-1/2 bg-surface px-1 text-center text-xs leading-tight ${l.lit ? 'font-semibold text-leaf' : 'text-ink-3'}`} style={{ left: l.tx, top: l.ty }}>{l.e.text}</span>
+              ))}
+              {flow.nodes.map((n) => {
+                const on = !still && chosen?.id === n.id;
+                const look = `absolute flex items-center justify-center px-2.5 text-center text-sm leading-[19px] transition-colors ${on ? 'border-2 border-leaf bg-leaf-soft font-semibold text-ink' : `border ${n.kind === 'choice' ? 'border-dashed border-grain bg-grain-soft' : 'border-ink-3/50 bg-canvas'} text-ink`}`;
+                const place = { left: n.x * unit - boxW / 2, top: rowY[n.layer], width: boxW, height: rowH[n.layer] };
+                return still || !flow.edges.length
+                  ? <span key={n.id} className={look} style={place}>{n.text}</span>
+                  : <button key={n.id} type="button" onClick={() => setPicked(n.id)} aria-pressed={on} className={`${look} hover:border-leaf`} style={place}>{n.text}</button>;
+              })}
+            </div>
           )}
         </div>
+        {!still && noted.length > 0 && chosen && (
+          <figcaption aria-live="polite" className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <p className="display text-xl">{chosen.text}</p>
+            <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{chosen.note ?? tr('Nothing more is written about this step.', 'এই ধাপ নিয়ে আর কিছু লেখা নেই।')}</p>
+          </figcaption>
+        )}
       </div>
-
-      {viewMode === 'source' && diagramCode ? (
-        <div className="p-4 bg-night text-on-leaf overflow-x-auto">
-          <pre className="text-xs font-mono leading-relaxed">
-            <code>{diagramCode}</code>
-          </pre>
-        </div>
-      ) : diagramType === 'architecture_svg' ? (
-        <div className="p-4 sm:p-6 overflow-x-auto">
-          <svg
-            viewBox="0 0 920 290"
-            className="w-full min-w-[680px] h-auto select-none"
-            role="img"
-            aria-label="AgriHub 4-tier architecture diagram: Client UI and IndexedDB to API Gateway to Domain Services to Dual Storage"
-          >
-            <defs>
-              <marker
-                id="arch-arrow"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857" />
-              </marker>
-            </defs>
-
-            {/* Layer 1: UI + IndexedDB */}
-            <g transform="translate(16, 26)">
-              <rect
-                width="196"
-                height="236"
-                rx="14"
-                fill="currentColor"
-                className="text-on-leaf "
-                stroke="#10b981"
-                strokeOpacity="0.45"
-                strokeWidth="1.25"
-              />
-              <text x="16" y="28" fontSize="10" fontWeight="700" fill="#047857" letterSpacing="0.8">
-                1. PRESENTATION &amp; CACHE
-              </text>
-              <rect x="14" y="44" width="168" height="52" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="66" fontSize="11.5" fontWeight="700" fill="#0f172a">React 19 + Vite SPA</text>
-              <text x="24" y="83" fontSize="10" fill="#475569">Public Market · Admin · /docs</text>
-
-              <rect x="14" y="108" width="168" height="52" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="130" fontSize="11.5" fontWeight="700" fill="#0f172a">Dexie.js IndexedDB</text>
-              <text x="24" y="147" fontSize="10" fill="#475569">Offline Tables + Docs CMS</text>
-
-              <rect x="14" y="172" width="168" height="50" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="194" fontSize="11.5" fontWeight="700" fill="#0f172a">Sync Mutation Queue</text>
-              <text x="24" y="210" fontSize="10" fill="#475569">FIFO Coalesce + Conflict Check</text>
-            </g>
-
-            {/* Connectors 1 -> 2 */}
-            <line x1="216" y1="96" x2="254" y2="96" stroke="#047857" strokeWidth="1.75" markerEnd="url(#arch-arrow)" />
-            <line x1="216" y1="196" x2="254" y2="196" stroke="#047857" strokeWidth="1.75" strokeDasharray="4 3" markerEnd="url(#arch-arrow)" />
-
-            {/* Layer 2: Edge / API */}
-            <g transform="translate(258, 26)">
-              <rect
-                width="196"
-                height="236"
-                rx="14"
-                fill="currentColor"
-                className="text-on-leaf "
-                stroke="#94a3b8"
-                strokeOpacity="0.45"
-                strokeWidth="1.25"
-              />
-              <text x="16" y="28" fontSize="10" fontWeight="700" fill="#047857" letterSpacing="0.8">
-                2. API &amp; EDGE GATEWAY
-              </text>
-              <rect x="14" y="44" width="168" height="54" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="67" fontSize="11.5" fontWeight="700" fill="#0f172a">Vercel Edge / Express</text>
-              <text x="24" y="84" fontSize="10" fill="#475569">/api/chat + /api/health Proxy</text>
-
-              <rect x="14" y="112" width="168" height="54" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="135" fontSize="11.5" fontWeight="700" fill="#0f172a">PHP 8 REST Gateway</text>
-              <text x="24" y="152" fontSize="10" fill="#475569">VITE_API_BASE_URL + CORS</text>
-
-              <rect x="14" y="178" width="168" height="44" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="204" fontSize="11" fontWeight="700" fill="#0f172a">Bearer + Cookie Auth Guard</text>
-            </g>
-
-            {/* Connectors 2 -> 3 */}
-            <line x1="458" y1="96" x2="496" y2="96" stroke="#047857" strokeWidth="1.75" markerEnd="url(#arch-arrow)" />
-            <line x1="458" y1="168" x2="496" y2="168" stroke="#047857" strokeWidth="1.75" markerEnd="url(#arch-arrow)" />
-
-            {/* Layer 3: Domain Services */}
-            <g transform="translate(500, 26)">
-              <rect
-                width="196"
-                height="236"
-                rx="14"
-                fill="currentColor"
-                className="text-on-leaf "
-                stroke="#10b981"
-                strokeOpacity="0.45"
-                strokeWidth="1.25"
-              />
-              <text x="16" y="28" fontSize="10" fontWeight="700" fill="#047857" letterSpacing="0.8">
-                3. DOMAIN SERVICES
-              </text>
-              <rect x="14" y="44" width="168" height="40" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="68" fontSize="11" fontWeight="700" fill="#0f172a">Catalog &amp; Batch Grading</text>
-
-              <rect x="14" y="92" width="168" height="40" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="116" fontSize="11" fontWeight="700" fill="#0f172a">Order Settlement &amp; PDF</text>
-
-              <rect x="14" y="140" width="168" height="40" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="164" fontSize="11" fontWeight="700" fill="#0f172a">Cold-Chain Dispatch Engine</text>
-
-              <rect x="14" y="188" width="168" height="36" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="24" y="210" fontSize="11" fontWeight="700" fill="#0f172a">Docs Gate &amp; Gemini Grounding</text>
-            </g>
-
-            {/* Connectors 3 -> 4 */}
-            <line x1="700" y1="100" x2="736" y2="100" stroke="#047857" strokeWidth="1.75" markerEnd="url(#arch-arrow)" />
-            <line x1="700" y1="196" x2="736" y2="196" stroke="#047857" strokeWidth="1.75" markerEnd="url(#arch-arrow)" />
-
-            {/* Layer 4: Persistence & External */}
-            <g transform="translate(740, 26)">
-              <rect
-                width="164"
-                height="236"
-                rx="14"
-                fill="currentColor"
-                className="text-on-leaf "
-                stroke="#94a3b8"
-                strokeOpacity="0.45"
-                strokeWidth="1.25"
-              />
-              <text x="14" y="28" fontSize="10" fontWeight="700" fill="#047857" letterSpacing="0.8">
-                4. PERSISTENCE &amp; AI
-              </text>
-              <rect x="12" y="44" width="140" height="58" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="22" y="69" fontSize="11.5" fontWeight="700" fill="#0f172a">MySQL 8 / PDO</text>
-              <text x="22" y="86" fontSize="9.5" fill="#475569">Users · Products · Audits</text>
-
-              <rect x="12" y="114" width="140" height="52" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="22" y="137" fontSize="11.5" fontWeight="700" fill="#0f172a">IndexedDB v2</text>
-              <text x="22" y="154" fontSize="9.5" fill="#475569">Zero-Downtime Fallback</text>
-
-              <rect x="12" y="178" width="140" height="44" rx="9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
-              <text x="22" y="204" fontSize="11" fontWeight="700" fill="#0f172a">Google Gemini API</text>
-            </g>
-          </svg>
-        </div>
-      ) : (
-        <div className="p-4 sm:p-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch">
-            {[
-              {
-                step: '01 · INPUT',
-                title: 'Field & User Capture',
-                items: ['Harvest Batch Entry', 'Wholesale Checkout', 'Cold-Chain Telemetry', 'Bilingual User Query']
-              },
-              {
-                step: '02 · PROCESSING',
-                title: 'Local-First Engine',
-                items: ['Dexie Write (<12ms)', 'Timestamp Versioning', 'Queue Coalescing', 'Server Reconciliation']
-              },
-              {
-                step: '03 · AI & ROUTING',
-                title: 'Gemini Grounding',
-                items: ['Live Catalog Context', 'Zero-Secret /api/chat', 'Thermal Band Matching', 'EN / বাংলা Synthesis']
-              },
-              {
-                step: '04 · OUTPUT',
-                title: 'Verified Deliverables',
-                items: ['Synced Order Ledger', 'BDT PDF Invoices', 'Live /docs Telemetry', 'Audit Trail Export']
-              },
-              {
-                step: '05 · FEEDBACK',
-                title: 'Closed-Loop Audit',
-                items: ['Conflict Resolution UI', 'Sync Logs Inspection', 'KPI Metric Recompute', 'Schedule Verification']
-              }
-            ].map((stage, idx, arr) => (
-              <div key={stage.step} className="relative flex items-stretch gap-2">
-                <div className="flex-1 rounded-xl border border-line bg-sunken p-3.5 flex flex-col justify-between">
-                  <div>
-                    <div className="text-[10px] font-mono font-bold text-leaf tracking-wider">
-                      {stage.step}
-                    </div>
-                    <div className="text-xs font-bold text-ink mt-1">
-                      {stage.title}
-                    </div>
-                    <ul className="mt-2.5 space-y-1.5 text-[11px] text-ink-2">
-                      {stage.items.map((item) => (
-                        <li key={item} className="flex items-start gap-1.5">
-                          <span className="mt-1.5 w-1 h-1 rounded-full bg-leaf shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-                {idx < arr.length - 1 && (
-                  <div className="hidden md:flex items-center justify-center text-leaf shrink-0">
-                    <ArrowRight className="w-4 h-4" />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+      <ul className="sr-only">
+        {flow.edges.map((e, i) => (
+          <li key={i}>{`${flow.nodes.find((n) => n.id === e.from)!.text} → ${flow.nodes.find((n) => n.id === e.to)!.text}${e.text ? ` (${e.text})` : ''}`}</li>
+        ))}
+      </ul>
+    </figure>
   );
 }

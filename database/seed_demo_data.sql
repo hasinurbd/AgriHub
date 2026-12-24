@@ -1,28 +1,166 @@
--- =====================================================================
--- AgriHub - Extended Demo Seed Dataset (Non-Destructive)
--- Adds 50 Products, 20 Farmers, 20 Buyers, 25 Orders, 10 Shipments, 5 Warehouses
--- Password for all seeded users: Password123!
--- =====================================================================
+-- Generated from src/data/seedData.ts by scripts/build-seed-sql.mjs. Do not edit by hand.
+-- Sample records only. Every sample account signs in with: Password123!
+-- Do not load this file into a live system.
 
-USE `agrihub_db`;
+SET NAMES utf8mb4;
 
-CREATE TABLE IF NOT EXISTS `warehouses` (
-  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `code` VARCHAR(40) NOT NULL UNIQUE,
-  `name` VARCHAR(150) NOT NULL,
-  `region` VARCHAR(100) NOT NULL,
-  `address` TEXT NOT NULL,
-  `capacity_tons` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `occupied_tons` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `temp_range_celsius` VARCHAR(40) NOT NULL DEFAULT '2°C - 8°C',
-  `manager_name` VARCHAR(120) DEFAULT NULL,
-  `status` ENUM('operational', 'near_capacity', 'maintenance') NOT NULL DEFAULT 'operational',
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT IGNORE INTO `categories` (`id`, `name`, `slug`, `description`) VALUES
+(1, 'Fruits & Berries', 'fruits-berries', 'Guava, oranges, banana and papaya from named orchards, kept chilled to the buyer.'),
+(2, 'Grains & Cereals', 'grains-cereals', 'Aromatic and parboiled rice, maize and lentils from dry, ventilated stores.'),
+(3, 'Dairy & Cold Chain', 'dairy-cold-chain', 'Milk, yogurt, paneer and ghee that never leave the cold chain.'),
+(4, 'Oils & Seeds', 'oils-seeds', 'Mustard, sesame and sunflower, as seed or pressed oil.'),
+(5, 'Vegetables', 'vegetables', 'Winter tomatoes, potatoes, beans, cabbage and leafy greens.');
+
+INSERT IGNORE INTO `users` (`id`, `role`, `full_name`, `email`, `phone`, `password_hash`, `business_name`, `tax_or_nid_no`, `address`, `is_verified`, `created_at`) VALUES
+(1, 'admin', 'System Administrator', 'admin@agrihub.local', '+880 1700-000001', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'AgriHub Central Operations', 'GOV-TAX-90001', 'Tejgaon, Dhaka', 1, '2026-01-10 08:00:00'),
+(2, 'farmer', 'Tariq Rahman', 'farmer@agrihub.local', '+880 1711-111111', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Green Valley Organic Agro Ltd.', 'FARM-BD-4401', 'Rajshahi, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 80 DAY, '09:15:00')),
+(3, 'supplier', 'Rafiqul Islam', 'supplier@agrihub.local', '+880 1722-222222', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'AgroCold Logistics Fleet #7', 'LOG-REG-8812', 'Tongi, Gazipur', 1, '2026-02-01 14:15:00'),
+(4, 'buyer', 'David Chowdhury', 'buyer@agrihub.local', '+880 1733-333333', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'FreshBasket Supermarkets Chain', 'TRD-BD-8101', 'Tejgaon, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 78 DAY, '11:30:00')),
+(202, 'farmer', 'Abdul Karim', 'farmer2@agrihub.bd', '+880 1711-100002', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Padma Orchard Growers', 'FARM-BD-4402', 'Chapainawabganj, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 79 DAY, '09:15:00')),
+(203, 'farmer', 'Sadia Afrin', 'farmer3@agrihub.bd', '+880 1711-100003', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Dinajpur Golden Grain Co-op', 'FARM-BD-4403', 'Dinajpur, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 78 DAY, '09:15:00')),
+(204, 'farmer', 'Mizanur Rahman', 'farmer4@agrihub.bd', '+880 1711-100004', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Bogura Fresh Harvest Trust', 'FARM-BD-4404', 'Bogura, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 77 DAY, '09:15:00')),
+(205, 'farmer', 'Shariful Islam', 'farmer5@agrihub.bd', '+880 1711-100005', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Rangpur Root Crop Farmers', 'FARM-BD-4405', 'Rangpur, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 76 DAY, '09:15:00')),
+(206, 'farmer', 'Nasrin Akter', 'farmer6@agrihub.bd', '+880 1711-100006', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Jashore Fresh Produce Growers', 'FARM-BD-4406', 'Jashore, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 75 DAY, '09:15:00')),
+(207, 'farmer', 'Jahangir Alam', 'farmer7@agrihub.bd', '+880 1711-100007', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Munshiganj Potato Guild', 'FARM-BD-4407', 'Munshiganj, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 74 DAY, '09:15:00')),
+(208, 'farmer', 'Rezaul Karim', 'farmer8@agrihub.bd', '+880 1711-100008', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Tangail Mustard & Oil Farm', 'FARM-BD-4408', 'Tangail, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 73 DAY, '09:15:00')),
+(209, 'farmer', 'Farhana Yasmin', 'farmer9@agrihub.bd', '+880 1711-100009', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Sylhet Citrus Collective', 'FARM-BD-4409', 'Sylhet, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 72 DAY, '09:15:00')),
+(210, 'farmer', 'Monirul Haque', 'farmer10@agrihub.bd', '+880 1711-100010', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Mymensingh Dairy & Agro', 'FARM-BD-4410', 'Mymensingh, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 71 DAY, '09:15:00')),
+(211, 'farmer', 'Humayun Kabir', 'farmer11@agrihub.bd', '+880 1711-100011', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Natore Fruit Growers', 'FARM-BD-4411', 'Natore, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 70 DAY, '09:15:00')),
+(212, 'farmer', 'Shamsul Huda', 'farmer12@agrihub.bd', '+880 1711-100012', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Cumilla Vegetable Cooperative', 'FARM-BD-4412', 'Cumilla, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 69 DAY, '09:15:00')),
+(213, 'farmer', 'Laila Begum', 'farmer13@agrihub.bd', '+880 1711-100013', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Sirajganj Milk & Ghee Producers', 'FARM-BD-4413', 'Sirajganj, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 68 DAY, '09:15:00')),
+(214, 'farmer', 'Anisur Rahman', 'farmer14@agrihub.bd', '+880 1711-100014', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Khulna Coastal Oilseed Farms', 'FARM-BD-4414', 'Khulna, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 67 DAY, '09:15:00')),
+(215, 'farmer', 'Habibur Rahman', 'farmer15@agrihub.bd', '+880 1711-100015', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Naogaon Aromatic Paddy Mill', 'FARM-BD-4415', 'Naogaon, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 66 DAY, '09:15:00')),
+(216, 'farmer', 'Salma Khatun', 'farmer16@agrihub.bd', '+880 1711-100016', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Pabna Fresh Dairy Collective', 'FARM-BD-4416', 'Pabna, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 65 DAY, '09:15:00')),
+(217, 'farmer', 'Ashraful Alam', 'farmer17@agrihub.bd', '+880 1711-100017', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Kushtia Grain & Pulse Hub', 'FARM-BD-4417', 'Kushtia, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 64 DAY, '09:15:00')),
+(218, 'farmer', 'Kamal Hossain', 'farmer18@agrihub.bd', '+880 1711-100018', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Gazipur Hydroponic Greens', 'FARM-BD-4418', 'Gazipur, Bangladesh', 1, TIMESTAMP(CURDATE() - INTERVAL 63 DAY, '09:15:00')),
+(219, 'farmer', 'Taslima Begum', 'farmer19@agrihub.bd', '+880 1711-100019', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Barishal River Delta Farms', 'FARM-BD-4419', 'Barishal, Bangladesh', 0, TIMESTAMP(CURDATE() - INTERVAL 62 DAY, '09:15:00')),
+(220, 'farmer', 'Mahfuzur Rahman', 'farmer20@agrihub.bd', '+880 1711-100020', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Thakurgaon Orchard & Maize', 'FARM-BD-4420', 'Thakurgaon, Bangladesh', 0, TIMESTAMP(CURDATE() - INTERVAL 61 DAY, '09:15:00')),
+(302, 'buyer', 'Nabila Tabassum', 'buyer2@agrihub.bd', '+880 1812-200002', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Bengal Mart Wholesale', 'TRD-BD-8102', 'Gulshan, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 77 DAY, '11:30:00')),
+(303, 'buyer', 'Imran Hossain', 'buyer3@agrihub.bd', '+880 1812-200003', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Chattogram Fresh Grocers', 'TRD-BD-8103', 'Agrabad, Chattogram', 1, TIMESTAMP(CURDATE() - INTERVAL 76 DAY, '11:30:00')),
+(304, 'buyer', 'Sajjad Mahmud', 'buyer4@agrihub.bd', '+880 1812-200004', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Metro Kitchen Supply Co.', 'TRD-BD-8104', 'Dhanmondi, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 75 DAY, '11:30:00')),
+(305, 'buyer', 'Fariha Rahman', 'buyer5@agrihub.bd', '+880 1812-200005', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Sylhet Pantry Retailers', 'TRD-BD-8105', 'Zindabazar, Sylhet', 1, TIMESTAMP(CURDATE() - INTERVAL 74 DAY, '11:30:00')),
+(306, 'buyer', 'Tanvir Ahmed', 'buyer6@agrihub.bd', '+880 1812-200006', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Uttara Organic Grocers', 'TRD-BD-8106', 'Sector 7, Uttara, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 73 DAY, '11:30:00')),
+(307, 'buyer', 'Rashedul Islam', 'buyer7@agrihub.bd', '+880 1812-200007', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Khulna Port Distributors', 'TRD-BD-8107', 'Sonadanga, Khulna', 1, TIMESTAMP(CURDATE() - INTERVAL 72 DAY, '11:30:00')),
+(308, 'buyer', 'Mehedi Hasan', 'buyer8@agrihub.bd', '+880 1812-200008', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Delta Hotel & Catering Supply', 'TRD-BD-8108', 'Banani, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 71 DAY, '11:30:00')),
+(309, 'buyer', 'Nusrat Chowdhury', 'buyer9@agrihub.bd', '+880 1812-200009', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'GreenLeaf Consumer Stores', 'TRD-BD-8109', 'Mirpur, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 70 DAY, '11:30:00')),
+(310, 'buyer', 'Asif Iqbal', 'buyer10@agrihub.bd', '+880 1812-200010', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Rajshahi City Provisioners', 'TRD-BD-8110', 'Shaheb Bazar, Rajshahi', 1, TIMESTAMP(CURDATE() - INTERVAL 69 DAY, '11:30:00')),
+(311, 'buyer', 'Sabina Yasmin', 'buyer11@agrihub.bd', '+880 1812-200011', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'PureBite Retail Group', 'TRD-BD-8111', 'Bashundhara, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 68 DAY, '11:30:00')),
+(312, 'buyer', 'Arifuzzaman Khan', 'buyer12@agrihub.bd', '+880 1812-200012', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Narayanganj Wholesale Bazaar', 'TRD-BD-8112', 'Chashara, Narayanganj', 1, TIMESTAMP(CURDATE() - INTERVAL 67 DAY, '11:30:00')),
+(313, 'buyer', 'Tarek Aziz', 'buyer13@agrihub.bd', '+880 1812-200013', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Bogura Food Traders', 'TRD-BD-8113', 'Satmatha, Bogura', 1, TIMESTAMP(CURDATE() - INTERVAL 66 DAY, '11:30:00')),
+(314, 'buyer', 'Sumaiya Akter', 'buyer14@agrihub.bd', '+880 1812-200014', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Halal Fresh Supermarket', 'TRD-BD-8114', 'Motijheel, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 65 DAY, '11:30:00')),
+(315, 'buyer', 'Zahidul Islam', 'buyer15@agrihub.bd', '+880 1812-200015', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Cox''s Bazar Hospitality Supply', 'TRD-BD-8115', 'Kolatoli, Cox''s Bazar', 1, TIMESTAMP(CURDATE() - INTERVAL 64 DAY, '11:30:00')),
+(316, 'buyer', 'Rubaiya Islam', 'buyer16@agrihub.bd', '+880 1812-200016', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Savar Modern Mart', 'TRD-BD-8116', 'Savar, Dhaka', 1, TIMESTAMP(CURDATE() - INTERVAL 63 DAY, '11:30:00')),
+(317, 'buyer', 'Faisal Karim', 'buyer17@agrihub.bd', '+880 1812-200017', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Cumilla Metro Wholesale', 'TRD-BD-8117', 'Kandirpar, Cumilla', 1, TIMESTAMP(CURDATE() - INTERVAL 62 DAY, '11:30:00')),
+(318, 'buyer', 'Nadia Sultana', 'buyer18@agrihub.bd', '+880 1812-200018', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Mymensingh City Mart', 'TRD-BD-8118', 'Ganginarpar, Mymensingh', 1, TIMESTAMP(CURDATE() - INTERVAL 61 DAY, '11:30:00')),
+(319, 'buyer', 'Hasibul Hasan', 'buyer19@agrihub.bd', '+880 1812-200019', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Barishal Agro Distributors', 'TRD-BD-8119', 'Sadar Road, Barishal', 1, TIMESTAMP(CURDATE() - INTERVAL 60 DAY, '11:30:00')),
+(320, 'buyer', 'Shamim Reza', 'buyer20@agrihub.bd', '+880 1812-200020', '$2y$10$rKDNvsP//gHkaZ4PZ5jELeEfC/mK6lKEo6ivxraBxueJkumfnlEHm', 'Gazipur Industrial Canteens', 'TRD-BD-8120', 'Tongi, Gazipur', 0, TIMESTAMP(CURDATE() - INTERVAL 59 DAY, '11:30:00'));
 
 INSERT IGNORE INTO `warehouses` (`id`, `code`, `name`, `region`, `address`, `capacity_tons`, `occupied_tons`, `temp_range_celsius`, `manager_name`, `status`) VALUES
-(1, 'WH-DHK-01', 'Dhaka Central Cold Hub', 'Dhaka', 'Plot 8B, Tejgaon Industrial Corridor, Dhaka', 1200.00, 840.00, '2°C - 6°C', 'Mahmudul Hasan', 'operational'),
-(2, 'WH-RAJ-02', 'Rajshahi Mango & Orchard Depot', 'Rajshahi', 'Godagari Agro Industrial Zone, Rajshahi', 850.00, 690.00, '3°C - 8°C', 'Tariqul Islam', 'near_capacity'),
-(3, 'WH-BOG-03', 'Bogura Northern Vegetable Vault', 'Bogura', 'Sherpur Highway Agro Park, Bogura', 950.00, 520.00, '2°C - 5°C', 'Kamrul Chowdhury', 'operational'),
-(4, 'WH-CTG-04', 'Chattogram Port Reefer Terminal', 'Chattogram', 'Halishahar Export Logistics Park, Chattogram', 1500.00, 910.00, '0°C - 4°C', 'Nusrat Jahan', 'operational'),
-(5, 'WH-SYL-05', 'Sylhet Tea & Citrus Hub', 'Sylhet', 'Sreemangal Agro Collection Center, Sylhet', 600.00, 310.00, '4°C - 12°C', 'Farhan Ahmed', 'operational');
+(1, 'WH-DHK-01', 'Dhaka Central Cold Hub', 'Dhaka', 'Plot 8B, Tejgaon Industrial Corridor, Dhaka', 1200, 840, '2°C - 6°C', 'Mahmudul Hasan', 'operational'),
+(2, 'WH-RAJ-02', 'Rajshahi Orchard Depot', 'Rajshahi', 'Godagari Agro Industrial Zone, Rajshahi', 850, 690, '3°C - 8°C', 'Tariqul Islam', 'near_capacity'),
+(3, 'WH-BOG-03', 'Bogura Northern Vegetable Vault', 'Bogura', 'Sherpur Highway Agro Park, Bogura', 950, 520, '2°C - 5°C', 'Kamrul Chowdhury', 'operational'),
+(4, 'WH-CTG-04', 'Chattogram Port Reefer Terminal', 'Chattogram', 'Halishahar Export Logistics Park, Chattogram', 1500, 910, '0°C - 4°C', 'Nusrat Jahan', 'operational'),
+(5, 'WH-SYL-05', 'Sylhet Citrus & Dairy Hub', 'Sylhet', 'Sreemangal Agro Collection Center, Sylhet', 600, 310, '4°C - 12°C', 'Farhan Ahmed', 'operational');
+
+INSERT IGNORE INTO `products` (`id`, `farmer_id`, `category_id`, `title`, `batch_number`, `harvest_date`, `expiry_date`, `unit_price`, `unit_type`, `quantity_available`, `storage_temp_celsius`, `is_organic`, `status`) VALUES
+(1001, 2, 1, 'Rajshahi Thai Guava (Peyara)', 'BATCH-2026-FRU-101', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 20 DAY, 90, 'kg', 1400, 8, 1, 'active'),
+(1002, 203, 2, 'Dinajpur Chinigura Aromatic Rice', 'BATCH-2026-GRA-102', CURDATE() - INTERVAL 5 DAY, CURDATE() + INTERVAL 265 DAY, 165, 'kg', 1880, 18, 1, 'active'),
+(1003, 213, 3, 'Sirajganj Chilled Whole Milk', 'BATCH-2026-DAI-103', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 4 DAY, 95, 'liter', 2360, 3.2, 0, 'active'),
+(1004, 208, 4, 'Tangail Cold-Pressed Mustard Oil', 'BATCH-2026-OIL-104', CURDATE() - INTERVAL 7 DAY, CURDATE() + INTERVAL 233 DAY, 320, 'liter', 2840, 20, 1, 'active'),
+(1005, 204, 5, 'Bogura Red Tomatoes', 'BATCH-2026-VEG-105', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 12 DAY, 85, 'kg', 3320, 11, 1, 'active'),
+(1006, 211, 1, 'Natore Shabri Bananas', 'BATCH-2026-FRU-106', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 9 DAY, 70, 'kg', 3800, 14, 1, 'active'),
+(1007, 207, 5, 'Munshiganj Diamond Potatoes', 'BATCH-2026-VEG-107', CURDATE() - INTERVAL 10 DAY, CURDATE() + INTERVAL 110 DAY, 45, 'kg', 4280, 4, 0, 'active'),
+(1008, 209, 1, 'Sylhet Kamala Oranges', 'BATCH-2026-FRU-108', CURDATE() - INTERVAL 11 DAY, CURDATE() + INTERVAL 29 DAY, 190, 'kg', 4760, 6, 1, 'active'),
+(1009, 215, 2, 'Naogaon Miniket Parboiled Rice', 'BATCH-2026-GRA-109', CURDATE() - INTERVAL 12 DAY, CURDATE() + INTERVAL 258 DAY, 78, 'kg', 5240, 20, 0, 'active'),
+(1010, 216, 3, 'Pabna Cow Ghee', 'BATCH-2026-DAI-110', CURDATE() - INTERVAL 13 DAY, CURDATE() + INTERVAL 167 DAY, 1150, 'liter', 5720, 12, 1, 'active'),
+(1011, 204, 5, 'Bogura Green Chillies', 'BATCH-2026-VEG-111', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 16 DAY, 140, 'kg', 1400, 8, 0, 'active'),
+(1012, 214, 4, 'Khulna Sun-Dried Sesame (Til)', 'BATCH-2026-OIL-112', CURDATE() - INTERVAL 15 DAY, CURDATE() + INTERVAL 225 DAY, 225, 'kg', 1880, 19, 1, 'active'),
+(1013, 211, 1, 'Natore Ripe Papaya', 'BATCH-2026-FRU-113', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 13 DAY, 60, 'kg', 2360, 10, 1, 'active'),
+(1014, 220, 2, 'Thakurgaon Dried Maize Grain', 'BATCH-2026-GRA-114', CURDATE() - INTERVAL 17 DAY, CURDATE() + INTERVAL 223 DAY, 42, 'kg', 2840, 16, 0, 'active'),
+(1015, 218, 5, 'Gazipur Hydroponic Baby Spinach', 'BATCH-2026-VEG-115', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 7 DAY, 175, 'kg', 3320, 2.5, 1, 'active'),
+(1016, 216, 3, 'Pabna Fresh Paneer', 'BATCH-2026-DAI-116', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 13 DAY, 540, 'kg', 3800, 3, 0, 'active'),
+(1017, 208, 4, 'Tangail Black Mustard Seeds', 'BATCH-2026-OIL-117', CURDATE() - INTERVAL 4 DAY, CURDATE() + INTERVAL 296 DAY, 165, 'kg', 4280, 21, 1, 'active'),
+(1018, 219, 1, 'Barishal Green Coconuts (Daab)', 'BATCH-2026-FRU-118', CURDATE() - INTERVAL 5 DAY, CURDATE() + INTERVAL 23 DAY, 1200, 'crate', 180, 12, 0, 'low_stock'),
+(1019, 203, 2, 'Dinajpur Kataribhog Rice', 'BATCH-2026-GRA-119', CURDATE() - INTERVAL 6 DAY, CURDATE() + INTERVAL 264 DAY, 155, 'kg', 5240, 18, 1, 'active'),
+(1020, 206, 5, 'Jashore Flat Beans (Shim)', 'BATCH-2026-VEG-120', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 12 DAY, 72, 'kg', 5720, 7, 1, 'active'),
+(1021, 202, 1, 'Chapainawabganj Malta Oranges', 'BATCH-2026-FRU-121', CURDATE() - INTERVAL 8 DAY, CURDATE() + INTERVAL 37 DAY, 160, 'kg', 1400, 6, 1, 'active'),
+(1022, 217, 2, 'Kushtia Red Lentils (Moshur Dal)', 'BATCH-2026-GRA-122', CURDATE() - INTERVAL 9 DAY, CURDATE() + INTERVAL 291 DAY, 148, 'kg', 1880, 19, 0, 'active'),
+(1023, 212, 5, 'Cumilla Green Cabbage', 'BATCH-2026-VEG-123', CURDATE() - INTERVAL 10 DAY, CURDATE() + INTERVAL 35 DAY, 52, 'kg', 2360, 4, 0, 'active'),
+(1024, 210, 3, 'Mymensingh Sour Yogurt (Tok Doi)', 'BATCH-2026-DAI-124', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 11 DAY, 180, 'liter', 2840, 3.8, 1, 'active'),
+(1025, 214, 4, 'Khulna Refined Sunflower Oil', 'BATCH-2026-OIL-125', CURDATE() - INTERVAL 12 DAY, CURDATE() + INTERVAL 258 DAY, 285, 'liter', 3320, 20, 0, 'active'),
+(1026, 2, 1, 'Rajshahi Thai Guava (Peyara) — Lot 2', 'BATCH-2026-FRU-126', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 19 DAY, 94, 'kg', 1250, 8, 1, 'active'),
+(1027, 203, 2, 'Dinajpur Chinigura Aromatic Rice — Lot 2', 'BATCH-2026-GRA-127', CURDATE() - INTERVAL 14 DAY, CURDATE() + INTERVAL 256 DAY, 172, 'kg', 1600, 18, 1, 'active'),
+(1028, 213, 3, 'Sirajganj Chilled Whole Milk — Lot 2', 'BATCH-2026-DAI-128', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 6 DAY, 99, 'liter', 1950, 3.2, 0, 'active'),
+(1029, 208, 4, 'Tangail Cold-Pressed Mustard Oil — Lot 2', 'BATCH-2026-OIL-129', CURDATE() - INTERVAL 16 DAY, CURDATE() + INTERVAL 224 DAY, 333, 'liter', 2300, 20, 1, 'active'),
+(1030, 204, 5, 'Bogura Red Tomatoes — Lot 2', 'BATCH-2026-VEG-130', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 11 DAY, 88, 'kg', 2650, 11, 1, 'active'),
+(1031, 211, 1, 'Natore Shabri Bananas — Lot 2', 'BATCH-2026-FRU-131', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 11 DAY, 73, 'kg', 3000, 14, 1, 'active'),
+(1032, 207, 5, 'Munshiganj Diamond Potatoes — Lot 2', 'BATCH-2026-VEG-132', CURDATE() - INTERVAL 19 DAY, CURDATE() + INTERVAL 101 DAY, 47, 'kg', 3350, 4, 0, 'active'),
+(1033, 209, 1, 'Sylhet Kamala Oranges — Lot 2', 'BATCH-2026-FRU-133', CURDATE() - INTERVAL 4 DAY, CURDATE() + INTERVAL 36 DAY, 198, 'kg', 3700, 6, 1, 'active'),
+(1034, 215, 2, 'Naogaon Miniket Parboiled Rice — Lot 2', 'BATCH-2026-GRA-134', CURDATE() - INTERVAL 5 DAY, CURDATE() + INTERVAL 265 DAY, 81, 'kg', 4050, 20, 0, 'active'),
+(1035, 216, 3, 'Pabna Cow Ghee — Lot 2', 'BATCH-2026-DAI-135', CURDATE() - INTERVAL 6 DAY, CURDATE() + INTERVAL 174 DAY, 1196, 'liter', 180, 12, 1, 'low_stock'),
+(1036, 204, 5, 'Bogura Green Chillies — Lot 2', 'BATCH-2026-VEG-136', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 15 DAY, 146, 'kg', 4750, 8, 0, 'active'),
+(1037, 214, 4, 'Khulna Sun-Dried Sesame (Til) — Lot 2', 'BATCH-2026-OIL-137', CURDATE() - INTERVAL 8 DAY, CURDATE() + INTERVAL 232 DAY, 234, 'kg', 900, 19, 1, 'active'),
+(1038, 211, 1, 'Natore Ripe Papaya — Lot 2', 'BATCH-2026-FRU-138', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 12 DAY, 62, 'kg', 1250, 10, 1, 'active'),
+(1039, 220, 2, 'Thakurgaon Dried Maize Grain — Lot 2', 'BATCH-2026-GRA-139', CURDATE() - INTERVAL 10 DAY, CURDATE() + INTERVAL 230 DAY, 44, 'kg', 1600, 16, 0, 'active'),
+(1040, 218, 5, 'Gazipur Hydroponic Baby Spinach — Lot 2', 'BATCH-2026-VEG-140', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 9 DAY, 182, 'kg', 1950, 2.5, 1, 'active'),
+(1041, 216, 3, 'Pabna Fresh Paneer — Lot 2', 'BATCH-2026-DAI-141', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 12 DAY, 562, 'kg', 2300, 3, 0, 'active'),
+(1042, 208, 4, 'Tangail Black Mustard Seeds — Lot 2', 'BATCH-2026-OIL-142', CURDATE() - INTERVAL 13 DAY, CURDATE() + INTERVAL 287 DAY, 172, 'kg', 2650, 21, 1, 'active'),
+(1043, 219, 1, 'Barishal Green Coconuts (Daab) — Lot 2', 'BATCH-2026-FRU-143', CURDATE() - INTERVAL 14 DAY, CURDATE() + INTERVAL 14 DAY, 1248, 'crate', 3000, 12, 0, 'active'),
+(1044, 203, 2, 'Dinajpur Kataribhog Rice — Lot 2', 'BATCH-2026-GRA-144', CURDATE() - INTERVAL 15 DAY, CURDATE() + INTERVAL 255 DAY, 161, 'kg', 3350, 18, 1, 'active'),
+(1045, 206, 5, 'Jashore Flat Beans (Shim) — Lot 2', 'BATCH-2026-VEG-145', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 11 DAY, 75, 'kg', 3700, 7, 1, 'active'),
+(1046, 202, 1, 'Chapainawabganj Malta Oranges — Lot 2', 'BATCH-2026-FRU-146', CURDATE() - INTERVAL 17 DAY, CURDATE() + INTERVAL 28 DAY, 166, 'kg', 4050, 6, 1, 'active'),
+(1047, 217, 2, 'Kushtia Red Lentils (Moshur Dal) — Lot 2', 'BATCH-2026-GRA-147', CURDATE() - INTERVAL 18 DAY, CURDATE() + INTERVAL 282 DAY, 154, 'kg', 4400, 19, 0, 'active'),
+(1048, 212, 5, 'Cumilla Green Cabbage — Lot 2', 'BATCH-2026-VEG-148', CURDATE() - INTERVAL 19 DAY, CURDATE() + INTERVAL 26 DAY, 54, 'kg', 4750, 4, 0, 'active'),
+(1049, 210, 3, 'Mymensingh Sour Yogurt (Tok Doi) — Lot 2', 'BATCH-2026-DAI-149', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 13 DAY, 187, 'liter', 900, 3.8, 1, 'active'),
+(1050, 214, 4, 'Khulna Refined Sunflower Oil — Lot 2', 'BATCH-2026-OIL-150', CURDATE() - INTERVAL 5 DAY, CURDATE() + INTERVAL 265 DAY, 296, 'liter', 0, 20, 0, 'out_of_stock');
+
+INSERT IGNORE INTO `orders` (`id`, `order_number`, `invoice_number`, `buyer_id`, `contact_name`, `contact_phone`, `delivery_zone`, `subtotal`, `discount_amount`, `coupon_code`, `shipping_fee`, `tax_amount`, `total_amount`, `payment_method`, `payment_status`, `order_status`, `delivery_address`, `notes`, `created_at`) VALUES
+(501, 'AGRI-ORD-2026-081', 'INV-2026-0501', 4, 'David Chowdhury', '+880 1733-333333', 'dhaka', 55250, 0, NULL, 450, 2762.5, 58462.5, 'bank_escrow', 'escrow_held', 'shipped', 'FreshBasket Supermarkets Chain, Tejgaon, Dhaka', 'Keep at 11°C in transit', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '08:00:00')),
+(502, 'AGRI-ORD-2026-082', 'INV-2026-0502', 308, 'Mehedi Hasan', '+880 1812-200008', 'dhaka', 412500, 15000, 'AGRI10', 0, 19875, 417375, 'bank_escrow', 'escrow_held', 'processing', 'Delta Hotel & Catering Supply, Banani, Dhaka', 'Keep at 18°C in transit', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:13:00')),
+(503, 'AGRI-ORD-2026-083', 'INV-2026-0503', 304, 'Sajjad Mahmud', '+880 1812-200004', 'dhaka', 14250, 0, NULL, 450, 712.5, 15412.5, 'bkash_nagad', 'paid', 'delivered', 'Metro Kitchen Supply Co., Dhanmondi, Dhaka', 'Keep at 3.2°C in transit', TIMESTAMP(CURDATE() - INTERVAL 4 DAY, '10:26:00')),
+(504, 'AGRI-ORD-2026-084', 'INV-2026-0504', 306, 'Tanvir Ahmed', '+880 1812-200006', 'dhaka', 52500, 500, 'FRESH500', 450, 2600, 55050, 'cod', 'pending', 'placed', 'Uttara Organic Grocers, Sector 7, Uttara, Dhaka', 'Keep at 2.5°C in transit', TIMESTAMP(CURDATE(), '11:39:00')),
+(505, 'AGRI-ORD-2026-085', 'INV-2026-0505', 4, 'David Chowdhury', '+880 1733-333333', 'dhaka', 37800, 0, NULL, 450, 1890, 40140, 'bkash_nagad', 'paid', 'delivered', 'FreshBasket Supermarkets Chain, Tejgaon, Dhaka', 'Keep at 8°C in transit', TIMESTAMP(CURDATE() - INTERVAL 9 DAY, '12:52:00')),
+(506, 'AGRI-ORD-2026-086', 'INV-2026-0506', 312, 'Arifuzzaman Khan', '+880 1812-200012', 'regional', 81000, 0, NULL, 850, 4050, 85900, 'bank_escrow', 'escrow_held', 'shipped', 'Narayanganj Wholesale Bazaar, Chashara, Narayanganj', 'Keep at 4°C in transit', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '13:05:00')),
+(507, 'AGRI-ORD-2026-087', 'INV-2026-0507', 305, 'Fariha Rahman', '+880 1812-200005', 'regional', 49400, 0, 'FREESHIP', 0, 2470, 51870, 'bkash_nagad', 'escrow_held', 'confirmed', 'Sylhet Pantry Retailers, Zindabazar, Sylhet', 'Keep at 6°C in transit', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '14:18:00')),
+(508, 'AGRI-ORD-2026-088', 'INV-2026-0508', 310, 'Asif Iqbal', '+880 1812-200010', 'regional', 46800, 0, NULL, 850, 2340, 49990, 'cod', 'paid', 'delivered', 'Rajshahi City Provisioners, Shaheb Bazar, Rajshahi', 'Keep at 4°C in transit', TIMESTAMP(CURDATE() - INTERVAL 12 DAY, '15:31:00')),
+(509, 'AGRI-ORD-2026-089', 'INV-2026-0509', 308, 'Mehedi Hasan', '+880 1812-200008', 'dhaka', 46000, 0, NULL, 450, 2300, 48750, 'bank_escrow', 'escrow_held', 'confirmed', 'Delta Hotel & Catering Supply, Banani, Dhaka', 'Keep at 12°C in transit', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '16:44:00')),
+(510, 'AGRI-ORD-2026-090', 'INV-2026-0510', 303, 'Imran Hossain', '+880 1812-200003', 'regional', 30800, 0, NULL, 850, 1540, 33190, 'cod', 'refunded', 'cancelled', 'Chattogram Fresh Grocers, Agrabad, Chattogram', 'Keep at 8°C in transit', TIMESTAMP(CURDATE() - INTERVAL 6 DAY, '08:57:00')),
+(511, 'AGRI-ORD-2026-091', 'INV-2026-0511', 307, 'Rashedul Islam', '+880 1812-200007', 'regional', 34200, 0, NULL, 850, 1710, 36760, 'bkash_nagad', 'pending', 'placed', 'Khulna Port Distributors, Sonadanga, Khulna', 'Keep at 8°C in transit', TIMESTAMP(CURDATE(), '09:10:00')),
+(512, 'AGRI-ORD-2026-092', 'INV-2026-0512', 313, 'Tarek Aziz', '+880 1812-200013', 'regional', 103600, 10360, 'AGRI10', 0, 4662, 97902, 'bank_escrow', 'paid', 'delivered', 'Bogura Food Traders, Satmatha, Bogura', 'Keep at 19°C in transit', TIMESTAMP(CURDATE() - INTERVAL 15 DAY, '10:23:00'));
+
+INSERT IGNORE INTO `order_items` (`id`, `order_id`, `product_id`, `quantity`, `unit_price`, `subtotal`) VALUES
+(501, 501, 1005, 650, 85, 55250),
+(502, 502, 1002, 2500, 165, 412500),
+(503, 503, 1003, 150, 95, 14250),
+(504, 504, 1015, 300, 175, 52500),
+(505, 505, 1001, 420, 90, 37800),
+(506, 506, 1007, 1800, 45, 81000),
+(507, 507, 1008, 260, 190, 49400),
+(508, 508, 1023, 900, 52, 46800),
+(509, 509, 1010, 40, 1150, 46000),
+(510, 510, 1011, 220, 140, 30800),
+(511, 511, 1001, 380, 90, 34200),
+(512, 512, 1022, 700, 148, 103600);
+
+INSERT IGNORE INTO `logistics_shipments` (`id`, `tracking_code`, `order_id`, `supplier_id`, `vehicle_number`, `driver_name`, `driver_phone`, `temperature_celsius`, `target_temp_celsius`, `origin_hub`, `destination_hub`, `status`, `dispatched_at`, `estimated_delivery`, `delivered_at`) VALUES
+(901, 'TRK-COLD-2026-8812', 501, 3, 'REEFER-BD-4402', 'Rafiqul Islam', '+880 1722-222222', 10.8, 11, 'Bogura Northern Vegetable Vault', 'Dhaka Central Cold Hub', 'in_transit', TIMESTAMP(CURDATE(), '06:10:00'), TIMESTAMP(CURDATE(), '18:30:00'), NULL),
+(902, 'TRK-DRY-2026-7731', 502, 3, 'TRUCK-BD-8910', 'Abdul Karim', '+880 1819-204899', 19.1, 20, 'Bogura Northern Vegetable Vault', 'Dhaka Central Cold Hub', 'assigned', NULL, TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '10:00:00'), NULL),
+(903, 'TRK-COLD-2026-8813', 506, 3, 'REEFER-BD-4405', 'Sohag Mia', '+880 1712-394852', 7.9, 4, 'Munshiganj Collection Point', 'Dhaka Central Cold Hub', 'delayed', TIMESTAMP(CURDATE(), '07:20:00'), TIMESTAMP(CURDATE(), '21:00:00'), NULL),
+(904, 'TRK-COLD-2026-8806', 503, 3, 'REEFER-BD-4402', 'Rafiqul Islam', '+880 1722-222222', 3.1, 3.2, 'Bogura Northern Vegetable Vault', 'Dhaka Central Cold Hub', 'delivered', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '02:30:00'), NULL, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '06:40:00'));
+
+INSERT IGNORE INTO `shipment_checkpoints` (`id`, `shipment_id`, `recorded_at`, `location`, `note`, `temperature_celsius`) VALUES
+(9010, 901, TIMESTAMP(CURDATE(), '06:10:00'), 'Farm gate, Bogura', 'Graded and loaded into the pre-cooled truck', NULL),
+(9011, 901, TIMESTAMP(CURDATE(), '08:00:00'), 'Bogura Northern Vegetable Vault', 'Seal SL-9941 checked, 10.6°C recorded', 10.6),
+(9012, 901, TIMESTAMP(CURDATE(), '11:45:00'), 'Jamuna Bridge checkpoint', 'On schedule, steady at 10.8°C', 10.8),
+(9020, 902, TIMESTAMP(CURDATE(), '09:00:00'), 'Dinajpur mill', 'Sacks palletised and wrapped', NULL),
+(9030, 903, TIMESTAMP(CURDATE(), '07:20:00'), 'Munshiganj Collection Point', 'Loaded at 4.2°C', 4.2),
+(9031, 903, TIMESTAMP(CURDATE(), '10:05:00'), 'Postogola Bridge', 'Held in traffic, reading up to 7.9°C', 7.9),
+(9040, 904, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '02:30:00'), 'Sirajganj chilling centre', 'Loaded at 3.0°C', 3.0),
+(9041, 904, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '06:40:00'), 'Dhanmondi, Dhaka', 'Signed for by the kitchen, 3.1°C', 3.1);
+
+INSERT IGNORE INTO `audit_logs` (`id`, `user_id`, `action`, `ip_address`, `user_agent`, `details`, `created_at`) VALUES
+(1, 204, 'BATCH_REGISTERED', '-', 'sample data', '{"target":"BATCH-2026-VEG-105","actor":"Mizanur Rahman","title":"Bogura Red Tomatoes","quantity":"3970 kg","temp":"11°C"}', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '14:22:10')),
+(2, 4, 'ORDER_PAYMENT_SECURED', '-', 'sample data', '{"target":"AGRI-ORD-2026-081","actor":"David Chowdhury","order_number":"AGRI-ORD-2026-081","amount":"BDT 58,462.5","status":"held"}', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '08:05:45')),
+(3, NULL, 'STOCK_UPDATED', '-', 'sample data', '{"target":"BATCH-2026-VEG-105","actor":"Warehouse dispatch","deducted":"650 kg","remaining":"3320 kg"}', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '08:05:46')),
+(4, 3, 'REEFER_DISPATCHED', '-', 'sample data', '{"target":"TRK-COLD-2026-8812","actor":"Rafiqul Islam","truck":"REEFER-BD-4402","temp":"10.6°C"}', TIMESTAMP(CURDATE(), '06:10:00')),
+(5, NULL, 'TEMP_CHECK_RECORDED', '-', 'sample data', '{"target":"11°C","actor":"Cold-chain monitor","recorded_temp":"10.8°C","status":"In range"}', TIMESTAMP(CURDATE(), '11:45:00'));

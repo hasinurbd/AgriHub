@@ -1,9 +1,13 @@
+import type { Table } from 'dexie';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { hasConfiguredBackend } from '../api';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { moveOrder, moveShipment } from '../lib/orderFlow';
+import { useAuth } from './AuthContext';
 import {
-  addSyncLog,
   ensureOfflineDbSeeded,
   offlineDb,
+  recordActivity,
   type OfflineCategory,
   type OfflineOrder,
   type OfflineProduct,
@@ -13,11 +17,13 @@ import {
   type SyncConflictRecord,
   type SyncEntityType,
   type SyncLogEntry,
+  type SyncMetaFields,
   type SyncOperationType,
   type SyncQueueItem
 } from '../lib/offlineDb';
 import {
   createDemoConflictSample,
+  discardQueueItem,
   enqueueOfflineMutation,
   generateTempId,
   resolveSyncConflict,
@@ -27,8 +33,14 @@ import {
 
 export type UiSyncStatus = 'online' | 'offline' | 'syncing' | 'synced';
 
+/** Where changes go. `device`: no server is set up, everything is kept in this browser. */
+export type SaveMode = 'device' | 'server' | 'unreachable';
+
+type Draft<T extends { id: number }> = Omit<T, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number };
+
 interface OfflineSyncContextType {
   syncStatus: UiSyncStatus;
+  saveMode: SaveMode;
   isNavigatorOnline: boolean;
   isBackendReachable: boolean;
   isOnline: boolean;
@@ -51,31 +63,31 @@ interface OfflineSyncContextType {
     baseServerUpdatedAt?: string;
   }) => Promise<void>;
   saveProductOfflineFirst: (
-    product: Omit<OfflineProduct, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number },
+    product: Draft<OfflineProduct>,
     operation: 'create' | 'update',
     apiPayload: Record<string, any>
   ) => Promise<OfflineProduct>;
   deleteProductOfflineFirst: (product: OfflineProduct) => Promise<void>;
   saveCategoryOfflineFirst: (
-    category: Omit<OfflineCategory, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number },
+    category: Draft<OfflineCategory>,
     operation: 'create' | 'update',
     apiPayload: Record<string, any>
   ) => Promise<OfflineCategory>;
   deleteCategoryOfflineFirst: (category: OfflineCategory) => Promise<void>;
   saveUserOfflineFirst: (
-    user: Omit<OfflineUser, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number },
+    user: Draft<OfflineUser>,
     operation: 'create' | 'update',
     apiPayload: Record<string, any>
   ) => Promise<OfflineUser>;
   deleteUserOfflineFirst: (user: OfflineUser) => Promise<void>;
   saveOrderStatusOfflineFirst: (order: OfflineOrder, nextStatus: OfflineOrder['orderStatus']) => Promise<OfflineOrder>;
   saveShipmentOfflineFirst: (
-    shipment: Omit<OfflineShipment, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number },
+    shipment: Draft<OfflineShipment>,
     operation: 'create' | 'update',
     apiPayload: Record<string, any>
   ) => Promise<OfflineShipment>;
   saveWarehouseOfflineFirst: (
-    warehouse: Omit<OfflineWarehouse, 'id' | 'syncStatus' | 'localUpdatedAt'> & { id?: number },
+    warehouse: Draft<OfflineWarehouse>,
     operation: 'create' | 'update'
   ) => Promise<OfflineWarehouse>;
   deleteWarehouseOfflineFirst: (warehouse: OfflineWarehouse) => Promise<void>;
@@ -86,6 +98,11 @@ interface OfflineSyncContextType {
   ) => Promise<void>;
   simulateConflict: () => Promise<void>;
   clearCompletedQueue: () => Promise<void>;
+  /** Drops one waiting change. */
+  discardChange: (queueItemId: number) => Promise<void>;
+  /** First passwords the server made for new members. Held in memory only, until dismissed. */
+  issuedPasswords: { name: string; password: string }[];
+  dismissIssuedPasswords: () => void;
 }
 
 const OfflineSyncContext = createContext<OfflineSyncContextType | undefined>(undefined);
@@ -98,6 +115,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   const [queueItems, setQueueItems] = useState<SyncQueueItem[]>([]);
   const [conflicts, setConflicts] = useState<SyncConflictRecord[]>([]);
   const [syncLogs, setSyncLogs] = useState<SyncLogEntry[]>([]);
+  const [issuedPasswords, setIssuedPasswords] = useState<{ name: string; password: string }[]>([]);
   const prevOnlineRef = useRef<boolean>(false);
   const justSyncedTimerRef = useRef<number | null>(null);
 
@@ -128,6 +146,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       setIsSyncing(true);
       try {
         const summary = await runSyncCycle(forceAttempt);
+        if (summary.issuedPasswords?.length) setIssuedPasswords((now) => [...now, ...summary.issuedPasswords!]);
         if (summary.synced > 0) {
           setLastSyncedAt(new Date().toISOString());
           setJustSynced(true);
@@ -143,22 +162,30 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     [refreshSyncState]
   );
 
-  // Auto-sync whenever network/backend transitions from offline -> online
+  // The server came back: send what is waiting.
   useEffect(() => {
     const wasOnline = prevOnlineRef.current;
     prevOnlineRef.current = network.isOnline;
 
     if (network.isOnline && !wasOnline) {
-      addSyncLog({
-        level: 'success',
-        action: 'CONNECTIVITY_RESTORED',
-        entityType: 'system',
-        message: 'Backend connectivity detected. Running automatic queue synchronization...'
-      }).then(() => {
-        triggerSync(true);
-      });
+      void triggerSync(true);
     }
   }, [network.isOnline, triggerSync]);
+
+  /* Who made the change, for the activity history. */
+  const { currentUser, apiUrl } = useAuth();
+  const actor = currentUser?.full_name || 'AgriHub';
+  const actorRole = currentUser?.role || 'system';
+  const note = useCallback(
+    (action: string, target: string, details: Record<string, any> = {}) => recordActivity({ action, target, details, actor, role: actorRole }),
+    [actor, actorRole]
+  );
+
+  // A new server address applies at once.
+  const { recheckConnectivity } = network;
+  useEffect(() => {
+    void recheckConnectivity();
+  }, [apiUrl, recheckConnectivity]);
 
   const queueAndSyncMutation = useCallback(
     async (params: {
@@ -178,171 +205,127 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     [network.isOnline, refreshSyncState, triggerSync]
   );
 
-  const saveProductOfflineFirst: OfflineSyncContextType['saveProductOfflineFirst'] = useCallback(
-    async (product, operation, apiPayload) => {
+  /* Saves a record here first, then puts it on the list for the server. */
+  const saveRecord = useCallback(
+    async <T extends SyncMetaFields & { id: number }>(
+      type: 'product' | 'category' | 'user',
+      table: Table<T, number>,
+      draft: Draft<T>,
+      operation: 'create' | 'update',
+      label: string,
+      apiPayload: Record<string, any>
+    ): Promise<T> => {
       await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
-      const targetId = operation === 'create' ? product.id ?? generateTempId() : Number(product.id);
-      const record: OfflineProduct = {
-        ...product,
-        id: targetId,
-        syncStatus: 'pending',
-        localUpdatedAt: nowIso
-      };
-      await offlineDb.products.put(record);
-      await queueAndSyncMutation({
-        entityType: 'product',
-        operation,
-        entityId: targetId,
-        entityLabel: record.title,
-        payload: apiPayload,
-        baseServerUpdatedAt: product.serverUpdatedAt
-      });
+      const id = operation === 'create' ? draft.id ?? generateTempId() : Number(draft.id);
+      const record = { ...draft, id, syncStatus: 'pending', localUpdatedAt: new Date().toISOString() } as unknown as T;
+      await table.put(record);
+      await queueAndSyncMutation({ entityType: type, operation, entityId: id, entityLabel: label, payload: apiPayload, baseServerUpdatedAt: draft.serverUpdatedAt });
       return record;
     },
     [queueAndSyncMutation]
+  );
+
+  const removeRecord = useCallback(
+    async (type: 'product' | 'category' | 'user', table: Table<any, number>, row: SyncMetaFields & { id: number }, label: string) => {
+      await ensureOfflineDbSeeded();
+      await table.delete(row.id);
+      await queueAndSyncMutation({ entityType: type, operation: 'delete', entityId: row.id, entityLabel: label, payload: { id: row.id }, baseServerUpdatedAt: row.serverUpdatedAt });
+    },
+    [queueAndSyncMutation]
+  );
+
+  const saveProductOfflineFirst: OfflineSyncContextType['saveProductOfflineFirst'] = useCallback(
+    async (product, operation, apiPayload) => {
+      await note(operation === 'create' ? 'LOT_ADDED' : 'LOT_CHANGED', product.title, {
+        batch: product.batchNumber,
+        in_stock: `${product.quantityAvailable} ${product.unitType}`,
+        price_bdt: product.unitPrice,
+        status: product.status
+      });
+      return saveRecord('product', offlineDb.products, product, operation, product.title, apiPayload);
+    },
+    [note, saveRecord]
   );
 
   const deleteProductOfflineFirst = useCallback(
     async (product: OfflineProduct) => {
-      await ensureOfflineDbSeeded();
-      await offlineDb.products.delete(product.id);
-      await queueAndSyncMutation({
-        entityType: 'product',
-        operation: 'delete',
-        entityId: product.id,
-        entityLabel: product.title,
-        payload: { id: product.id },
-        baseServerUpdatedAt: product.serverUpdatedAt
-      });
+      await note('LOT_REMOVED', product.title, { batch: product.batchNumber });
+      await removeRecord('product', offlineDb.products, product, product.title);
     },
-    [queueAndSyncMutation]
+    [note, removeRecord]
   );
 
   const saveCategoryOfflineFirst: OfflineSyncContextType['saveCategoryOfflineFirst'] = useCallback(
     async (category, operation, apiPayload) => {
-      await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
-      const targetId = operation === 'create' ? category.id ?? generateTempId() : Number(category.id);
-      const record: OfflineCategory = {
-        ...category,
-        id: targetId,
-        syncStatus: 'pending',
-        localUpdatedAt: nowIso
-      };
-      await offlineDb.categories.put(record);
-      await queueAndSyncMutation({
-        entityType: 'category',
-        operation,
-        entityId: targetId,
-        entityLabel: record.name,
-        payload: apiPayload,
-        baseServerUpdatedAt: category.serverUpdatedAt
-      });
-      return record;
+      await note(operation === 'create' ? 'CATEGORY_ADDED' : 'CATEGORY_CHANGED', category.name, { address: category.slug });
+      const saved = await saveRecord('category', offlineDb.categories, category, operation, category.name, apiPayload);
+      // Lots carry the name of their category.
+      await offlineDb.products.where('category_id').equals(saved.id).modify({ category: saved.name });
+      return saved;
     },
-    [queueAndSyncMutation]
+    [note, saveRecord]
   );
 
   const deleteCategoryOfflineFirst = useCallback(
     async (category: OfflineCategory) => {
-      await ensureOfflineDbSeeded();
-      await offlineDb.categories.delete(category.id);
-      await queueAndSyncMutation({
-        entityType: 'category',
-        operation: 'delete',
-        entityId: category.id,
-        entityLabel: category.name,
-        payload: { id: category.id },
-        baseServerUpdatedAt: category.serverUpdatedAt
-      });
+      await note('CATEGORY_REMOVED', category.name);
+      await removeRecord('category', offlineDb.categories, category, category.name);
     },
-    [queueAndSyncMutation]
+    [note, removeRecord]
   );
 
   const saveUserOfflineFirst: OfflineSyncContextType['saveUserOfflineFirst'] = useCallback(
     async (user, operation, apiPayload) => {
-      await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
-      const targetId = operation === 'create' ? user.id ?? generateTempId() : Number(user.id);
-      const record: OfflineUser = {
-        ...user,
-        id: targetId,
-        syncStatus: 'pending',
-        localUpdatedAt: nowIso
-      };
-      await offlineDb.users.put(record);
-      await queueAndSyncMutation({
-        entityType: 'user',
-        operation,
-        entityId: targetId,
-        entityLabel: record.full_name,
-        payload: apiPayload,
-        baseServerUpdatedAt: user.serverUpdatedAt
-      });
-      return record;
+      const action = operation === 'create' ? 'MEMBER_ADDED' : apiPayload._verificationOnly ? (user.is_verified ? 'MEMBER_VERIFIED' : 'MEMBER_UNVERIFIED') : 'MEMBER_CHANGED';
+      await note(action, user.full_name, { member_role: user.role, business: user.business_name });
+      const saved = await saveRecord('user', offlineDb.users, user, operation, user.full_name, apiPayload);
+      // Lots carry the name of their grower.
+      if (saved.role === 'farmer') {
+        await offlineDb.products.where('farmer_id').equals(saved.id).modify({ farmerName: saved.business_name ? `${saved.full_name} (${saved.business_name})` : saved.full_name });
+      }
+      return saved;
     },
-    [queueAndSyncMutation]
+    [note, saveRecord]
   );
 
   const deleteUserOfflineFirst = useCallback(
     async (user: OfflineUser) => {
-      await ensureOfflineDbSeeded();
-      await offlineDb.users.delete(user.id);
-      await queueAndSyncMutation({
-        entityType: 'user',
-        operation: 'delete',
-        entityId: user.id,
-        entityLabel: user.full_name,
-        payload: { id: user.id },
-        baseServerUpdatedAt: user.serverUpdatedAt
-      });
+      await note('MEMBER_REMOVED', user.full_name, { member_role: user.role });
+      await removeRecord('user', offlineDb.users, user, user.full_name);
     },
-    [queueAndSyncMutation]
+    [note, removeRecord]
   );
 
   const saveOrderStatusOfflineFirst: OfflineSyncContextType['saveOrderStatusOfflineFirst'] = useCallback(
     async (order, nextStatus) => {
-      await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
-      const updated: OfflineOrder = {
-        ...order,
-        orderStatus: nextStatus,
-        paymentStatus:
-          nextStatus === 'delivered'
-            ? 'paid'
-            : nextStatus === 'cancelled'
-            ? 'refunded'
-            : order.paymentStatus,
-        syncStatus: 'pending',
-        localUpdatedAt: nowIso
-      };
-      await offlineDb.orders.put(updated);
+      const { order: updated, changed } = await moveOrder(order, nextStatus);
+      if (!changed) return updated;
+      await note(`ORDER_${nextStatus.toUpperCase()}`, updated.orderNumber, { produce: updated.productTitle, buyer: updated.buyerName, quantity: `${updated.quantity} ${updated.unitType}` });
       await queueAndSyncMutation({
         entityType: 'order',
         operation: 'update',
-        entityId: order.id,
-        entityLabel: order.orderNumber,
-        payload: { order_id: order.id, orderStatus: nextStatus, status: nextStatus },
-        baseServerUpdatedAt: order.serverUpdatedAt
+        entityId: updated.id,
+        entityLabel: updated.orderNumber,
+        payload: { order_id: updated.id, orderStatus: nextStatus, status: nextStatus },
+        baseServerUpdatedAt: updated.serverUpdatedAt
       });
       return updated;
     },
-    [queueAndSyncMutation]
+    [note, queueAndSyncMutation]
   );
 
   const saveShipmentOfflineFirst: OfflineSyncContextType['saveShipmentOfflineFirst'] = useCallback(
     async (shipment, operation, apiPayload) => {
       await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
       const targetId = operation === 'create' ? shipment.id ?? generateTempId() : Number(shipment.id);
-      const record: OfflineShipment = {
-        ...shipment,
-        id: targetId,
-        syncStatus: 'pending',
-        localUpdatedAt: nowIso
-      };
-      await offlineDb.shipments.put(record);
+      const record: OfflineShipment = { ...shipment, id: targetId, syncStatus: 'pending', localUpdatedAt: new Date().toISOString() };
+      const { changed } = await moveShipment(record);
+      await note(operation === 'create' ? 'TRUCK_BOOKED' : changed ? `SHIPMENT_${record.status.toUpperCase()}` : 'STOP_LOGGED', record.trackingCode, {
+        order: record.orderNumber,
+        truck: record.vehicleNumber,
+        reading: `${record.currentTempCelsius}°C`,
+        ...(record.checkpoints.length ? { place: record.checkpoints[record.checkpoints.length - 1].location } : {})
+      });
       await queueAndSyncMutation({
         entityType: 'shipment',
         operation,
@@ -353,49 +336,28 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       });
       return record;
     },
-    [queueAndSyncMutation]
+    [note, queueAndSyncMutation]
   );
 
+  // Warehouses have no server record: they live on this device only.
   const saveWarehouseOfflineFirst: OfflineSyncContextType['saveWarehouseOfflineFirst'] = useCallback(
     async (warehouse, operation) => {
       await ensureOfflineDbSeeded();
-      const nowIso = new Date().toISOString();
-      const targetId = operation === 'create' ? warehouse.id ?? generateTempId() : Number(warehouse.id);
-      const record: OfflineWarehouse = {
-        ...warehouse,
-        id: targetId,
-        syncStatus: 'synced',
-        localUpdatedAt: nowIso,
-        serverUpdatedAt: nowIso
-      };
+      const id = operation === 'create' ? warehouse.id ?? generateTempId() : Number(warehouse.id);
+      const record: OfflineWarehouse = { ...warehouse, id, syncStatus: 'pending', localUpdatedAt: new Date().toISOString() };
       await offlineDb.warehouses.put(record);
-      await addSyncLog({
-        level: 'success',
-        action: `WAREHOUSE_${operation.toUpperCase()}`,
-        entityType: 'warehouse',
-        entityId: targetId,
-        message: `Saved warehouse "${record.name}" (${record.code}) locally.`
-      });
-      await refreshSyncState();
+      await note(operation === 'create' ? 'WAREHOUSE_ADDED' : 'WAREHOUSE_CHANGED', record.name, { code: record.code, stored: `${record.occupiedTons} of ${record.capacityTons} t` });
       return record;
     },
-    [refreshSyncState]
+    [note]
   );
 
   const deleteWarehouseOfflineFirst = useCallback(
     async (warehouse: OfflineWarehouse) => {
-      await ensureOfflineDbSeeded();
       await offlineDb.warehouses.delete(warehouse.id);
-      await addSyncLog({
-        level: 'info',
-        action: 'WAREHOUSE_DELETED',
-        entityType: 'warehouse',
-        entityId: warehouse.id,
-        message: `Removed warehouse "${warehouse.name}" from local storage.`
-      });
-      await refreshSyncState();
+      await note('WAREHOUSE_REMOVED', warehouse.name, { code: warehouse.code });
     },
-    [refreshSyncState]
+    [note]
   );
 
   const resolveConflict = useCallback(
@@ -429,17 +391,31 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     await refreshSyncState();
   }, [refreshSyncState]);
 
-  const pendingCount = useMemo(
+  const discardChange = useCallback(
+    async (queueItemId: number) => {
+      await discardQueueItem(queueItemId);
+      await refreshSyncState();
+    },
+    [refreshSyncState]
+  );
+  const dismissIssuedPasswords = useCallback(() => setIssuedPasswords([]), []);
+
+  const saveMode: SaveMode = !hasConfiguredBackend() ? 'device' : network.isOnline ? 'server' : 'unreachable';
+  const waiting = useMemo(
     () =>
       queueItems.filter(
         (item) => item.status === 'pending' || item.status === 'failed' || item.status === 'syncing'
       ).length,
     [queueItems]
   );
+  // Without a server nothing is waiting: what is saved here is all there is.
+  const pendingCount = saveMode === 'device' ? 0 : waiting;
   const conflictCount = conflicts.length;
 
   const syncStatus: UiSyncStatus = isSyncing
     ? 'syncing'
+    : saveMode === 'device'
+    ? 'synced'
     : !network.isOnline
     ? 'offline'
     : justSynced || (pendingCount === 0 && lastSyncedAt !== null)
@@ -449,6 +425,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   const contextValue = useMemo<OfflineSyncContextType>(
     () => ({
       syncStatus,
+      saveMode,
       isNavigatorOnline: network.isNavigatorOnline,
       isBackendReachable: network.isBackendReachable,
       isOnline: network.isOnline,
@@ -475,10 +452,14 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       deleteWarehouseOfflineFirst,
       resolveConflict,
       simulateConflict,
-      clearCompletedQueue
+      clearCompletedQueue,
+      discardChange,
+      issuedPasswords,
+      dismissIssuedPasswords
     }),
     [
       syncStatus,
+      saveMode,
       network.isNavigatorOnline,
       network.isBackendReachable,
       network.isOnline,
@@ -505,7 +486,10 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       deleteWarehouseOfflineFirst,
       resolveConflict,
       simulateConflict,
-      clearCompletedQueue
+      clearCompletedQueue,
+      discardChange,
+      issuedPasswords,
+      dismissIssuedPasswords
     ]
   );
 

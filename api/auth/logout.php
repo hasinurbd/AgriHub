@@ -1,25 +1,16 @@
 <?php
-/**
- * =====================================================================
- * AgriHub API - User Logout
- * File: api/auth/logout.php
- * Method: POST or GET
- * =====================================================================
- */
+/* POST /auth/logout.php: ends the session. */
 
 require_once __DIR__ . '/../../helpers/response.php';
+requireMethod('POST');
 
-$userId = $_SESSION['user_id'] ?? null;
-
+$userId = (int)($_SESSION['user_id'] ?? 0);
+destroyAuthSession();
 if ($userId) {
     try {
-        $pdo = Database::getConnection();
-        recordAuditLog($pdo, (int)$userId, 'USER_LOGOUT');
-    } catch (Exception $e) {
-        // Ignore error on logout audit
+        recordAuditLog(Database::getConnection(), $userId, 'USER_LOGOUT');
+    } catch (DatabaseUnavailable $e) {
+        // Signing out must work even when the database does not.
     }
 }
-
-destroyAuthSession();
-
-sendJsonResponse(true, null, 'Logged out successfully.');
+sendJsonResponse(true, null, 'Signed out.');
