@@ -32,7 +32,7 @@ export default function TempTrace({ run, height = 168 }: { run: Run; height?: nu
 
   const target = run.targetTempCelsius, limit = target + warmMargin;
   if (empty) {
-    return <p className="border-y border-line py-5 text-ink-2">{tr('No temperature has been written down yet.', 'এখনো কোনো তাপমাত্রা লেখা হয়নি।')}</p>;
+    return <p className="border-y border-line py-5 text-ink-2">{tr('No temperature has been written down yet.', 'এখনও কোনো তাপমাত্রা লেখা হয়নি।')}</p>;
   }
 
   const lo = Math.min(target, ...list.map((r) => r.temp)) - 1.2, hi = Math.max(limit, ...list.map((r) => r.temp)) + 1.2;

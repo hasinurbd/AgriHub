@@ -225,7 +225,7 @@ export default function Season() {
               ))}
               {MONTHS.map((m, i) => (
                 <g key={i} transform={`rotate(${i * 30})`}>
-                  <path id={`rim-${i}`} d={arc(354, -14, 14)} fill="none" />
+                  <path id={`rim-${i}`} d={arc(bn ? 344 : 350, -14, 14)} fill="none" />
                   <text className={`display transition-colors duration-200 ${i === month ? 'fill-ink' : 'fill-ink-3'}`} style={{ fontSize: i === month ? 33 : 24, transition: 'font-size .25s' }} textAnchor="middle">
                     <textPath href={`#rim-${i}`} startOffset="50%">{i === month || bn ? m[lang] : m[0].slice(0, 3)}</textPath>
                   </text>
@@ -269,7 +269,7 @@ export default function Season() {
             <Scene season={season} label={SEASON_NAME[season][lang]} />
             {/* the needle */}
             <path d="M0 -318V-291" className="stroke-ink" strokeWidth={2} />
-            <path d="M-13 -399h26L0 -374Z" className="fill-mustard stroke-ink" strokeWidth={1.5} strokeLinejoin="round" />
+            <path d="M-11 -404h22L0 -385Z" className="fill-mustard stroke-ink" strokeWidth={1.5} strokeLinejoin="round" />
           </svg>
           {!spun && !reduce && near && (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-ink px-3 py-1.5 text-sm font-semibold text-canvas md:-bottom-6">

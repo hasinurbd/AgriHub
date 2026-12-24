@@ -1,16 +1,18 @@
 <?php
-/* POST /logistics/create.php: puts a confirmed order on a truck. A carrier takes it on itself; an admin picks the carrier. */
+/* POST /logistics/create.php: puts a confirmed order on a truck. A carrier takes it on itself;
+   an admin, or a farmer whose goods are in the order, picks the carrier. */
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/orders.php';
 requireMethod('POST');
 
-$user = requireRole('admin', 'supplier');
+$user = requireRole('admin', 'supplier', 'farmer');
+requireVerified($user);
 $input = getJsonInput();
 $pdo = Database::getConnection();
 
 $orderId = (int)($input['order_id'] ?? 0);
-$supplierId = $user['role'] === 'admin' ? (int)($input['supplier_id'] ?? 0) : $user['id'];
+$supplierId = $user['role'] === 'supplier' ? $user['id'] : (int)($input['supplier_id'] ?? 0);
 $origin = textField($input, 'origin_hub');
 $destination = textField($input, 'destination_hub');
 $vehicle = textField($input, 'vehicle_number');
@@ -49,10 +51,10 @@ if (!$supplierId) {
     $carriers = $pdo->query("SELECT id FROM users WHERE role = 'supplier' AND is_verified = 1 LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
     $supplierId = count($carriers) === 1 ? (int)$carriers[0] : 0;
 }
-$check = $pdo->prepare("SELECT 1 FROM users WHERE id = ? AND role = 'supplier'");
+$check = $pdo->prepare("SELECT 1 FROM users WHERE id = ? AND role = 'supplier' AND is_verified = 1");
 $check->execute([$supplierId]);
 if (!$check->fetch()) {
-    failValidation(['Choose a carrier from the list.']);
+    failValidation(['Choose a verified carrier from the list.']);
 }
 
 $pdo->beginTransaction();
@@ -60,6 +62,10 @@ $stmt = $pdo->prepare('SELECT id, order_number, order_status FROM orders WHERE i
 $stmt->execute([$orderId]);
 $order = $stmt->fetch();
 $stmt->closeCursor();
+if ($user['role'] === 'farmer' && (!$order || !orderHoldsGoodsOf($pdo, $orderId, $user['id']))) {
+    $pdo->rollBack();
+    sendJsonResponse(false, null, 'You can book a truck only for an order with your goods in it.', 403);
+}
 if (!$order || !in_array($order['order_status'], ['confirmed', 'processing'], true)) {
     $pdo->rollBack();
     sendJsonResponse(false, null, $order ? "An order that is {$order['order_status']} cannot be put on a truck." : 'Order not found.', $order ? 409 : 404);

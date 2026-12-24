@@ -1,11 +1,13 @@
 /* Sends changes made on this device to the optional server, brings the server's records back, and
    keeps the two apart when both changed the same record. */
-import { AgriHubApi, ApiError, hasConfiguredBackend, type AuditLogRecord } from '../api';
+import { AgriHubApi, ApiError, getApiBaseUrl, type AuditLogRecord } from '../api';
+import { readPersistedSession } from '../utils/accountVault';
 import { normalizeApiOrderToOrderItem } from '../utils/invoiceGenerator';
 import {
   addSyncLog,
   ensureOfflineDbSeeded,
   offlineDb,
+  onServer,
   type OfflineCategory,
   type OfflineOrder,
   type OfflineProduct,
@@ -16,6 +18,8 @@ import {
   type SyncOperationType,
   type SyncQueueItem
 } from './offlineDb';
+import { accountKeyFor, heldBack, planChange, verdict } from './syncRules';
+import { forgetServerInquiries } from './inquiries';
 import type { Table } from 'dexie';
 
 export interface SyncRunSummary {
@@ -31,6 +35,9 @@ export interface SyncRunSummary {
 }
 
 const MERGEABLE = { product: true, category: true } as const;
+
+/** Whose changes and records this page is working with, or null when nobody is signed in to the server. */
+export const currentOwner = (): string | null => (onServer ? accountKeyFor(getApiBaseUrl(), readPersistedSession()) : null);
 
 function tableFor(type: SyncEntityType): Table<any, number> {
   return {
@@ -72,26 +79,17 @@ export async function enqueueOfflineMutation(change: QueuedChange): Promise<numb
   const now = new Date().toISOString();
   const { password: _never, ...payload } = change.payload; // passwords are not kept in the list
 
-  return offlineDb.transaction('rw', offlineDb.syncQueue, async () => {
-    const waiting = await offlineDb.syncQueue
-      .where('entityId').equals(change.entityId)
-      .filter((q) => q.entityType === change.entityType && (q.status === 'pending' || q.status === 'failed'))
-      .toArray();
-    const last = waiting[waiting.length - 1];
+  const owner = currentOwner() ?? undefined;
 
-    if (last && change.operation === 'delete') {
-      await offlineDb.syncQueue.bulkDelete(waiting.map((q) => q.id!));
-      if (last.operation === 'create') return null; // the server never knew about it
-    } else if (last && last.operation !== 'delete' && change.operation === 'update' && !payload.checkpoint_location) {
-      // (Every logged stop is a line of its own, so those are sent one by one.)
-      // A tick on "verified" alone must not turn a full edit into a partial one.
-      const { _verificationOnly, ...rest } = payload;
-      const merged = { ...last.payload, ...rest };
-      if (_verificationOnly && last.payload._verificationOnly) merged._verificationOnly = true;
-      else delete merged._verificationOnly;
-      await offlineDb.syncQueue.update(last.id!, { entityLabel: change.entityLabel, payload: merged, status: 'pending', lastError: undefined, updatedAt: now });
-      return last.id!;
+  return offlineDb.transaction('rw', offlineDb.syncQueue, async () => {
+    const list = await offlineDb.syncQueue.where('entityId').equals(change.entityId).sortBy('id');
+    const plan = planChange(list, { ...change, payload, owner });
+    if (plan.drop.length) await offlineDb.syncQueue.bulkDelete(plan.drop);
+    if (plan.mergeInto) {
+      await offlineDb.syncQueue.update(plan.mergeInto, { entityLabel: change.entityLabel, payload: plan.payload, status: 'pending', lastError: undefined, updatedAt: now });
+      return plan.mergeInto;
     }
+    if (!plan.add) return null;
 
     return offlineDb.syncQueue.add({
       idempotencyKey: idempotencyKey(change.entityType, change.operation, change.entityId),
@@ -101,6 +99,7 @@ export async function enqueueOfflineMutation(change: QueuedChange): Promise<numb
       operation: change.operation,
       payload,
       baseServerUpdatedAt: change.baseServerUpdatedAt,
+      owner,
       status: 'pending',
       retryCount: 0,
       createdAt: now,
@@ -113,8 +112,12 @@ export async function enqueueOfflineMutation(change: QueuedChange): Promise<numb
 export async function discardQueueItem(id: number): Promise<void> {
   const item = await offlineDb.syncQueue.get(id);
   if (!item) return;
-  await offlineDb.syncQueue.delete(id);
-  await offlineDb.conflicts.where('queueItemId').equals(id).delete();
+  // Later steps of the same record were taken from this one, so they go with it.
+  const gone = (await offlineDb.syncQueue.where('entityId').equals(item.entityId).toArray())
+    .filter((q) => q.entityType === item.entityType && q.owner === item.owner && q.status !== 'completed' && q.id! >= id)
+    .map((q) => q.id!);
+  await offlineDb.syncQueue.bulkDelete(gone);
+  await offlineDb.conflicts.where('queueItemId').anyOf(gone).delete();
   if (item.operation === 'create') await tableFor(item.entityType).delete(item.entityId);
   else await tableFor(item.entityType).update(item.entityId, { syncStatus: 'synced' });
   await addSyncLog({ level: 'info', action: 'DISCARDED', entityType: item.entityType, entityId: item.entityId, message: `Dropped the waiting change to "${item.entityLabel}".` });
@@ -130,16 +133,20 @@ const REFERENCES: Partial<Record<SyncEntityType, { rows: [Table<any, number>, st
 
 async function markSynced(type: SyncEntityType, localId: number, serverId?: number, patch: Record<string, any> = {}): Promise<void> {
   const table = tableFor(type);
-  const now = new Date().toISOString();
+  // The next change to this record starts from the version this one made.
+  const more = await offlineDb.syncQueue.where('entityId').equals(localId)
+    .filter((q) => q.entityType === type && q.status !== 'completed')
+    .modify((q) => { q.baseServerUpdatedAt = patch.serverUpdatedAt; });
+  const syncStatus = more ? 'pending' : 'synced';
   if (!serverId || serverId === localId) {
-    await table.update(localId, { ...patch, syncStatus: 'synced', serverUpdatedAt: now });
+    await table.update(localId, { ...patch, syncStatus, serverUpdatedAt: patch.serverUpdatedAt });
     return;
   }
   await offlineDb.transaction('rw', [table, offlineDb.products, offlineDb.shipments, offlineDb.syncQueue], async () => {
     const row = await table.get(localId);
     if (row) {
       await table.delete(localId);
-      await table.put({ ...row, ...patch, id: serverId, syncStatus: 'synced', serverUpdatedAt: now });
+      await table.put({ ...row, ...patch, id: serverId, syncStatus, serverUpdatedAt: patch.serverUpdatedAt });
       if (type === 'order' && patch.orderNumber) {
         await offlineDb.shipments.where('orderNumber').equals(row.orderNumber).modify({ orderNumber: patch.orderNumber });
       }
@@ -160,23 +167,26 @@ async function markSynced(type: SyncEntityType, localId: number, serverId?: numb
 
 /* ---------- Sending ---------- */
 
-function productPayload(p: Record<string, any>) {
+/** The server's names for the fields of a lot. A field that is not given is left out. */
+export function productPayload(p: Record<string, any>) {
+  const has = (...keys: string[]) => keys.some((k) => p[k] !== undefined);
   const temp = p.storage_temp_celsius ?? p.storageTempCelsius;
-  return {
+  const body: Record<string, any> = {
     title: p.title,
-    category_id: Number(p.category_id),
+    category_id: has('category_id') ? Number(p.category_id) : undefined,
     farmer_id: p.farmer_id ? Number(p.farmer_id) : undefined,
     batch_number: p.batch_number ?? p.batchNumber,
-    harvest_date: p.harvest_date || p.harvestDate || null,
-    expiry_date: p.expiry_date || p.expiryDate || null,
-    unit_price: Number(p.unit_price ?? p.unitPrice),
-    unit_type: p.unit_type || p.unitType || 'kg',
-    quantity_available: Number(p.quantity_available ?? p.quantityAvailable),
-    storage_temp_celsius: temp === undefined || temp === null || temp === '' ? null : Number(temp),
-    is_organic: Boolean(p.is_organic ?? p.isOrganic),
-    status: p.status || 'active',
-    image_url: p.image_url ?? p.imageUrl ?? undefined
+    harvest_date: has('harvest_date', 'harvestDate') ? p.harvest_date || p.harvestDate || null : undefined,
+    expiry_date: has('expiry_date', 'expiryDate') ? p.expiry_date || p.expiryDate || null : undefined,
+    unit_price: has('unit_price', 'unitPrice') ? Number(p.unit_price ?? p.unitPrice) : undefined,
+    unit_type: p.unit_type || p.unitType,
+    quantity_available: has('quantity_available', 'quantityAvailable') ? Number(p.quantity_available ?? p.quantityAvailable) : undefined,
+    storage_temp_celsius: has('storage_temp_celsius', 'storageTempCelsius') ? (temp === null || temp === '' || !Number.isFinite(Number(temp)) ? null : Number(temp)) : undefined,
+    is_organic: has('is_organic', 'isOrganic') ? Boolean(p.is_organic ?? p.isOrganic) : undefined,
+    status: p.status,
+    image_url: p.image_url ?? p.imageUrl
   };
+  return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined));
 }
 
 interface Sent {
@@ -185,16 +195,27 @@ interface Sent {
   password?: string;
 }
 
-async function send(item: SyncQueueItem): Promise<Sent> {
+async function send(item: SyncQueueItem, role: string): Promise<Sent> {
   const { idempotencyKey: key, payload: p, entityId: id, operation } = item;
   const numbered = (res: { data?: any }) => (res.data?.id ? Number(res.data.id) : undefined);
 
   switch (item.entityType) {
-    case 'product':
-      if (operation === 'create') return { serverId: numbered(await AgriHubApi.createAdminProduct(productPayload(p), key)) };
-      if (operation === 'update') await AgriHubApi.updateAdminProduct({ id, ...productPayload(p) }, key);
-      else if (id > 0) await AgriHubApi.deleteAdminProduct(id, key);
-      return {};
+    case 'product': {
+      if (operation === 'delete') {
+        if (id > 0) await AgriHubApi.deleteAdminProduct(id, key);
+        return {};
+      }
+      const admin = role === 'admin';
+      const body = productPayload(p) as any;
+      const res = operation === 'create'
+        ? await (admin ? AgriHubApi.createAdminProduct(body, key) : AgriHubApi.createProduct(body, key))
+        : await (admin ? AgriHubApi.updateAdminProduct({ ...body, id }, key) : AgriHubApi.updateProduct({ ...body, id }, key));
+      const made = res.data ?? {};
+      return {
+        serverId: operation === 'create' ? numbered(res) : undefined,
+        patch: { ...(made.updated_at ? { serverUpdatedAt: made.updated_at } : {}), ...(made.status ? { status: made.status } : {}), ...(made.batch_number ? { batchNumber: made.batch_number } : {}) }
+      };
+    }
 
     case 'category': {
       const body = { name: p.name, slug: p.slug, description: p.description };
@@ -238,11 +259,12 @@ async function send(item: SyncQueueItem): Promise<Sent> {
           contact_phone: p.contact_phone
         }, key);
         const made = res.data;
-        // Steps taken here before the server knew the order.
-        if (made?.order_id && p.status && p.status !== 'placed') await AgriHubApi.updateOrderStatus(made.order_id, p.status);
         return { serverId: made?.order_id, patch: made ? { orderNumber: made.order_number, ...(made.invoice_number ? { invoiceNumber: made.invoice_number } : {}) } : undefined };
       }
-      if (operation === 'update' && id > 0) await AgriHubApi.updateOrderStatus(id, p.status || p.orderStatus, key);
+      if (operation === 'update') {
+        const res = await AgriHubApi.updateOrderStatus(id, p.status || p.orderStatus, key);
+        return { patch: res.data?.payment_status ? { paymentStatus: res.data.payment_status } : undefined };
+      }
       return {};
     }
 
@@ -264,7 +286,9 @@ async function send(item: SyncQueueItem): Promise<Sent> {
         const code = res.data?.tracking_code;
         return { serverId: numbered(res), patch: code ? { trackingCode: code } : undefined };
       }
-      if (operation === 'update' && id > 0) {
+      if (operation === 'update' && id > 0 && p.last_stop) {
+        await AgriHubApi.correctLastStop({ shipment_id: id, ...p.last_stop }, key);
+      } else if (operation === 'update' && id > 0) {
         await AgriHubApi.updateShipment({
           shipment_id: id,
           status: p.status,
@@ -288,7 +312,7 @@ async function newerOnServer(item: SyncQueueItem): Promise<{ data: Record<string
     const res = await AgriHubApi.getAdminProducts();
     const found = (res.data ?? []).find((r: any) => Number(r.id) === item.entityId);
     const at = found?.updated_at || found?.created_at;
-    return at && serverTime(at) > serverTime(item.baseServerUpdatedAt) ? { data: found, at: String(at) } : null;
+    return at && String(at) !== item.baseServerUpdatedAt ? { data: found, at: String(at) } : null;
   } catch {
     return null; // sending the change will show what is wrong
   }
@@ -310,7 +334,8 @@ async function holdForDecision(item: SyncQueueItem, serverData: Record<string, a
     localUpdatedAt: item.updatedAt,
     serverUpdatedAt,
     status: 'unresolved',
-    detectedAt: now
+    detectedAt: now,
+    owner: item.owner
   });
   await offlineDb.syncQueue.update(item.id!, { status: 'conflict', lastError: reason, updatedAt: now });
   await tableFor(item.entityType).update(item.entityId, { syncStatus: 'conflict' });
@@ -319,60 +344,73 @@ async function holdForDecision(item: SyncQueueItem, serverData: Record<string, a
 
 const idle = (message: string, extra: Partial<SyncRunSummary> = {}): SyncRunSummary => ({ attempted: 0, synced: 0, failed: 0, conflicts: 0, skippedOffline: true, message, ...extra });
 
-let running: Promise<SyncRunSummary> | null = null;
+let running: Promise<unknown> = Promise.resolve();
+let halted = false;
 
-/** Sends everything that is waiting, oldest first. Two calls at once share one run. */
-export function runSyncCycle(forceAttempt = false): Promise<SyncRunSummary> {
-  running ??= sendAll(forceAttempt).finally(() => {
-    running = null;
-  });
-  return running;
+/**
+ * Sends what the signed-in account has waiting, oldest first. Runs follow each other, so a change saved
+ * during one is never missed. `again` also offers what the server refused before.
+ */
+export function runSyncCycle(again = false): Promise<SyncRunSummary> {
+  const run = running.then(() => sendAll(again));
+  running = run.catch(() => undefined);
+  return run;
 }
 
-async function sendAll(forceAttempt: boolean): Promise<SyncRunSummary> {
-  await ensureOfflineDbSeeded();
+const SIGN_IN = 'Sign in to the server to send the waiting changes.';
 
+async function sendAll(again: boolean): Promise<SyncRunSummary> {
+  await ensureOfflineDbSeeded();
+  if (!onServer) return idle('Everything is saved on this device.');
+  if (halted) return idle('Signing out.');
+  const owner = currentOwner();
+  if (!owner) return idle(SIGN_IN, { awaitingAuth: true });
+
+  const mine = () => offlineDb.syncQueue.filter((q) => q.owner === owner && q.status !== 'completed').sortBy('id');
   // A tab closed in the middle of a run leaves its change marked as being sent.
   const stale = Date.now() - 60_000;
   await offlineDb.syncQueue.where('status').equals('syncing').filter((q) => new Date(q.updatedAt).getTime() < stale).modify({ status: 'pending' });
 
-  const ids = (await offlineDb.syncQueue.where('status').anyOf(['pending', 'failed']).sortBy('id')).map((q) => q.id!);
-  if (!hasConfiguredBackend()) return idle('Everything is saved on this device.');
-  if (ids.length === 0) return idle('Nothing is waiting to be sent.', { skippedOffline: false });
+  const wanted = (q: SyncQueueItem) => q.status === 'pending' || (again && q.status === 'failed');
+  if (!(await mine()).some(wanted)) return idle('Nothing is waiting to be sent.', { skippedOffline: false });
   if (!navigator.onLine) return idle('No connection. Changes are saved here and will be sent later.');
 
-  if (!forceAttempt) {
-    const conn = await AgriHubApi.checkConnection();
-    if (!conn.connected) return idle(conn.message);
-  }
-
-  const signIn = 'Sign in to the server to send the waiting changes.';
+  let role = '';
   try {
     const me = await AgriHubApi.getMe();
-    if (!me.success || !me.data) return idle(signIn, { awaitingAuth: true });
+    // Another tab may have signed in as somebody else: this account's changes are not theirs to send.
+    if (!me.success || accountKeyFor(getApiBaseUrl(), me.data) !== owner) return idle(SIGN_IN, { awaitingAuth: true });
+    role = me.data.role;
   } catch (err: any) {
-    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return idle(signIn, { awaitingAuth: true });
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return idle(SIGN_IN, { awaitingAuth: true });
     return idle(err?.message || 'The server is not answering.');
   }
 
   const issuedPasswords: { name: string; password: string }[] = [];
+  const tried = new Set<number>();
   let synced = 0;
   let failed = 0;
   let conflicts = 0;
+  let awaitingAuth = false;
 
-  for (const id of ids) {
-    const item = await offlineDb.syncQueue.get(id); // read again: an earlier step may have renumbered it
-    if (!item || (item.status !== 'pending' && item.status !== 'failed')) continue;
+  while (!halted) {
+    // Read again every time: an earlier step may have renumbered this one.
+    const list = await mine();
+    const item = list.find((q) => !tried.has(q.id!) && wanted(q) && !heldBack(q, list));
+    if (!item) break;
+    const id = item.id!;
+    tried.add(id);
     await offlineDb.syncQueue.update(id, { status: 'syncing', updatedAt: new Date().toISOString() });
 
     try {
-      const newer = await newerOnServer(item);
+      // A farmer sends only the fields they changed, so there is nothing to clash with.
+      const newer = role === 'admin' ? await newerOnServer(item) : null;
       if (newer) {
         await holdForDecision(item, newer.data, newer.at, 'Changed here and on the server.');
         conflicts++;
         continue;
       }
-      const sent = await send(item);
+      const sent = await send(item, role);
       await offlineDb.syncQueue.update(id, { status: 'completed', lastError: undefined, updatedAt: new Date().toISOString() });
       if (item.operation !== 'delete') await markSynced(item.entityType, item.entityId, sent.serverId, sent.patch);
       if (sent.password) issuedPasswords.push({ name: item.entityLabel, password: sent.password });
@@ -382,25 +420,93 @@ async function sendAll(forceAttempt: boolean): Promise<SyncRunSummary> {
       const api = err instanceof ApiError ? err : null;
       const now = new Date().toISOString();
 
-      if (api?.status === 409 && api.data?.data?.id && item.entityType in MERGEABLE) {
-        await holdForDecision(item, api.data.data, now, api.message);
+      if (role === 'admin' && api?.status === 409 && api.data?.data?.id && item.entityType in MERGEABLE) {
+        await holdForDecision(item, api.data.data, api.data.data.updated_at ?? '', api.message);
         conflicts++;
         continue;
       }
-      if (api?.status === 401 || api?.status === 403) {
-        await offlineDb.syncQueue.update(id, { status: 'pending', lastError: api.message, updatedAt: now });
-        await addSyncLog({ level: 'warning', action: 'SIGN_IN_NEEDED', entityType: item.entityType, entityId: item.entityId, message: `"${item.entityLabel}" is waiting: ${signIn}` });
+      const reason = err?.message || 'The server did not accept the change.';
+      const means = verdict(api);
+      if (means !== 'refused') {
+        // The connection or the session is gone; the rest would meet the same end.
+        await offlineDb.syncQueue.update(id, { status: 'pending', lastError: means === 'signed-out' ? SIGN_IN : reason, updatedAt: now });
+        awaitingAuth = means === 'signed-out';
+        await addSyncLog({ level: 'warning', action: 'WAITING', entityType: item.entityType, entityId: item.entityId, message: `"${item.entityLabel}" is waiting: ${awaitingAuth ? SIGN_IN : reason}` });
         break;
       }
-      const reason = err?.message || 'The server did not accept the change.';
-      await offlineDb.syncQueue.update(id, { status: 'failed', retryCount: item.retryCount + 1, lastError: reason, updatedAt: now });
+      await offlineDb.syncQueue.update(id, { status: 'failed', retryCount: item.retryCount + 1, lastError: reason, errorCode: api?.data?.code, updatedAt: now });
+      if (item.operation !== 'delete') await tableFor(item.entityType).update(item.entityId, { syncStatus: 'error' });
       failed++;
-      await addSyncLog({ level: 'error', action: 'NOT_SENT', entityType: item.entityType, entityId: item.entityId, message: `"${item.entityLabel}" was not sent: ${reason}` });
-      if (api?.isNetworkError) break; // the connection dropped; the rest would fail the same way
+      await addSyncLog({ level: 'error', action: 'REFUSED', entityType: item.entityType, entityId: item.entityId, message: `The server refused "${item.entityLabel}": ${reason}` });
     }
   }
 
-  return { attempted: ids.length, synced, failed, conflicts, skippedOffline: false, message: `${synced} sent, ${failed} not sent, ${conflicts} to decide.`, issuedPasswords };
+  return { attempted: tried.size, synced, failed, conflicts, skippedOffline: false, awaitingAuth, message: `${synced} sent, ${failed} refused, ${conflicts} to decide.`, issuedPasswords };
+}
+
+/** How one saved change ended up, for the screen that made it. */
+export type SaveOutcome = { state: 'sent' | 'waiting' | 'clash' } | { state: 'refused'; reason: string; code?: string };
+
+export async function outcomeOf(queueItemId: number | null): Promise<SaveOutcome> {
+  const item = queueItemId === null ? undefined : await offlineDb.syncQueue.get(queueItemId);
+  if (!item || item.status === 'completed') return { state: 'sent' };
+  if (item.status === 'failed') return { state: 'refused', reason: item.lastError ?? '', code: item.errorCode };
+  return { state: item.status === 'conflict' ? 'clash' : 'waiting' };
+}
+
+/* ---------- Whose records are on this device ---------- */
+
+const HOLDER_KEY = 'agrihub_records_of';
+
+/**
+ * Makes the server records on this device those of `owner`. Whoever was here before takes theirs along: the
+ * tables are emptied, and what they had not sent yet stays in the waiting list under their name, with the
+ * record as they left it. Lots on sale and categories are public, so those stay.
+ */
+export async function adoptAccount(owner: string | null): Promise<void> {
+  if (!onServer) return;
+  let before: string | null = null;
+  try {
+    before = localStorage.getItem(HOLDER_KEY);
+  } catch {
+    // Storage is blocked: treat it as nobody's.
+  }
+  if (before === owner) return;
+  halted = true;
+  try {
+    await running;
+    if (before) await putAway(before);
+    if (owner) await takeOut(owner);
+    if (owner) localStorage.setItem(HOLDER_KEY, owner);
+    else localStorage.removeItem(HOLDER_KEY);
+  } finally {
+    halted = false;
+  }
+}
+
+const RECORD_TABLES = [offlineDb.products, offlineDb.categories, offlineDb.users, offlineDb.orders, offlineDb.shipments] as Table<any, number>[];
+
+async function putAway(owner: string): Promise<void> {
+  forgetServerInquiries();
+  await offlineDb.transaction('rw', [...RECORD_TABLES, offlineDb.syncQueue, offlineDb.conflicts, offlineDb.activity, offlineDb.syncLogs], async () => {
+    for (const q of await offlineDb.syncQueue.filter((x) => x.owner === owner).toArray()) {
+      if (q.status === 'completed') await offlineDb.syncQueue.delete(q.id!);
+      else if (q.operation !== 'delete') await offlineDb.syncQueue.update(q.id!, { status: q.status === 'syncing' ? 'pending' : q.status, row: await tableFor(q.entityType).get(q.entityId) });
+    }
+    await offlineDb.conflicts.filter((c) => c.status === 'resolved' || Boolean(c.sample)).delete();
+    for (const table of [offlineDb.products, offlineDb.categories] as Table<any, number>[]) await table.filter((r) => r.syncStatus !== 'synced' || r.status === 'archived').delete();
+    for (const table of [offlineDb.users, offlineDb.orders, offlineDb.shipments, offlineDb.activity, offlineDb.syncLogs] as Table<any, number>[]) await table.clear();
+  });
+}
+
+async function takeOut(owner: string): Promise<void> {
+  await offlineDb.transaction('rw', [...RECORD_TABLES, offlineDb.syncQueue], async () => {
+    for (const q of await offlineDb.syncQueue.filter((x) => x.owner === owner && x.status !== 'completed').sortBy('id')) {
+      if (q.operation === 'delete') await tableFor(q.entityType).delete(q.entityId);
+      else if (q.row) await tableFor(q.entityType).put({ ...q.row, id: q.entityId });
+      await offlineDb.syncQueue.update(q.id!, { row: undefined });
+    }
+  });
 }
 
 /* ---------- When both sides changed ---------- */
@@ -425,12 +531,13 @@ export function comparable(type: SyncEntityType, data: Record<string, any>): Rec
 export async function resolveSyncConflict(conflictId: number, resolution: 'local' | 'server' | 'merge', mergedPayload?: Record<string, any>): Promise<void> {
   const conflict = await offlineDb.conflicts.get(conflictId);
   if (!conflict) return;
+  if (conflict.sample) return offlineDb.conflicts.delete(conflictId); // nothing stands behind it
   const now = new Date().toISOString();
   const { entityType: type, entityId, queueItemId } = conflict;
   const pick = resolution === 'server' ? conflict.serverData : resolution === 'merge' && mergedPayload ? mergedPayload : conflict.localData;
   const values = Object.fromEntries(Object.entries(comparable(type, pick)).filter(([, v]) => v !== undefined));
 
-  await tableFor(type).update(entityId, { ...values, syncStatus: resolution === 'server' ? 'synced' : 'pending', serverUpdatedAt: conflict.serverUpdatedAt, localUpdatedAt: now });
+  await tableFor(type).update(entityId, { ...values, syncStatus: resolution === 'server' ? 'synced' : 'pending', serverUpdatedAt: conflict.serverUpdatedAt || undefined, localUpdatedAt: now });
   if (resolution === 'server') {
     await offlineDb.syncQueue.update(queueItemId, { status: 'completed', lastError: undefined, updatedAt: now });
   } else {
@@ -439,7 +546,7 @@ export async function resolveSyncConflict(conflictId: number, resolution: 'local
       : values;
     await offlineDb.syncQueue.update(queueItemId, {
       payload: { ...conflict.localData, ...snake },
-      baseServerUpdatedAt: conflict.serverUpdatedAt,
+      baseServerUpdatedAt: conflict.serverUpdatedAt || undefined,
       status: 'pending',
       lastError: undefined,
       updatedAt: now
@@ -449,61 +556,64 @@ export async function resolveSyncConflict(conflictId: number, resolution: 'local
   await addSyncLog({ level: 'success', action: 'DECIDED', entityType: type, entityId, message: `Kept ${resolution === 'server' ? 'the server version' : resolution === 'local' ? 'this device’s version' : 'a mix of both'} of "${conflict.entityLabel}".` });
 }
 
-/** Makes one made-up clash on a real lot, so the choice screen can be tried without a second computer. */
+/** A made-up clash on a made-up lot, so the choice screen can be tried. It is not a record and is never sent. */
 export async function createDemoConflictSample(): Promise<void> {
   await ensureOfflineDbSeeded();
-  const lot = await offlineDb.products.filter((p) => p.syncStatus !== 'conflict').first();
-  if (!lot) return;
   const now = new Date().toISOString();
-  const mine = { ...lot, unit_price: lot.unitPrice + 5, unitPrice: lot.unitPrice + 5 };
-  const id = await offlineDb.syncQueue.add({
-    idempotencyKey: idempotencyKey('product', 'update', lot.id),
+  await offlineDb.conflicts.add({
+    queueItemId: 0,
     entityType: 'product',
-    entityId: lot.id,
-    entityLabel: lot.title,
-    operation: 'update',
-    payload: mine,
-    status: 'pending',
-    retryCount: 0,
-    createdAt: now,
-    updatedAt: now
+    entityId: 0,
+    entityLabel: 'Sample lot',
+    localData: { title: 'Sample lot', unitPrice: 25, quantityAvailable: 500, status: 'active' },
+    serverData: { title: 'Sample lot', unitPrice: 22, quantityAvailable: 460, status: 'active' },
+    localUpdatedAt: now,
+    serverUpdatedAt: now,
+    status: 'unresolved',
+    detectedAt: now,
+    owner: currentOwner() ?? undefined,
+    sample: true
   });
-  await holdForDecision((await offlineDb.syncQueue.get(id))!, { ...lot, unit_price: lot.unitPrice + 2, quantity_available: Math.max(0, lot.quantityAvailable - 40) }, now, 'Sample: changed here and on the server.');
 }
 
 /* ---------- Bringing the server's records here ---------- */
 
-/** Takes the server's rows, leaving alone anything changed here that has not been sent. */
-async function takeRows<T extends SyncMetaFields & { id: number }>(type: SyncEntityType, rows: T[], keep: (local: T) => Partial<T> = () => ({})): Promise<void> {
+/** Takes the server's rows, leaving alone anything this account changed here and has not sent. */
+async function takeRows<T extends SyncMetaFields & { id: number }>(owner: string, type: SyncEntityType, rows: T[], keep: (local: T) => Partial<T> = () => ({})): Promise<void> {
   const table = tableFor(type) as Table<T, number>;
   await offlineDb.transaction('rw', table, offlineDb.syncQueue, async () => {
-    const waiting = new Set((await offlineDb.syncQueue.where('entityType').equals(type).filter((q) => q.status !== 'completed').toArray()).map((q) => q.entityId));
-    const onServer = new Set(rows.map((r) => r.id));
+    if (currentOwner() !== owner) return; // signed out while the server was answering
+    const waiting = new Set((await offlineDb.syncQueue.where('entityType').equals(type).filter((q) => q.owner === owner && q.status !== 'completed').toArray()).map((q) => q.entityId));
+    const onList = new Set(rows.map((r) => r.id));
     for (const row of rows) {
       if (waiting.has(row.id)) continue;
       const local = await table.get(row.id);
-      if (local && local.syncStatus !== 'synced') continue;
       await table.put({ ...row, ...(local ? keep(local) : {}), syncStatus: 'synced' });
     }
-    // Rows the server no longer has are gone, unless they were made here.
-    await table.filter((r) => r.syncStatus === 'synced' && !onServer.has(r.id)).delete();
+    // Rows the server no longer has are gone, unless they wait to be sent.
+    await table.filter((r) => r.syncStatus === 'synced' && !onList.has(r.id) && !waiting.has(r.id)).delete();
   });
 }
 
 const settled = <T,>(r: PromiseSettledResult<{ success: boolean; data?: T }>): T | null => (r.status === 'fulfilled' && r.value.success ? r.value.data ?? null : null);
 
-/** Reads every admin list from the server into this device. Null when nothing could be read. */
+/** Reads what the signed-in account may see from the server into this device. Null when nothing could be read. */
 export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } | null> {
-  if (!hasConfiguredBackend()) return null;
+  const owner = currentOwner();
+  if (!owner) return null;
   await ensureOfflineDbSeeded();
+  const role = readPersistedSession()?.role;
+  const admin = role === 'admin';
+  const none = Promise.resolve({ success: false });
   const [products, categories, orders, shipments, users, logs] = await Promise.allSettled([
-    AgriHubApi.getAdminProducts(),
-    AgriHubApi.getAdminCategories(),
+    admin ? AgriHubApi.getAdminProducts() : AgriHubApi.getProducts(),
+    admin ? AgriHubApi.getAdminCategories() : AgriHubApi.getCategories(),
     AgriHubApi.getOrders(),
     AgriHubApi.getShipments(),
-    AgriHubApi.getUsers(),
-    AgriHubApi.getAuditLogs(100)
-  ]);
+    // A farmer sees the carriers they can book, and nobody else.
+    admin ? AgriHubApi.getUsers() : role === 'farmer' ? AgriHubApi.getCarriers() : none,
+    admin ? AgriHubApi.getAuditLogs(100) : none
+  ] as Promise<{ success: boolean; data?: any }>[]);
   const now = new Date().toISOString();
   const meta = (at?: string): SyncMetaFields => ({ syncStatus: 'synced', localUpdatedAt: now, serverUpdatedAt: at || now });
   let any = false;
@@ -511,7 +621,7 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
   const productRows = settled<any[]>(products);
   if (productRows) {
     any = true;
-    await takeRows<OfflineProduct>('product', productRows.map((p) => ({
+    await takeRows<OfflineProduct>(owner, 'product', productRows.map((p) => ({
       id: Number(p.id),
       farmer_id: Number(p.farmer_id),
       farmerName: p.farmer?.business_name ? `${p.farmer.name || p.farmer_name} (${p.farmer.business_name})` : p.farmer?.name || p.farmer_name || '',
@@ -525,8 +635,8 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
       unitPrice: Number(p.unit_price || 0),
       unitType: p.unit_type || 'kg',
       quantityAvailable: Number(p.quantity_available || 0),
-      storageTempCelsius: Number(p.storage_temp_celsius ?? 0),
-      isOrganic: Boolean(p.is_organic),
+      storageTempCelsius: Number(p.storage_temp_celsius ?? NaN),
+      isOrganic: Number(p.is_organic) === 1,
       status: p.status || 'active',
       imageUrl: p.image_url || undefined,
       ...meta(p.updated_at || p.created_at)
@@ -536,7 +646,7 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
   const categoryRows = settled<any[]>(categories);
   if (categoryRows) {
     any = true;
-    await takeRows<OfflineCategory>('category', categoryRows.map((c) => ({
+    await takeRows<OfflineCategory>(owner, 'category', categoryRows.map((c) => ({
       id: Number(c.id),
       name: c.name,
       slug: c.slug,
@@ -551,18 +661,23 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
   const orderRows = settled<any[]>(orders);
   if (orderRows) {
     any = true;
-    await takeRows<OfflineOrder>('order', orderRows.map((o) => ({ ...normalizeApiOrderToOrderItem(o), ...meta(o.updated_at || o.created_at) })));
+    await takeRows<OfflineOrder>(owner, 'order', orderRows.map((o) => ({
+      ...normalizeApiOrderToOrderItem(o),
+      // Still without a truck: a carrier sees the goods and the districts, not the buyer or the money.
+      ...(o.needs_carrier ? { openRun: { from: o.pickup_districts ?? [], to: o.delivery_district ?? '', weightKg: o.weight_kg ?? null, tempCelsius: o.storage_temp_celsius ?? null } } : {}),
+      ...meta(o.updated_at || o.created_at)
+    })));
   }
 
   const shipmentRows = settled<any[]>(shipments);
   if (shipmentRows) {
     any = true;
     const byNumber = new Map((await offlineDb.orders.toArray()).map((o) => [o.orderNumber, o]));
-    await takeRows<OfflineShipment>('shipment', shipmentRows.map((s) => ({
+    await takeRows<OfflineShipment>(owner, 'shipment', shipmentRows.map((s) => ({
       id: Number(s.id),
       trackingCode: s.tracking_code,
       orderNumber: s.order_number || '',
-      product: byNumber.get(s.order_number)?.productTitle || s.product_title || s.order_number || '',
+      product: s.cargo || byNumber.get(s.order_number)?.productTitle || s.order_number || '',
       supplierName: s.supplier?.business_name || s.supplier?.name || s.supplier_fleet_name || s.supplier_name || '',
       vehicleNumber: s.vehicle_number || '',
       driverName: s.driver_name || '',
@@ -575,7 +690,7 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
       eta: s.status === 'delivered' ? 'Delivered' : s.estimated_delivery || '',
       etaAt: s.estimated_delivery ? new Date(serverTime(s.estimated_delivery)).toISOString() : undefined,
       checkpoints: Array.isArray(s.checkpoints) && s.checkpoints.length
-        ? s.checkpoints.map((c: any) => ({ time: /(\d{2}:\d{2})/.exec(c.time ?? '')?.[1] ?? '', location: c.location || '', note: c.note || '', at: c.time ? new Date(serverTime(c.time)).toISOString() : undefined, temp: c.temperature_celsius }))
+        ? s.checkpoints.map((c: any) => ({ time: /(\d{2}:\d{2})/.exec(c.time ?? '')?.[1] ?? '', location: c.location || '', note: c.note || '', at: c.time ? new Date(serverTime(c.time)).toISOString() : undefined, temp: c.temperature_celsius, stamp: c.time || undefined }))
         : [
             ...(s.dispatched_at ? [{ time: s.dispatched_at, location: s.origin_hub || '', note: 'Left the hub' }] : []),
             ...(s.delivered_at ? [{ time: s.delivered_at, location: s.destination_hub || '', note: 'Delivered' }] : [])
@@ -587,16 +702,16 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
   const userRows = settled<any[]>(users);
   if (userRows) {
     any = true;
-    await takeRows<OfflineUser>('user', userRows.map((u) => ({
+    await takeRows<OfflineUser>(owner, 'user', userRows.map((u) => ({
       id: Number(u.id),
-      role: u.role,
+      role: u.role ?? 'supplier',
       full_name: u.full_name || '',
       email: u.email || '',
       phone: u.phone || '',
       business_name: u.business_name || '',
       tax_or_nid_no: u.tax_or_nid_no || '',
       address: u.address || '',
-      is_verified: Boolean(u.is_verified),
+      is_verified: u.is_verified === undefined || Boolean(u.is_verified),
       created_at: u.created_at || '',
       ...meta(u.updated_at || u.created_at)
     })));
@@ -606,14 +721,26 @@ export async function pullFromServer(): Promise<{ auditLogs: AuditLogRecord[] } 
   return any || auditLogs ? { auditLogs: auditLogs ?? [] } : null;
 }
 
-/* The public market reads part of the catalogue, so its rows are added without removing any. */
-async function addRows<T extends SyncMetaFields & { id: number }>(table: Table<T, number>, rows: T[]): Promise<void> {
+/* ---------- The public catalogue ---------- */
+
+/** Adds the server's rows. `gone` picks the saved rows that should have been among them and no longer exist. */
+async function addRows<T extends SyncMetaFields & { id: number }>(table: Table<T, number>, rows: T[], gone: (row: T) => boolean): Promise<void> {
   await ensureOfflineDbSeeded();
-  for (const row of rows) {
-    const local = await table.get(row.id);
-    if (!local || local.syncStatus === 'synced') await table.put({ ...local, ...Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)), syncStatus: 'synced' } as T);
-  }
+  await offlineDb.transaction('rw', table, async () => {
+    for (const row of rows) {
+      const local = await table.get(row.id);
+      if (!local || local.syncStatus === 'synced') await table.put({ ...local, ...Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)), syncStatus: 'synced' } as T);
+    }
+    const now = new Set(rows.map((r) => r.id));
+    await table.filter((r) => r.syncStatus === 'synced' && !now.has(r.id) && gone(r)).delete();
+  });
 }
 
-export const mergeServerProductsToDexie = (rows: OfflineProduct[]) => addRows(offlineDb.products, rows);
-export const mergeServerCategoriesToDexie = (rows: OfflineCategory[]) => addRows(offlineDb.categories, rows);
+export function mergeServerProductsToDexie(rows: OfflineProduct[]): Promise<void> {
+  const me = readPersistedSession();
+  // A farmer's workspace asks for their own lots only; the market asks for every lot.
+  const own = me?.role === 'farmer' && rows.every((r) => r.farmer_id === Number(me.id));
+  return addRows(offlineDb.products, me ? rows : rows.filter((r) => r.status !== 'archived'), (r) => !own || r.farmer_id === Number(me.id));
+}
+
+export const mergeServerCategoriesToDexie = (rows: OfflineCategory[]) => addRows(offlineDb.categories, rows, () => true);

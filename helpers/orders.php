@@ -47,6 +47,12 @@ function paymentAfter(string $orderStatus, string $method, string $payment): str
     return $orderStatus !== 'placed' && $method !== 'cod' && $payment === 'pending' ? 'escrow_held' : $payment;
 }
 
+function orderHoldsGoodsOf(PDO $pdo, int $orderId, int $farmerId): bool {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? AND p.farmer_id = ?');
+    $stmt->execute([$orderId, $farmerId]);
+    return (int)$stmt->fetchColumn() > 0;
+}
+
 /** Call inside a transaction with the order row locked. Puts stock back when the order is cancelled. */
 function moveOrder(PDO $pdo, array $order, string $status): string {
     if ($status === 'cancelled') {

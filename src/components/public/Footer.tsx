@@ -44,6 +44,9 @@ export default function Footer() {
                   {links.map(([to, label]) => (
                     <li key={to}><Link to={to} className="inline-flex min-h-10 items-center underline-offset-4 hover:text-mustard hover:underline">{label}</Link></li>
                   ))}
+                  {links.some(([to]) => to === '/contact') && (
+                    <li><button type="button" onClick={() => window.dispatchEvent(new Event('agrihub:ask'))} className="inline-flex min-h-10 items-center underline-offset-4 hover:text-mustard hover:underline">{tr('Ask the assistant', 'সহায়ককে জিজ্ঞাসা করুন')}</button></li>
+                  )}
                 </ul>
               </nav>
             ))}

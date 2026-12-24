@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { useConsoleSettings } from '../../lib/consoleSettings';
-import type { OfflineOrder, OfflineProduct, OfflineShipment } from '../../lib/offlineDb';
+import { onServer, type OfflineOrder, type OfflineProduct, type OfflineShipment } from '../../lib/offlineDb';
 import { canMoveOrder, stockStatus } from '../../lib/orderFlow';
 import type { OrderItem } from '../../mockData';
 import { Chip, Dialog, EmptyState } from '../../ui';
@@ -16,12 +16,14 @@ import { formatPaymentMethodLabel } from '../../utils/invoiceGenerator';
 import { lotTitle, placeText } from '../market/names';
 import { etaText, RUN_STATUS } from '../network/run';
 import BookTruck from './BookTruck';
-import { Desk, Tasks, useActions, type Task } from './kit';
-import LotForm, { lotPayload, numberIn } from './LotForm';
+import { blockedOn, Desk, moneyBack, Tasks, useActions, type Task } from './kit';
+import LotForm, { lotPayload } from './LotForm';
+import { num } from './validate';
 import ProfilePanel from './ProfilePanel';
 import type { Records } from './records';
 import { personText } from './roles';
 import StageLine from './StageLine';
+import { useUnsent } from './Unsent';
 
 interface Mine { order: OfflineOrder; lines: { title: string; batch: string; quantity: number; unit: string; total: number }[]; amount: number; shared: boolean; truck?: OfflineShipment }
 
@@ -61,8 +63,9 @@ export default function FarmerDesk({ user, records }: { user: any; records: Reco
     return run(`lot-${lot.id}`, () => saveProductOfflineFirst(next, 'update', lotPayload(next)), done);
   };
 
+  const blocked = blockedOn(user);
   const step = (o: Mine) => {
-    const wait = busy !== null;
+    const wait = busy !== null || blocked;
     if (o.order.orderStatus === 'placed') {
       return (
         <>
@@ -87,14 +90,14 @@ export default function FarmerDesk({ user, records }: { user: any; records: Reco
   }
   for (const l of live) {
     const name = lotTitle(l.title, language), left = l.expiryDate ? -(daysSince(l.expiryDate) ?? -99) : 99;
-    const edit = <button type="button" onClick={() => setForm(l)} className="agri-btn agri-btn-secondary">{tr('Update lot', 'লট বদলান')}</button>;
+    const edit = <button type="button" disabled={blocked} onClick={() => setForm(l)} className="agri-btn agri-btn-secondary">{tr('Update lot', 'লট বদলান')}</button>;
     if (l.quantityAvailable <= 0) tasks.push({ key: `l-${l.id}`, tone: 'chili', ask: tr(`${name} has sold out`, `${name} শেষ হয়ে গেছে`), detail: tr('Add stock, or take the lot off the market.', 'পরিমাণ যোগ করুন, অথবা বাজার থেকে সরান।'), action: edit });
     else if (left <= 3) tasks.push({ key: `l-${l.id}`, tone: 'chili', ask: left < 0 ? tr(`${name} is past its sell-by date`, `${name} বিক্রির তারিখ পেরিয়ে গেছে`) : tr(`${name} must sell by ${formatDate(l.expiryDate, 'en', { year: false })}`, `${formatDate(l.expiryDate, 'bn', { year: false })}-এর মধ্যে ${name} বিক্রি করতে হবে`), detail: tr(`${formatQuantity(l.quantityAvailable, l.unitType, 'en')} left at ${money(l.unitPrice)}. A lower price may move it.`, `${formatQuantity(l.quantityAvailable, l.unitType, 'bn')} বাকি, দাম ${money(l.unitPrice)}। দাম কমালে বিক্রি বাড়তে পারে।`), action: edit });
     else if (l.quantityAvailable <= lowStock) tasks.push({ key: `l-${l.id}`, tone: 'grain', ask: tr(`Only ${formatQuantity(l.quantityAvailable, l.unitType, 'en')} of ${name} left`, `${name} বাকি মাত্র ${formatQuantity(l.quantityAvailable, l.unitType, 'bn')}`), detail: tr('Add stock if you have more.', 'আরও থাকলে যোগ করুন।'), action: edit });
   }
 
   const held = orders.filter((o) => o.order.paymentStatus === 'escrow_held'), paid = orders.filter((o) => o.order.paymentStatus === 'paid'), due = open.filter((o) => o.order.paymentStatus === 'pending');
-  const n = tasks.length, add = <button type="button" onClick={() => setForm('new')} className="agri-btn agri-btn-primary"><Plus className="size-4" strokeWidth={2} />{tr('Add a lot', 'লট দিন')}</button>;
+  const n = tasks.length, add = <button type="button" disabled={blocked} onClick={() => setForm('new')} className="agri-btn agri-btn-primary"><Plus className="size-4" strokeWidth={2} />{tr('Add a lot', 'লট দিন')}</button>;
 
   const today = lots.length === 0 ? (
     <EmptyState title={tr('Start with one lot', 'একটি লট দিয়ে শুরু করুন')} action={add}>{tr('Say what you have, how much, and your price. Buyers see it in the market at once.', 'কী আছে, কতটা আছে আর দাম কত জানান। ক্রেতারা সাথে সাথেই বাজারে দেখবেন।')}</EmptyState>
@@ -112,10 +115,12 @@ export default function FarmerDesk({ user, records }: { user: any; records: Reco
     <>
       <Desk
         user={user}
+        run={run}
+        busy={busy}
         title={n ? <>{tr(`${n} ${n === 1 ? 'thing needs' : 'things need'} you`, `${formatNumber(n, 'bn')}টি কাজ`)} <em className="text-grain">{tr('today', 'আজ')}</em></> : <>{tr('All clear', 'আজ সব')} <em className="text-grain">{tr('for today', 'গোছানো')}</em></>}
         tabs={[
           { id: 'today', label: tr('Today', 'আজ'), count: n, panel: today },
-          { id: 'lots', label: tr('My lots', 'আমার লট'), count: live.length, panel: <Lots lots={lots} busy={busy} add={add} onEdit={setForm} save={saveLot} /> },
+          { id: 'lots', label: tr('My lots', 'আমার লট'), count: live.length, panel: <Lots lots={lots} blocked={blocked} busy={busy} add={add} onEdit={setForm} save={saveLot} /> },
           { id: 'orders', label: tr('Orders', 'অর্ডার'), count: open.length, panel: <Orders orders={orders} step={step} money={money} /> },
           { id: 'profile', label: tr('Profile', 'প্রোফাইল'), panel: <ProfilePanel run={run} busy={busy} /> }
         ]}
@@ -128,7 +133,7 @@ export default function FarmerDesk({ user, records }: { user: any; records: Reco
         title={tr('Turn this order down?', 'অর্ডারটি ফিরিয়ে দেবেন?')}
         footer={<div className="flex flex-wrap gap-2"><button type="button" disabled={busy !== null} onClick={async () => { if (await move(refusing!, 'cancelled', tr('Order cancelled. The goods are back on sale.', 'অর্ডার বাতিল হয়েছে। পণ্য আবার বিক্রিতে।'))) setRefusing(null); }} className="agri-btn agri-btn-danger">{tr('Cancel the order', 'অর্ডার বাতিল করুন')}</button><button type="button" onClick={() => setRefusing(null)} className="agri-btn agri-btn-secondary">{tr('Keep it', 'থাক')}</button></div>}
       >
-        {refusing && <p className="leading-relaxed text-ink-2">{tr(`${refusing.order.buyerName} will see the order as cancelled and any payment is marked refunded. ${goods(refusing)} goes back on sale.`, `${personText(refusing.order.buyerName, 'bn')} অর্ডারটি বাতিল দেখবেন, আর দেওয়া টাকা ফেরত হিসেবে চিহ্নিত হবে। ${goods(refusing)} আবার বিক্রিতে যাবে।`)}{refusing.shared && ` ${tr('The order also has goods from other growers; they are cancelled too.', 'এই অর্ডারে অন্য চাষির পণ্যও আছে; সেগুলোও বাতিল হবে।')}`}</p>}
+        {refusing && <p className="leading-relaxed text-ink-2">{tr(`${refusing.order.buyerName} will see the order as cancelled. ${goods(refusing)} goes back on sale.`, `${personText(refusing.order.buyerName, 'bn')} অর্ডারটি বাতিল দেখবেন। ${goods(refusing)} আবার বিক্রিতে যাবে।`)} {moneyBack(refusing.order.paymentStatus, tr)}{refusing.shared && ` ${tr('The order also has goods from other growers; they are cancelled too.', 'এই অর্ডারে অন্য চাষির পণ্যও আছে; সেগুলোও বাতিল হবে।')}`}</p>}
       </Dialog>
       {note}
     </>
@@ -166,7 +171,7 @@ function MoneyFlow({ held, paid, due, counts }: { held: number; paid: number; du
   const rows = [
     { label: tr('Paid to you', 'আপনি পেয়েছেন'), v: paid, c: counts[2], tone: 'bg-leaf', say: tr('delivered', 'পৌঁছেছে') },
     { label: tr('Held until delivery', 'পৌঁছানো পর্যন্ত আটকে'), v: held, c: counts[1], tone: 'bg-mustard', say: tr('on the way', 'চলছে') },
-    { label: tr('Not paid yet', 'এখনো দেওয়া হয়নি'), v: due, c: counts[0], tone: 'bg-ink-3', say: tr('payment to come', 'টাকা আসবে') }
+    { label: tr('Not paid yet', 'এখনও দেওয়া হয়নি'), v: due, c: counts[0], tone: 'bg-ink-3', say: tr('payment to come', 'টাকা আসবে') }
   ];
   return (
     <section aria-labelledby="money-h">
@@ -185,13 +190,15 @@ function MoneyFlow({ held, paid, due, counts }: { held: number; paid: number; du
   );
 }
 
-function Lots({ lots, busy, add, onEdit, save }: { lots: OfflineProduct[]; busy: string | null; add: ReactNode; onEdit: (l: OfflineProduct) => void; save: (l: OfflineProduct, c: Partial<OfflineProduct>, done: string) => Promise<boolean> }) {
+function Lots({ lots, blocked, busy, add, onEdit, save }: { lots: OfflineProduct[]; blocked: boolean; busy: string | null; add: ReactNode; onEdit: (l: OfflineProduct) => void; save: (l: OfflineProduct, c: Partial<OfflineProduct>, done: string) => Promise<boolean> }) {
   const { language, tr } = useLanguage();
   const [old, setOld] = useState(false);
+  const unsent = useUnsent('product');
   const { lowStock } = useConsoleSettings();
   const live = lots.filter((l) => l.status !== 'archived'), archived = lots.filter((l) => l.status === 'archived');
   const shown = old ? archived : live;
-  const worth = live.reduce((a, l) => a + l.quantityAvailable * l.unitPrice, 0);
+  // A lot the server has not numbered is on sale nowhere yet.
+  const worth = live.filter((l) => !onServer || l.id > 0).reduce((a, l) => a + l.quantityAvailable * l.unitPrice, 0);
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -208,28 +215,29 @@ function Lots({ lots, busy, add, onEdit, save }: { lots: OfflineProduct[]; busy:
       ) : (
         <ul className="mt-6 border-t border-line">
           {shown.map((l) => {
-            const name = lotTitle(l.title, language), wait = busy === `lot-${l.id}`;
+            const name = lotTitle(l.title, language), wait = busy === `lot-${l.id}`, open = unsent(l.id);
             return (
-              <li key={l.id} className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line py-5 transition-opacity md:grid-cols-[6rem_minmax(0,1fr)_10rem_10rem_auto] md:items-center md:gap-x-6 ${wait ? 'opacity-60' : ''}`}>
+              <li key={l.id} className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line py-5 transition-opacity lg:grid-cols-[6rem_minmax(0,1fr)_10rem_10rem_auto] lg:items-center lg:gap-x-6 ${wait ? 'opacity-60' : ''}`}>
                 <div className="aspect-square overflow-hidden"><CropArt title={l.title} category={l.category} imageUrl={l.imageUrl} /></div>
                 <div className="min-w-0">
                   <h2 className="display text-xl leading-tight sm:text-2xl"><Link to={`/marketplace/${l.batchNumber}`} className="underline-offset-4 hover:underline">{name}</Link></h2>
                   <p className="mt-1 break-all font-mono text-sm text-ink-3">{l.batchNumber}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
-                    <span>{tr('Harvested', 'তোলা')} {formatDate(l.harvestDate, language, { year: false })}</span><span>{formatTemp(l.storageTempCelsius, language)}</span>
-                    {l.isOrganic && <Chip tone="leaf">{tr('Organic', 'জৈব')}</Chip>}
+                    <span>{tr('Harvested', 'তোলা')} {formatDate(l.harvestDate, language, { year: false })}</span>{Number.isFinite(l.storageTempCelsius) && <span>{formatTemp(l.storageTempCelsius, language)}</span>}
+                    {l.isOrganic && <Chip tone="leaf">{tr('Organic', 'অর্গানিক')}</Chip>}
                     {l.status !== 'archived' && (l.quantityAvailable <= 0 ? <Chip tone="chili">{tr('Sold out', 'শেষ')}</Chip> : l.quantityAvailable <= lowStock && <Chip tone="grain">{tr('Running low', 'কমে এসেছে')}</Chip>)}
                   </p>
+                  {open && <p className={`mt-1 text-sm font-semibold ${open.refused ? 'text-chili' : 'text-grain'}`}>{open.text}</p>}
                 </div>
-                <div className="col-span-2 grid grid-cols-2 gap-4 md:contents">
-                  <Editable label={tr(`Amount of ${name}`, `${name}, পরিমাণ`)} caption={tr('In stock', 'মজুদ')} value={l.quantityAvailable} show={formatQuantity(l.quantityAvailable, l.unitType, language)} min={0} step={l.unitType === 'kg' || l.unitType === 'liter' ? 50 : 1} onSave={(v) => save(l, { quantityAvailable: v }, tr(`${name}: ${formatQuantity(v, l.unitType, 'en')} in stock.`, `${name}: মজুদ ${formatQuantity(v, l.unitType, 'bn')}।`))} />
-                  <Editable label={tr(`Price of ${name}`, `${name}, দাম`)} caption={tr(`Price per ${l.unitType}`, `প্রতি ${formatUnit(l.unitType, 'bn')} দাম`)} value={l.unitPrice} show={formatCurrency(l.unitPrice, language)} min={0.01} step={1} onSave={(v) => save(l, { unitPrice: v }, tr(`${name}: ${formatCurrency(v, 'en')} for one ${l.unitType}.`, `${name}: প্রতি ${formatUnit(l.unitType, 'bn')} ${formatCurrency(v, 'bn')}।`))} />
+                <div className="col-span-2 grid grid-cols-2 gap-4 lg:contents">
+                  <Editable blocked={blocked} label={tr(`Amount of ${name}`, `${name}, পরিমাণ`)} caption={tr('In stock', 'মজুত')} value={l.quantityAvailable} show={formatQuantity(l.quantityAvailable, l.unitType, language)} min={0} step={l.unitType === 'kg' || l.unitType === 'liter' ? 50 : 1} onSave={(v) => save(l, { quantityAvailable: v }, tr(`${name}: ${formatQuantity(v, l.unitType, 'en')} in stock.`, `${name}: মজুত ${formatQuantity(v, l.unitType, 'bn')}।`))} />
+                  <Editable blocked={blocked} label={tr(`Price of ${name}`, `${name}, দাম`)} caption={tr(`Price per ${l.unitType}`, `প্রতি ${formatUnit(l.unitType, 'bn')} দাম`)} value={l.unitPrice} show={formatCurrency(l.unitPrice, language)} min={0.01} step={1} onSave={(v) => save(l, { unitPrice: v }, tr(`${name}: ${formatCurrency(v, 'en')} for one ${l.unitType}.`, `${name}: প্রতি ${formatUnit(l.unitType, 'bn')} ${formatCurrency(v, 'bn')}।`))} />
                 </div>
-                <div className="col-span-2 flex flex-wrap gap-1 md:col-span-1 md:flex-col md:items-start">
-                  <button type="button" onClick={() => onEdit(l)} className="agri-btn agri-btn-secondary agri-btn-sm min-h-11!">{tr('Edit', 'বদলান')}</button>
+                <div className="col-span-2 flex flex-wrap gap-1 lg:col-span-1 lg:flex-col lg:items-start">
+                  <button type="button" disabled={blocked} onClick={() => onEdit(l)} className="agri-btn agri-btn-secondary agri-btn-sm min-h-11!">{tr('Edit', 'বদলান')}</button>
                   {l.status === 'archived'
-                    ? <button type="button" disabled={busy !== null} onClick={() => save(l, { status: stockStatus(l.quantityAvailable, 'active', lowStock) }, tr(`${name} is back on sale.`, `${name} আবার বিক্রিতে।`))} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11!">{tr('Put back on sale', 'আবার বিক্রিতে দিন')}</button>
-                    : <button type="button" disabled={busy !== null} onClick={() => save(l, { status: 'archived' }, tr(`${name} is off the market.`, `${name} বাজার থেকে সরানো হয়েছে।`))} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11!">{tr('Take off', 'সরিয়ে নিন')}</button>}
+                    ? <button type="button" disabled={busy !== null || blocked} onClick={() => save(l, { status: stockStatus(l.quantityAvailable, 'active', lowStock) }, tr(`${name} is back on sale.`, `${name} আবার বিক্রিতে।`))} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11!">{tr('Put back on sale', 'আবার বিক্রিতে দিন')}</button>
+                    : <button type="button" disabled={busy !== null || blocked} onClick={() => save(l, { status: 'archived' }, tr(`${name} is off the market.`, `${name} বাজার থেকে সরানো হয়েছে।`))} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11!">{tr('Take off', 'সরিয়ে নিন')}</button>}
                 </div>
               </li>
             );
@@ -241,10 +249,10 @@ function Lots({ lots, busy, add, onEdit, save }: { lots: OfflineProduct[]; busy:
 }
 
 /** A figure that turns into a field when pressed. Enter saves, Escape leaves it as it was. */
-function Editable({ label, caption, value, show, min, step, onSave }: { label: string; caption: string; value: number; show: string; min: number; step: number; onSave: (v: number) => Promise<boolean> }) {
+function Editable({ blocked, label, caption, value, show, min, step, onSave }: { blocked: boolean; label: string; caption: string; value: number; show: string; min: number; step: number; onSave: (v: number) => Promise<boolean> }) {
   const { tr } = useLanguage();
   const [text, setText] = useState<string | null>(null);
-  const v = text === null ? value : numberIn(text), bad = text !== null && !(v >= min);
+  const v = text === null ? value : num(text), bad = text !== null && !(v >= min);
   const nudge = (by: number) => setText(String(Math.max(0, Math.round(((Number.isFinite(v) ? v : value) + by) * 100) / 100)));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -253,7 +261,7 @@ function Editable({ label, caption, value, show, min, step, onSave }: { label: s
   };
   if (text === null) {
     return (
-      <button type="button" onClick={() => setText(String(value))} className="group min-h-11 justify-self-start text-left">
+      <button type="button" disabled={blocked} onClick={() => setText(String(value))} className="group min-h-11 justify-self-start text-left">
         <span className="block text-sm text-ink-3">{caption}</span>
         <span className="display border-b border-dashed border-ink-3 text-xl tabular-nums group-hover:border-solid group-hover:border-grain group-hover:text-grain">{show}</span>
         <span className="sr-only">, {label}. {tr('Change', 'বদলান')}</span>
@@ -261,7 +269,7 @@ function Editable({ label, caption, value, show, min, step, onSave }: { label: s
     );
   }
   return (
-    <form onSubmit={submit} noValidate className="max-md:col-span-2" onKeyDown={(e) => e.key === 'Escape' && setText(null)}>
+    <form onSubmit={submit} noValidate className="max-lg:col-span-2" onKeyDown={(e) => e.key === 'Escape' && setText(null)}>
       <span className="block text-sm text-ink-3">{caption}</span>
       <span className="mt-1 flex">
         <button type="button" aria-label={tr('Less', 'কম')} onClick={() => nudge(-step)} className="min-h-11 w-11 shrink-0 border border-r-0 border-ink-3 text-lg hover:bg-sunken">−</button>
@@ -276,12 +284,13 @@ function Editable({ label, caption, value, show, min, step, onSave }: { label: s
 
 function Orders({ orders, step, money }: { orders: Mine[]; step: (o: Mine) => ReactNode; money: (n: number) => string }) {
   const { language, tr } = useLanguage();
-  if (!orders.length) return <EmptyState title={tr('No orders yet', 'এখনো কোনো অর্ডার নেই')}>{tr('When a buyer orders one of your lots, it appears here and under Today.', 'কেউ আপনার লট অর্ডার করলে এখানে ও “আজ” ট্যাবে দেখবেন।')}</EmptyState>;
-  const pay: Record<OrderItem['paymentStatus'], string> = { paid: tr('Paid to you', 'আপনি পেয়েছেন'), escrow_held: tr('Held until delivery', 'পৌঁছানো পর্যন্ত আটকে'), pending: tr('Not paid yet', 'এখনো দেওয়া হয়নি'), refunded: tr('Refunded to the buyer', 'ক্রেতাকে ফেরত') };
+  if (!orders.length) return <EmptyState title={tr('No orders yet', 'এখনও কোনো অর্ডার নেই')}>{tr('When a buyer orders one of your lots, it appears here and under Today.', 'কেউ আপনার লট অর্ডার করলে এখানে ও “আজ” ট্যাবে দেখবেন।')}</EmptyState>;
+  const unsent = useUnsent('order');
+  const pay: Record<OrderItem['paymentStatus'], string> = { paid: tr('Paid to you', 'আপনি পেয়েছেন'), escrow_held: tr('Held until delivery', 'পৌঁছানো পর্যন্ত আটকে'), pending: tr('Not paid yet', 'এখনও দেওয়া হয়নি'), refunded: tr('Refunded to the buyer', 'ক্রেতাকে ফেরত') };
   return (
     <ul className="border-t border-line">
       {orders.map((o) => {
-        const { order, truck } = o;
+        const { order, truck } = o, open = unsent(order.id);
         return (
           <li key={order.id} className="grid gap-x-10 gap-y-5 border-b border-line py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <div className="min-w-0">
@@ -293,7 +302,8 @@ function Orders({ orders, step, money }: { orders: Mine[]; step: (o: Mine) => Re
             </div>
             <div>
               <StageLine status={order.orderStatus} late={truck?.status === 'delayed'} />
-              <p className="mt-4 text-ink-2">{pay[order.paymentStatus]}, {formatPaymentMethodLabel(order.paymentMethod, language)}</p>
+              <p className="mt-4 text-ink-2">{order.orderStatus === 'cancelled' && order.paymentStatus === 'pending' ? tr('Nothing was paid', 'কোনো টাকা দেওয়া হয়নি') : pay[order.paymentStatus]}, {formatPaymentMethodLabel(order.paymentMethod, language)}</p>
+              {open && <p className={`mt-1 font-semibold ${open.refused ? 'text-chili' : 'text-grain'}`}>{open.text}</p>}
               {truck && order.orderStatus !== 'delivered' && <p className="mt-1 text-ink-2">{placeText(personText(truck.supplierName, language), language)}: {tr(...RUN_STATUS[truck.status])}, {etaText(truck, language)}</p>}
               {order.orderStatus !== 'cancelled' && <div className="mt-4 flex flex-wrap gap-2">{step(o)}{order.buyerPhone && canMoveOrder(order.orderStatus, 'cancelled') && <a href={`tel:${order.buyerPhone.replace(/[^+\d]/g, '')}`} className="agri-btn agri-btn-ghost">{tr('Call the buyer', 'ক্রেতাকে ফোন')}</a>}</div>}
             </div>

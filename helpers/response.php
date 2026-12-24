@@ -72,16 +72,18 @@ function requireMethod(string ...$methods): void {
 
 /** Sends the reply and ends the request. */
 function sendJsonResponse(bool $success, $data = null, string $message = '', int $statusCode = 200, array $extra = []): void {
-    $body = json_encode([
+    $encode = fn($data): string => (string)json_encode([
         'success'   => $success,
         'message'   => $message,
         'data'      => $data,
         'timestamp' => date('Y-m-d H:i:s')
     ] + $extra, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
-    finishIdempotentRequest($success, $statusCode, (string)$body);
+    // The stored reply would keep a new member's password readable, so a retry is answered without it.
+    $kept = is_array($data) ? array_diff_key($data, ['temporary_password' => true]) : $data;
+    finishIdempotentRequest($success, $statusCode, $encode($kept));
     http_response_code($statusCode);
-    echo $body;
+    echo $encode($data);
     exit;
 }
 
@@ -223,6 +225,13 @@ function requireRole(string ...$roles): array {
     return $member;
 }
 
+/** Farmers and carriers trade only after an admin has checked them. */
+function requireVerified(array $member): void {
+    if (!$member['is_verified'] && in_array($member['role'], ['farmer', 'supplier'], true)) {
+        sendJsonResponse(false, null, 'We check new farmers and carriers first. You can do this once your account is verified.', 403, ['code' => 'unverified']);
+    }
+}
+
 /* ---------- Safe retries ---------- */
 
 function beginIdempotentRequest(int $userId): void {
@@ -274,6 +283,10 @@ function finishIdempotentRequest(bool $success, int $statusCode, string $body): 
             $pdo->prepare('UPDATE idempotency_keys SET status_code = ?, response = ? WHERE user_id = ? AND idempotency_key = ?')
                 ->execute([$statusCode, $body, $userId, $key]);
         } else {
+            // Left open, the transaction would take the key's removal back with it.
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $pdo->prepare('DELETE FROM idempotency_keys WHERE user_id = ? AND idempotency_key = ?')->execute([$userId, $key]);
         }
     } catch (Throwable $e) {

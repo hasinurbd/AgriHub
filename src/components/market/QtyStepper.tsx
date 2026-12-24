@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatQuantity, formatUnit, toBanglaDigits } from '../../utils/formatters';
-import { latinDigits } from '../portal/validate';
+import { readNumber } from '../../utils/number';
 
 /** How much one press adds: 10 kg or liters, one crate. */
 export const stepFor = (unit: string, max: number) => (/^(kg|lit(er|re))$/i.test(unit) && max >= 20 ? 10 : 1);
@@ -16,6 +16,7 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
   const show = (n: number) => (language === 'bn' ? toBanglaDigits(n) : String(n));
   const [draft, setDraft] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [odd, setOdd] = useState(false);
   const now = useRef(value);
   now.current = value;
   const timer = useRef(0);
@@ -30,7 +31,7 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
     }
   };
   // From 1, +10 lands on 10 and not 11.
-  const nudge = (d: 1 | -1) => set(d > 0 ? (Math.floor(now.current / step) + 1) * step : (Math.ceil(now.current / step) - 1) * step);
+  const nudge = (d: 1 | -1) => (setOdd(false), set(d > 0 ? (Math.floor(now.current / step) + 1) * step : (Math.ceil(now.current / step) - 1) * step));
   const stop = () => window.clearTimeout(timer.current);
   const hold = (d: 1 | -1) => {
     let wait = 420;
@@ -43,10 +44,10 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
   };
   useEffect(() => stop, []);
   useEffect(() => {
-    if (!over) return;
-    const t = window.setTimeout(() => setOver(false), 4000);
+    if (!over && !odd) return;
+    const t = window.setTimeout(() => { setOver(false); setOdd(false); }, 5000);
     return () => window.clearTimeout(t);
-  }, [over]);
+  }, [over, odd]);
 
   const h = size === 'sm' ? 'h-11 sm:h-10' : 'h-12';
   const btn = `grid ${h} w-11 shrink-0 place-items-center text-ink-2 transition-colors hover:bg-ink hover:text-canvas disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-2 touch-manipulation select-none`;
@@ -73,9 +74,11 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
             value={draft ?? show(value)}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
-              const digits = latinDigits(e.target.value).replace(/\D/g, '').slice(0, 7);
-              setDraft(digits ? show(Number(digits)) : '');
-              if (digits) set(Number(digits));
+              const text = e.target.value.replace(/[^\d০-৯.,-]/g, '').slice(0, 9);
+              const n = readNumber(text);
+              setDraft(text);
+              setOdd(text !== '' && (n === null || n < 1 || !Number.isInteger(n)));
+              if (n !== null && n >= 1) set(Math.floor(n));
             }}
             onBlur={() => setDraft(null)}
             onKeyDown={(e) => {
@@ -92,8 +95,8 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
         </label>
         <button {...press(1)} disabled={value >= max} aria-label={tr(`More ${name}`, `${name} বাড়ান`)}><Plus className="size-4" strokeWidth={1.75} /></button>
       </div>
-      <p role="status" className={over ? 'mt-1 text-sm text-chili' : 'sr-only'}>
-        {over ? tr(`Only ${formatQuantity(max, unit, 'en')} left in this lot.`, `এই লটে আর আছে ${formatQuantity(max, unit, 'bn')}।`) : ''}
+      <p role="status" className={over || odd ? 'mt-1 text-sm text-chili' : 'sr-only'}>
+        {over ? tr(`Only ${formatQuantity(max, unit, 'en')} left in this lot.`, `এই লটে আর আছে ${formatQuantity(max, unit, 'bn')}।`) : odd ? tr(`Whole ${unit} only. Set to ${formatQuantity(value, unit, 'en')}.`, `পূর্ণ সংখ্যায় দিন। এখন ${formatQuantity(value, unit, 'bn')} ধরা আছে।`) : ''}
       </p>
     </div>
   );

@@ -20,7 +20,7 @@ const S = (en: string, bn: string, lon: number, lat: number, also?: string[]): S
 export const STOPS = {
   dhaka: S('Dhaka', 'ঢাকা', 90.4, 23.77, ['tejgaon', 'gulshan', 'banani', 'mirpur', 'uttara', 'dhanmondi', 'motijheel', 'bashundhara', 'savar']),
   postogola: S('Postogola Bridge', 'পোস্তগোলা সেতু', 90.43, 23.68),
-  munshiganj: S('Munshiganj', 'মুন্সিগঞ্জ', 90.5, 23.53),
+  munshiganj: S('Munshiganj', 'মুন্সীগঞ্জ', 90.5, 23.53),
   narayanganj: S('Narayanganj', 'নারায়ণগঞ্জ', 90.5, 23.62, ['chashara']),
   gazipur: S('Gazipur', 'গাজীপুর', 90.4, 23.99, ['tongi']),
   chandra: S('Chandra', 'চন্দ্রা', 90.22, 24.05, ['kaliakair']),

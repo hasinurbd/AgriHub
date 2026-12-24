@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { hasConfiguredBackend } from '../api';
 import {
   INITIAL_CATEGORIES,
   INITIAL_LOGISTICS,
@@ -14,6 +15,7 @@ import {
   type WarehouseItem
 } from '../mockData';
 import type { DocsDocumentState } from '../types/docs';
+import { isOldSample } from './oldSample';
 
 export type SyncEntityType =
   | 'product'
@@ -40,7 +42,10 @@ export interface SyncMetaFields {
 export type OfflineProduct = ProductItem & SyncMetaFields;
 export type OfflineCategory = CategoryItem & SyncMetaFields;
 export type OfflineUser = UserItem & SyncMetaFields;
-export type OfflineOrder = OrderItem & SyncMetaFields;
+export type OfflineOrder = OrderItem & SyncMetaFields & {
+  /** Set while the order waits for a truck and a carrier may take it. */
+  openRun?: { from: string[]; to: string; weightKg: number | null; tempCelsius: number | null };
+};
 export type OfflineShipment = LogisticsShipment & SyncMetaFields & {
   /** The arrival time as a moment; `eta` holds the same in words. */
   etaAt?: string;
@@ -59,6 +64,12 @@ export interface SyncQueueItem {
   status: QueueItemStatus;
   retryCount: number;
   lastError?: string;
+  /** The server's short name for the reason, such as "unverified". */
+  errorCode?: string;
+  /** The server account that made the change. Nobody else's sign-in sends or shows it. */
+  owner?: string;
+  /** The record as its owner left it, kept while they are signed out. */
+  row?: Record<string, any>;
   createdAt: string;
   updatedAt: string;
 }
@@ -77,6 +88,9 @@ export interface SyncConflictRecord {
   resolution?: 'local' | 'server' | 'merge';
   detectedAt: string;
   resolvedAt?: string;
+  owner?: string;
+  /** Made up to try the choice screen: it belongs to no record. */
+  sample?: boolean;
 }
 
 export interface SyncLogEntry {
@@ -101,6 +115,8 @@ export interface ActivityEntry {
   createdAt: string;
 }
 
+const DEVICE_DB = 'agrihub_offline_v1';
+
 export class AgriHubOfflineDB extends Dexie {
   products!: Table<OfflineProduct, number>;
   categories!: Table<OfflineCategory, number>;
@@ -114,8 +130,8 @@ export class AgriHubOfflineDB extends Dexie {
   docsState!: Table<DocsDocumentState, string>;
   activity!: Table<ActivityEntry, number>;
 
-  constructor() {
-    super('agrihub_offline_v1');
+  constructor(name = DEVICE_DB) {
+    super(name);
 
     this.version(1).stores({
       products: 'id, category_id, farmer_id, batchNumber, status, syncStatus, localUpdatedAt',
@@ -146,26 +162,33 @@ export class AgriHubOfflineDB extends Dexie {
   }
 }
 
-export const offlineDb = new AgriHubOfflineDB();
+/** True when this page works with a server. A new address applies when the page loads again. */
+export const onServer = hasConfiguredBackend();
+
+/* A server's records and this browser's own (samples, local accounts and what they changed) are kept in two
+   databases, so neither ever shows up in the other. */
+export const offlineDb = new AgriHubOfflineDB(onServer ? 'agrihub_server_v1' : DEVICE_DB);
+
+/* Warehouses and the edited guide exist in this browser only, whether or not there is a server. */
+const deviceDb = onServer ? new AgriHubOfflineDB() : offlineDb;
+offlineDb.warehouses = deviceDb.warehouses;
+offlineDb.docsState = deviceDb.docsState;
 
 /** Raise this when the sample records change shape or meaning. */
 const SEED_VERSION = '2';
 const SEED_VERSION_KEY = 'agrihub_seed_version';
 
-/* Browsers that hold an older sample get the new one. Records a person made or changed
-   (anything not marked synced) are kept, and a browser with a configured backend is left alone. */
+/* Browsers that hold the first site's sample get the new one. Only its untouched records go: whatever a
+   person made or changed stays, however it was marked. */
 async function replaceOldSample(): Promise<boolean> {
-  let seen: string | null = SEED_VERSION;
   try {
-    seen = localStorage.getItem(SEED_VERSION_KEY);
-    if (seen === SEED_VERSION) return false;
+    if (localStorage.getItem(SEED_VERSION_KEY) === SEED_VERSION) return false;
     localStorage.setItem(SEED_VERSION_KEY, SEED_VERSION);
-    if (localStorage.getItem('agrihub_api_base')) return false;
   } catch {
     return false;
   }
   for (const table of [offlineDb.products, offlineDb.categories, offlineDb.users, offlineDb.orders, offlineDb.shipments, offlineDb.warehouses] as Table<any, number>[]) {
-    await table.filter((row) => row.syncStatus === 'synced').delete();
+    await table.filter((row) => row.syncStatus === 'synced' && isOldSample(row)).delete();
   }
   return true;
 }
@@ -183,6 +206,14 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
 
   seedingPromise = (async () => {
     try {
+      if (onServer) {
+        // Members, lots and orders come from the server; only the places trucks load at are kept here.
+        if ((await offlineDb.warehouses.count()) === 0) {
+          const now = new Date().toISOString();
+          await offlineDb.warehouses.bulkPut(INITIAL_WAREHOUSES.map((w) => ({ ...w, syncStatus: 'synced' as const, localUpdatedAt: now, serverUpdatedAt: now })));
+        }
+        return;
+      }
       const refreshed = await replaceOldSample();
       const [productCount, categoryCount, logCount] = await Promise.all([
         offlineDb.products.count(),

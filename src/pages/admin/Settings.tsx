@@ -6,12 +6,13 @@ import { SyncMonitor } from '../../components/admin/SyncMonitor';
 import { useForm } from '../../components/admin/useForm';
 import { PasswordInput, PasswordStrength } from '../../components/portal/PasswordInput';
 import { bdPhone, emailError, phoneError } from '../../components/portal/validate';
-import { AuthError, MIN_PASSWORD, useAuth } from '../../context/AuthContext';
+import { probeServer } from '../../api';
+import { AuthError, MIN_PASSWORD, profileNeedsPassword, useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { useTheme } from '../../context/ThemeContext';
 import { DEFAULT_SETTINGS, saveSettings, type ConsoleSettings } from '../../lib/consoleSettings';
-import { offlineDb } from '../../lib/offlineDb';
+import { offlineDb, onServer } from '../../lib/offlineDb';
 import { isWarm, stockStatus } from '../../lib/orderFlow';
 import { Field } from '../../ui';
 import { wipeTheme } from '../../ui/wipe';
@@ -113,19 +114,22 @@ function Profile() {
   const { tr } = useLanguage();
   const { currentUser, updateCurrentUserProfile } = useAuth();
   const { say, users } = useDesk();
+  const moved = (email: string) => profileNeedsPassword(currentUser) && email.trim().toLowerCase() !== String(currentUser?.email ?? '').toLowerCase();
   const f = useForm(
-    { name: currentUser?.full_name ?? '', email: currentUser?.email ?? '', phone: currentUser?.phone ?? '', business: currentUser?.business_name ?? '', address: currentUser?.address ?? '' },
-    (v) => ({ name: v.name.trim().length < 2 ? tr('Enter your name.', 'আপনার নাম লিখুন।') : null, email: emailError(v.email, tr), phone: phoneError(v.phone, tr) }),
+    { name: currentUser?.full_name ?? '', email: currentUser?.email ?? '', phone: currentUser?.phone ?? '', business: currentUser?.business_name ?? '', address: currentUser?.address ?? '', password: '' },
+    (v) => ({ password: moved(v.email) && !v.password ? tr('Enter your current password to change the e-mail.', 'ইমেইল বদলাতে বর্তমান পাসওয়ার্ড দিন।') : null, name: v.name.trim().length < 2 ? tr('Enter your name.', 'আপনার নাম লিখুন।') : null, email: emailError(v.email, tr), phone: phoneError(v.phone, tr) }),
     async (v): Promise<void> => {
       const before = currentUser!;
-      const local = before.is_demo;
-      const next = { full_name: v.name.trim(), email: local ? v.email.trim().toLowerCase() : before.email, phone: bdPhone(v.phone)!, business_name: v.business.trim(), address: v.address.trim() };
+      const local = !onServer;
+      const next = { full_name: v.name.trim(), email: v.email.trim().toLowerCase(), phone: bdPhone(v.phone)!, business_name: v.business.trim(), address: v.address.trim() };
       try {
-        await updateCurrentUserProfile(next);
+        await updateCurrentUserProfile({ ...next, current_password: v.password });
       } catch (err) {
         if (err instanceof AuthError && err.code === 'email_taken') return f.setErrors({ email: tr('Another account uses this e-mail.', 'এই ইমেইল অন্য অ্যাকাউন্টে আছে।') });
+        if (err instanceof AuthError && err.code === 'wrong_password') return f.setErrors({ password: tr('That is not your current password.', 'এটি আপনার বর্তমান পাসওয়ার্ড নয়।') });
         throw err;
       }
+      f.set('password', '');
       // The sample desk account signs in under another e-mail than its row in the members list.
       const { email: _email, ...rest } = next;
       const row = local ? users.find((u) => u.role === 'admin' && u.id === before.id) : undefined;
@@ -138,7 +142,8 @@ function Profile() {
     <form ref={f.form} onSubmit={f.submit} noValidate className="grid gap-4 sm:grid-cols-2">
       <Field label={tr('Name', 'নাম')} error={f.errors.name}>{(p) => <input {...p} {...f.text('name')} autoComplete="name" className="agri-input" maxLength={100} />}</Field>
       <Field label={tr('Mobile', 'মোবাইল')} error={f.errors.phone}>{(p) => <input {...p} {...f.text('phone')} type="tel" autoComplete="tel" className="agri-input" />}</Field>
-      <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email} hint={currentUser?.is_demo ? undefined : tr('You sign in with this. It is changed on the server.', 'এটি দিয়ে সাইন ইন হয়। সার্ভার থেকে বদলাতে হয়।')}>{(p) => <input {...p} {...f.text('email')} type="email" autoComplete="email" readOnly={!currentUser?.is_demo} className="agri-input read-only:opacity-60" />}</Field>
+      <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email} hint={tr('You sign in with this.', 'এটি দিয়ে সাইন ইন হয়।')}>{(p) => <input {...p} {...f.text('email')} type="email" autoComplete="email" className="agri-input" />}</Field>
+      {moved(f.values.email) && <Field label={tr('Current password', 'বর্তমান পাসওয়ার্ড')} error={f.errors.password} className="sm:col-span-2">{(p) => <PasswordInput {...p} {...f.text('password')} autoComplete="current-password" />}</Field>}
       <Field label={tr('Organisation', 'প্রতিষ্ঠান')}>{(p) => <input {...p} {...f.text('business')} autoComplete="organization" className="agri-input" maxLength={150} />}</Field>
       <Field label={tr('Address', 'ঠিকানা')} className="sm:col-span-2">{(p) => <input {...p} {...f.text('address')} className="agri-input" maxLength={250} />}</Field>
       <div className="space-y-3 sm:col-span-2"><FormError text={f.errors.form} /><button type="submit" disabled={f.busy} className="agri-btn agri-btn-primary">{tr('Save details', 'তথ্য সংরক্ষণ')}</button></div>
@@ -189,7 +194,7 @@ function Password() {
 
 function Server() {
   const { tr } = useLanguage();
-  const { apiUrl, setApiUrl, currentUser } = useAuth();
+  const { apiUrl, setApiUrl } = useAuth();
   const { saveMode, recheckConnectivity } = useOfflineSync();
   const { say, start, needsSignIn, refresh, refreshing } = useDesk();
   const f = useForm(
@@ -208,8 +213,12 @@ function Server() {
         return { url: tr('Paste the full address, such as https://example.com/agrihub/api', 'পুরো ঠিকানা দিন, যেমন https://example.com/agrihub/api') };
       }
     },
-    async (v) => {
-      setApiUrl(v.url.trim());
+    async (v): Promise<void> => {
+      const url = v.url.trim();
+      if (url && !(await probeServer(url))) {
+        return f.setErrors({ url: tr('No AgriHub server answers at that address, so nothing was changed. Check the address, and that the server allows this site.', 'ওই ঠিকানায় কোনো অ্যাগ্রিহাব সার্ভার সাড়া দেয়নি, তাই কিছু বদলানো হয়নি। ঠিকানা দেখুন, আর সার্ভার এই সাইটকে অনুমতি দেয় কি না দেখুন।') });
+      }
+      await setApiUrl(url); // a new address loads the page again
       const ok = await recheckConnectivity();
       say(!v.url.trim() ? tr('Server removed. Everything stays on this device.', 'সার্ভার সরানো হয়েছে। সব তথ্য এই ডিভাইসে থাকবে।') : ok ? tr('Connected.', 'সংযুক্ত হয়েছে।') : tr('Saved, but nothing answers at that address yet.', 'সংরক্ষিত, তবে ওই ঠিকানায় এখনও কেউ সাড়া দিচ্ছে না।'), !v.url.trim() || ok);
     }
@@ -218,17 +227,18 @@ function Server() {
   const line = saveMode === 'device'
     ? tr('None is set. Records are kept in this browser, and they stay when you close it.', 'কোনো সার্ভার নেই। তথ্য এই ব্রাউজারে থাকে, বন্ধ করলেও থেকে যায়।')
     : saveMode === 'server'
-    ? needsSignIn || currentUser?.is_demo ? tr('It answers. Sign in to it to see its records and send yours.', 'সার্ভার সাড়া দিচ্ছে। এর তথ্য দেখতে ও আপনারটি পাঠাতে সাইন ইন করুন।') : tr('Connected and signed in.', 'সংযুক্ত ও সাইন ইন করা আছে।')
+    ? needsSignIn ? tr('It answers, but your sign-in has ended. Sign in again to see its records and send your changes.', 'সার্ভার সাড়া দিচ্ছে, তবে আপনার সাইন ইন শেষ হয়ে গেছে। তথ্য দেখতে ও পরিবর্তন পাঠাতে আবার সাইন ইন করুন।') : tr('Connected and signed in.', 'সংযুক্ত ও সাইন ইন করা আছে।')
     : tr('It is not answering. Work goes on here; changes are sent when it is back.', 'সাড়া দিচ্ছে না। কাজ চলবে; সার্ভার ফিরলে পরিবর্তন পাঠানো হবে।');
   return (
     <form ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
       <p className="text-ink-2" role="status">{line}</p>
       <Field label={tr('Server address', 'সার্ভারের ঠিকানা')} error={f.errors.url}>{(p) => <input {...p} {...f.text('url')} type="url" inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="https://" className="agri-input font-mono text-sm" />}</Field>
+      <p className="text-sm text-ink-3">{tr('With a new address the page loads again and asks for your account on that server. What you changed here before stays in this browser and is not sent; to take it along, use the full copy below.', 'ঠিকানা বদলালে পেজ আবার লোড হয় এবং ওই সার্ভারের অ্যাকাউন্ট চায়। আগে এখানে যা বদলেছেন তা এই ব্রাউজারেই থাকে, পাঠানো হয় না; সঙ্গে নিতে নিচের পুরো কপি ব্যবহার করুন।')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={f.busy} className="agri-btn agri-btn-primary">{f.busy ? tr('Checking', 'দেখা হচ্ছে') : tr('Save and check', 'সংরক্ষণ করে দেখুন')}</button>
-        {saveMode === 'server' && (needsSignIn || currentUser?.is_demo) && <button type="button" className="agri-btn agri-btn-secondary" onClick={() => start({ kind: 'server' })}>{tr('Sign in to the server', 'সার্ভারে সাইন ইন')}</button>}
-        {saveMode === 'server' && !needsSignIn && !currentUser?.is_demo && <button type="button" disabled={refreshing} className="agri-btn agri-btn-secondary" onClick={() => refresh().then(() => say(tr('Records refreshed.', 'তথ্য হালনাগাদ হয়েছে।')))}>{refreshing ? tr('Reading', 'আনা হচ্ছে') : tr('Read records again', 'আবার তথ্য আনুন')}</button>}
-        {apiUrl && <button type="button" className="agri-btn agri-btn-ghost" onClick={() => { setApiUrl(''); say(tr('Server removed. Everything stays on this device.', 'সার্ভার সরানো হয়েছে। সব তথ্য এই ডিভাইসে থাকবে।')); }}>{tr('Remove', 'সরান')}</button>}
+        {saveMode === 'server' && needsSignIn && <button type="button" className="agri-btn agri-btn-secondary" onClick={() => start({ kind: 'server' })}>{tr('Sign in to the server', 'সার্ভারে সাইন ইন')}</button>}
+        {saveMode === 'server' && !needsSignIn && <button type="button" disabled={refreshing} className="agri-btn agri-btn-secondary" onClick={() => refresh().then(() => say(tr('Records refreshed.', 'তথ্য হালনাগাদ হয়েছে।')))}>{refreshing ? tr('Reading', 'আনা হচ্ছে') : tr('Read records again', 'আবার তথ্য আনুন')}</button>}
+        {apiUrl && <button type="button" className="agri-btn agri-btn-ghost" onClick={() => void setApiUrl('')}>{tr('Remove', 'সরান')}</button>}
       </div>
     </form>
   );

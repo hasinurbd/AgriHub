@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Confirm, DataTable, FormFoot, SearchBox, Two, type Column } from '../../components/admin/kit';
+import { categoryHay, matches, wordsIn } from '../../components/admin/find';
 import { FormError } from '../../components/admin/tasks';
-import { num, useForm } from '../../components/admin/useForm';
+import { useForm } from '../../components/admin/useForm';
+import { num } from '../../components/portal/validate';
 import { translateCategoryDescription, translateCategoryName, useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import type { OfflineCategory } from '../../lib/offlineDb';
@@ -23,8 +25,8 @@ export default function Categories() {
   const [q, setQ] = useParam('q');
   const [openId, setOpen] = useOpen();
   const [leaving, setLeaving] = useState<OfflineCategory | null>(null);
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = categories.filter((c) => words.every((w) => [c.name, translateCategoryName(c.name, 'bn'), c.slug, c.description].join(' ').toLowerCase().includes(w)));
+  const words = wordsIn(q);
+  const rows = categories.filter((c) => matches(words, categoryHay(c)));
   const editing = categories.find((c) => String(c.id) === openId);
   const worth = (c: OfflineCategory) => lotsIn(desk, c).filter((p) => p.status !== 'archived').reduce((s, p) => s + p.unitPrice * p.quantityAvailable, 0);
   const lots = (c: OfflineCategory) => {

@@ -1,7 +1,7 @@
 /* The way into the console: an administrator's own account, or the sample one, by choice. */
 import { useMemo } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { isDemoModeEnabled } from '../../api';
+import { getDefaultApiBaseUrl, isDemoModeEnabled } from '../../api';
 import { Logo } from '../../brand/Logo';
 import { FormError } from '../../components/admin/tasks';
 import { useForm } from '../../components/admin/useForm';
@@ -9,7 +9,7 @@ import CountryMap, { Truck } from '../../components/network/CountryMap';
 import { along, at, linePath } from '../../components/network/geo';
 import { progressOf, routeOf } from '../../components/network/run';
 import { PasswordInput } from '../../components/portal/PasswordInput';
-import { emailError, needed } from '../../components/portal/validate';
+import { emailError, needed, safeNext } from '../../components/portal/validate';
 import { LanguageSwitch, ThemeButton } from '../../components/public/Navbar';
 import { AuthError, useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -20,19 +20,12 @@ import { formatNumber } from '../../utils/formatters';
 
 /** Only pages of the console itself: another site, "//host" or "/admin/login" is ignored. */
 function safeTarget(raw: string | null): string {
-  const home = '/admin/dashboard';
-  if (!raw || raw.includes('\\') || !/^\/admin(\/|\?|$)/.test(raw)) return home;
-  try {
-    const u = new URL(raw, window.location.origin);
-    if (u.origin !== window.location.origin || !/^\/admin(\/|$)/.test(u.pathname) || /^\/admin\/login\b/.test(u.pathname)) return home;
-    return u.pathname + u.search + u.hash;
-  } catch {
-    return home;
-  }
+  const path = safeNext(raw);
+  return path && /^\/admin(\/(?!login\b)|\?|#|$)/.test(path) ? path : '/admin/dashboard';
 }
 
 export default function AdminLoginPage() {
-  const { currentUser, isAdmin, login, loginDemoRole } = useAuth();
+  const { currentUser, isAdmin, login, loginDemoRole, apiUrl, setApiUrl } = useAuth();
   const { language, tr } = useLanguage();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -81,6 +74,12 @@ export default function AdminLoginPage() {
               <button type="submit" disabled={f.busy} className="agri-btn agri-btn-primary agri-btn-lg w-full">{f.busy ? tr('Signing in', 'সাইন ইন হচ্ছে') : tr('Sign in', 'সাইন ইন')}</button>
             </form>
             <Link to="/login" className="mt-6 inline-flex min-h-11 items-center text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">{tr('Member sign-in', 'সদস্যদের সাইন ইন')}</Link>
+            {apiUrl && apiUrl !== getDefaultApiBaseUrl() && (
+              <p className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
+                {tr('Someone set this browser to use the server at', 'এই ব্রাউজারে সার্ভার ঠিক করা আছে:')} <span className="break-all font-mono">{apiUrl}</span>
+                <button type="button" onClick={() => void setApiUrl('')} className="flex min-h-11 items-center font-semibold underline decoration-line underline-offset-4 hover:text-grain">{tr('Stop using it', 'আর ব্যবহার করব না')}</button>
+              </p>
+            )}
           </div>
         </section>
         {sample && (

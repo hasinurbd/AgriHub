@@ -16,7 +16,7 @@ export function TeamPhoto({ member, className = '' }: { member: Pick<TeamMember,
 export default function TeamList({ team }: { team: TeamConfig }) {
   const { language, tr } = useLanguage();
   const pick = (en: string, bn: string) => (language === 'bn' && bn.trim()) || en;
-  if (!team.members.length) return <p className="border-y border-line py-6 text-ink-3">{tr('No one is listed yet.', 'এখনো কারও নাম যোগ করা হয়নি।')}</p>;
+  if (!team.members.length) return <p className="border-y border-line py-6 text-ink-3">{tr('No one is listed yet.', 'এখনও কারও নাম যোগ করা হয়নি।')}</p>;
   return (
     <div className="my-6">
       {(team.name || team.line) && (

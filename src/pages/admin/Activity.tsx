@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Choices, SearchBox, TONE_FILL } from '../../components/admin/kit';
+import { matches, plain, wordsIn } from '../../components/admin/find';
+import { lotTitle } from '../../components/market/names';
+import { personText } from '../../components/portal/roles';
 import { translateRole, useLanguage } from '../../context/LanguageContext';
 import { EmptyState } from '../../ui';
 import { formatDate, formatNumber, toBanglaDigits } from '../../utils/formatters';
@@ -25,8 +28,8 @@ export default function Activity() {
   const [q, setQ] = useParam('q');
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(FIRST);
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const matching = activity.filter((a) => words.every((w) => [a.actor, a.target, activityText(a.action, 'en'), activityText(a.action, 'bn'), ...Object.values(a.details ?? {})].join(' ').toLowerCase().includes(w)));
+  const words = wordsIn(q);
+  const matching = activity.filter((a) => matches(words, plain([a.actor, personText(a.actor, 'bn'), a.target, lotTitle(a.target, 'bn'), activityText(a.action, 'en'), activityText(a.action, 'bn'), ...Object.values(a.details ?? {})].join(' '))));
   const inGroup = (a: ActivityLine, key: string) => key === 'all' || GROUPS.find((g) => g[0] === key)?.[3].test(a.action);
   const rows = matching.filter((a) => inGroup(a, show));
 

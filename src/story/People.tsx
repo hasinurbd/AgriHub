@@ -70,15 +70,15 @@ export default function People() {
   const onlyOps = tr('Only operations sees this', 'শুধু অপারেশনস দেখে');
   const hide = (label: string, cap: string): Tile => ({ label, cap, value: '', hidden: true });
 
-  const money4 = tr('Payment', 'পেমেন্ট'), idL = tr('Farmer’s ID', 'কৃষকের আইডি'), openL = tr('All orders', 'সব অর্ডার'), roadL = tr('On the road', 'পথে আছে');
+  const money4 = tr('Payment', 'পেমেন্ট'), idL = tr('Farmer ID', 'আইডি'), openL = tr('All orders', 'সব অর্ডার'), roadL = tr('On the road', 'পথে আছে');
   const tiles: Record<Key, Tile[]> = {
     M: [
       { label: tr('Your payment', 'আপনার টাকা'), value: money(FACTS.subtotal), cap: tr('held, and yours when the lot is delivered', 'জমা আছে, লট পৌঁছালেই আপনার') },
-      { label: tr('Your bill', 'আপনার বিল'), value: money(FACTS.total), cap: tr('with delivery and tax, held until it arrives', 'ডেলিভারি ও করসহ, পৌঁছানো পর্যন্ত জমা') },
+      { label: tr('Your bill', 'আপনার বিল'), value: money(FACTS.total), cap: tr('with delivery and VAT, held until it arrives', 'ডেলিভারি ও ভ্যাটসহ, পৌঁছানো পর্যন্ত জমা') },
       hide(money4, tr('Not on the driver’s sheet', 'চালকের কাগজে নেই')),
       { label: money4, value: money(FACTS.total), cap: tr(`held on ${ORDER.orderNumber}`, `${dig(ORDER.orderNumber)}-এ জমা`) }
     ],
-    S: [0, 1, 2, 3].map((r) => ({ label: tr('Still for sale', 'এখনো বিক্রির জন্য'), value: kg(LOT.quantityAvailable), cap: r === 0 ? tr('left in this lot', 'এই লটে বাকি') : r === 1 ? tr('if you need more', 'আরও লাগলে') : tr('in the lot', 'লটে আছে') })),
+    S: [0, 1, 2, 3].map((r) => ({ label: tr('Still for sale', 'এখনও আছে'), value: kg(LOT.quantityAvailable), cap: r === 0 ? tr('left in this lot', 'এই লটে বাকি') : r === 1 ? tr('if you need more', 'আরও লাগলে') : tr('in the lot', 'লটে আছে') })),
     L: [
       { label: tr('Sold', 'বিক্রি হয়েছে'), value: kg(FACTS.kg), cap: lotName },
       { label: lotName, value: kg(FACTS.kg), cap: tr(`picked ${picked}, ${money(FACTS.unitPrice)} a kilo, organic`, `${picked} তোলা, কেজি ${money(FACTS.unitPrice)}, অর্গানিক`) },
@@ -110,7 +110,7 @@ export default function People() {
       { label: tr('Driver', 'চালক'), value: name(FACTS.driver), cap: dig(SHIPMENT.vehicleNumber) }
     ],
     I: [
-      { label: tr('Your ID', 'আপনার আইডি'), value: dig(growerId.replace('FARM-BD-', '')), cap: tr('checked', 'যাচাই করা') },
+      { label: tr('Your ID', 'আইডি'), value: dig(growerId.replace('FARM-BD-', '')), cap: tr('checked', 'যাচাই করা') },
       hide(idL, onlyOps),
       hide(idL, onlyOps),
       { label: idL, value: dig(growerId.replace('FARM-BD-', '')), cap: tr('checked', 'যাচাই করা') }
@@ -144,7 +144,7 @@ export default function People() {
             <b className="whitespace-nowrap font-semibold text-chili">{temp(s.currentTempCelsius)} / {temp(s.targetTempCelsius, 0)}</b>
           </li>
         ))}
-        <li className="flex items-baseline justify-between gap-3 border-b border-line py-2 max-md:py-1.5">
+        <li className="flex items-baseline justify-between gap-3 border-b border-line py-2 max-md:py-1.5 max-md:[@media(max-height:720px)]:hidden">
           <span>{tr('Orders waiting to be confirmed', 'নিশ্চিত হওয়ার অপেক্ষায় অর্ডার')}</span>
           <b className="font-semibold text-mustard">{num(toConfirm.length)}</b>
         </li>
@@ -153,7 +153,7 @@ export default function People() {
   };
 
   /* What a big, quiet tile has room to show. */
-  const bill: [string, number][] = [[tr('Lot', 'লট'), FACTS.subtotal], [tr('Delivery', 'ডেলিভারি'), FACTS.freight], [tr('Tax', 'কর'), FACTS.tax]];
+  const bill: [string, number][] = [[tr('Lot', 'লট'), FACTS.subtotal], [tr('Delivery', 'ডেলিভারি'), FACTS.freight], [tr('VAT', 'ভ্যাট'), FACTS.tax]];
   const stock = FACTS.kg + LOT.quantityAvailable;
   const fill: Partial<Record<Key, ReactNode>> = {
     M: (
@@ -216,12 +216,12 @@ export default function People() {
                 </button>
               ))}
             </div>
-            <div className="mt-3 min-h-[5.6rem] lg:mt-0 lg:min-h-[11.5rem]" aria-live="polite">
+            <div className="mt-3 min-h-[5.6rem] max-md:[@media(max-height:720px)]:mt-2 max-md:[@media(max-height:720px)]:min-h-0 lg:mt-0 lg:min-h-[11.5rem]" aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={role} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
-                  <p className="display text-balance text-[clamp(1.35rem,min(2.5vw,3.8svh),2.15rem)] italic leading-[1.12]">“{r.q}”</p>
+                  <p className="display text-balance text-[clamp(1.35rem,min(2.5vw,3.8svh),2.15rem)] italic leading-[1.12] max-md:[@media(max-height:720px)]:text-[1.1rem]">“{r.q}”</p>
                   <p className="mt-2 max-w-sm text-[15px] text-ink-2 max-lg:hidden">{r.sees}</p>
-                  <Link to={r.to} className="mt-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-leaf underline decoration-1 underline-offset-4 hover:text-ink">{r.cta}</Link>
+                  <Link to={r.to} className="mt-1 inline-flex min-h-11 items-center max-md:[@media(max-height:720px)]:mt-0 text-[15px] font-semibold text-leaf underline decoration-1 underline-offset-4 hover:text-ink">{r.cta}</Link>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -229,7 +229,7 @@ export default function People() {
 
           <div
             className="mt-3 grid min-h-0 flex-1 auto-cols-fr gap-1.5 md:gap-2 lg:mt-0"
-            style={{ gridTemplateAreas: areas(rows), gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` }}
+            style={{ gridTemplateAreas: areas(rows), gridTemplateRows: wide ? `repeat(${rows.length}, minmax(0, 1fr))` : 'repeat(2, minmax(0, 1.4fr)) repeat(4, minmax(0, 1fr))' }}
           >
             {KEYS.map((k) => {
               const t = tiles[k][role];
@@ -244,7 +244,7 @@ export default function People() {
                   transition={spring}
                   data-theme={focus ? 'dark' : undefined}
                   style={{ gridArea: k }}
-                  className={`relative flex min-w-0 flex-col justify-between overflow-hidden border p-2 md:p-3.5 ${focus ? 'border-canvas bg-canvas text-ink md:p-6' : t.hidden ? 'border-dashed border-ink/25' : mid ? 'border-ink/25 bg-surface' : 'border-line bg-canvas'}`}
+                  className={`relative flex min-w-0 flex-col justify-between overflow-hidden border p-2 max-md:[@media(max-height:720px)]:py-1 md:p-3.5 ${focus ? 'border-canvas bg-canvas text-ink md:p-6' : t.hidden ? 'border-dashed border-ink/25' : mid ? 'border-ink/25 bg-surface' : 'border-line bg-canvas'}`}
                 >
                   {map && (
                     <motion.div layout={!reduce} transition={spring} className={`absolute inset-0 ${focus ? '' : 'opacity-60'}`}>
@@ -273,14 +273,14 @@ export default function People() {
                   )}
                   <motion.p layout={reduce ? false : 'position'} className={`relative truncate leading-tight ${focus ? 'text-[15px] text-ink-2' : 'text-[12px] text-ink-3 md:text-[13.5px]'}`}>{t.label}</motion.p>
                   {(wide || k === 'T') && !focus && !t.hidden && cells >= 4 && k !== 'R' && (
-                    <motion.div layout={reduce ? false : 'position'} className="relative">{fill[k]}</motion.div>
+                    <motion.div layout={reduce ? false : 'position'} className="relative max-md:[@media(max-height:720px)]:hidden">{fill[k]}</motion.div>
                   )}
                   <motion.div layout={reduce ? false : 'position'} className="relative">
                     {t.hidden ? (
                       <Covered cap={t.cap} wide={wide || cells > 1} word={tr('Covered', 'ঢাকা')} />
                     ) : (
                       <>
-                        <p className={`display tabular-nums ${bn ? '!leading-[1.15]' : '!leading-none'} ${focus ? 'text-[clamp(2.3rem,min(5.6vw,8.6svh),5rem)]' : cells >= 4 ? 'text-[1.2rem] md:text-[clamp(1.6rem,2.6vw,2.5rem)]' : mid ? 'text-[1.2rem] md:text-[clamp(1.3rem,1.9vw,1.8rem)]' : 'text-[1.05rem] md:text-[clamp(1.05rem,1.45vw,1.4rem)]'}`}>{t.value}</p>
+                        <p className={`display tabular-nums ${bn ? '!leading-[1.15]' : '!leading-none'} ${focus ? 'text-[clamp(2.3rem,min(5.6vw,8.6svh),5rem)]' : cells >= 4 ? 'text-[1.2rem] md:text-[clamp(1.6rem,2.6vw,2.5rem)]' : mid ? 'text-[1.2rem] md:text-[clamp(1.3rem,1.9vw,1.8rem)]' : 'max-md:whitespace-nowrap text-[0.95rem] md:text-[clamp(1.05rem,1.45vw,1.4rem)]'}`}>{t.value}</p>
                         <p className={`mt-1 leading-tight ${focus ? 'text-[15px] text-ink-2 md:text-base' : `text-[12px] text-ink-2 md:text-[13.5px] ${cells < 2 ? 'max-md:hidden' : 'max-md:truncate'}`}`}>{t.cap}</p>
                         {focus && extra[k]}
                       </>
@@ -301,7 +301,7 @@ function Covered({ cap, word, wide }: { cap: string; word: string; wide: boolean
   return (
     <>
       <span className="sr-only">{word}. </span>
-      <motion.span aria-hidden="true" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.2, 0.7, 0.2, 1] }} className="mb-1.5 block h-5 w-4/5 origin-left bg-ink md:h-6" />
+      <motion.span aria-hidden="true" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.2, 0.7, 0.2, 1] }} className="mb-1.5 block h-5 w-4/5 origin-left bg-ink max-md:[@media(max-height:720px)]:mb-0.5 max-md:[@media(max-height:720px)]:h-2 md:h-6" />
       <span className={`block text-[12px] leading-tight text-ink-3 md:text-[13px] ${wide ? '' : 'sr-only'}`}>{cap}</span>
     </>
   );

@@ -5,6 +5,7 @@ import { liveQuery } from 'dexie';
 import { useSearchParams } from 'react-router-dom';
 import type { AuditLogRecord } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { INQUIRIES_CHANGED, listInquiries, refreshInquiries, type Inquiry } from '../../lib/inquiries';
 import {
@@ -18,6 +19,7 @@ import {
   type OfflineWarehouse
 } from '../../lib/offlineDb';
 import { useConsoleSettings, type ConsoleSettings } from '../../lib/consoleSettings';
+import { unsentText } from '../../components/portal/Unsent';
 import { pullFromServer } from '../../lib/syncService';
 import { INITIAL_AUDIT_LOGS } from '../../mockData';
 
@@ -45,6 +47,7 @@ interface Records {
 export type Task =
   | { kind: 'truck'; order?: OfflineOrder }
   | { kind: 'stop'; shipment: OfflineShipment }
+  | { kind: 'correct'; shipment: OfflineShipment }
   | { kind: 'cancel'; order: OfflineOrder }
   | { kind: 'order'; lot?: OfflineProduct }
   | { kind: 'server' };
@@ -103,7 +106,8 @@ const timeOf = (at: string) => new Date(/^\d{4}-\d\d-\d\d \d/.test(at) ? at.repl
 
 export function DeskProvider({ children }: { children: ReactNode }) {
   const { currentUser } = useAuth();
-  const { saveMode, lastSyncedAt, triggerSync } = useOfflineSync();
+  const { saveMode, lastSyncedAt, triggerSync, takeOutcome } = useOfflineSync();
+  const { tr } = useLanguage();
   const settings = useConsoleSettings();
   const [records, setRecords] = useState<Records | null>(null);
   const [failed, setFailed] = useState(false);
@@ -140,10 +144,13 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const say = useCallback((text: string, ok = true) => {
+    // With a server a change is done when the server has it, not when it is saved here.
+    const open = takeOutcome();
+    if (ok && open) [text, ok] = [unsentText(open, tr), open.state === 'waiting'];
     window.clearTimeout(clear.current);
     setMessage({ text, ok, id: Date.now() });
-    clear.current = window.setTimeout(() => setMessage(null), ok ? 4000 : 7000);
-  }, []);
+    clear.current = window.setTimeout(() => setMessage(null), ok ? 4000 : 9000);
+  }, [takeOutcome, tr]);
   useEffect(() => () => window.clearTimeout(clear.current), []);
 
   const run = useCallback(

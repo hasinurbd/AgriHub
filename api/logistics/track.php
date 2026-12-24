@@ -1,6 +1,7 @@
 <?php
-/* GET /logistics/track.php?code=TRK-COLD-2026-8812: public. Shows the trip and the lots on board,
-   not the buyer, the price or the driver's phone number. */
+/* GET /logistics/track.php?code=TRK-COLD-2026-8812: public. Also takes an order number. Shows the trip and the lots on board,
+   not the buyer, the price or the driver's phone number. Invoice numbers run in sequence, so they work only for
+   the signed-in buyer of that order and for admins. */
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/orders.php';
@@ -8,22 +9,24 @@ requireMethod('GET');
 
 $code = strtoupper(textField($_GET, 'code'));
 if ($code === '' || strlen($code) > 60) {
-    sendJsonResponse(false, null, 'Enter a tracking code.', 422);
+    sendJsonResponse(false, null, 'Enter a tracking code, order number or invoice number.', 422);
 }
 limitRate('track', clientIp(), 60, 60);
 
+$column = str_starts_with($code, 'INV-') ? 'o.invoice_number' : (str_contains($code, '-ORD-') ? 'o.order_number' : 's.tracking_code');
 $pdo = Database::getConnection();
 $stmt = $pdo->prepare(
-    'SELECT s.*, o.order_number, c.full_name AS carrier_name, c.business_name AS carrier_fleet
+    "SELECT s.*, o.order_number, o.buyer_id, c.full_name AS carrier_name, c.business_name AS carrier_fleet
      FROM logistics_shipments s
      INNER JOIN orders o ON o.id = s.order_id
      INNER JOIN users c ON c.id = s.supplier_id
-     WHERE s.tracking_code = ?'
+     WHERE {$column} = ?"
 );
 $stmt->execute([$code]);
 $trip = $stmt->fetch();
-if (!$trip) {
-    sendJsonResponse(false, null, 'No trip has that tracking code.', 404);
+$member = $trip && str_starts_with($code, 'INV-') ? currentMember() : null;
+if (!$trip || (str_starts_with($code, 'INV-') && (!$member || ($member['role'] !== 'admin' && $member['id'] !== (int)$trip['buyer_id'])))) {
+    sendJsonResponse(false, null, 'No trip has that number. An invoice number works only when its buyer is signed in.', 404);
 }
 
 $stmt = $pdo->prepare(

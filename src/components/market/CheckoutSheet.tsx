@@ -6,6 +6,7 @@ import { ArrowLeft, FileText, Trash2 } from 'lucide-react';
 import type { OrderItem } from '../../mockData';
 import { useLanguage } from '../../context/LanguageContext';
 import { AVAILABLE_COUPONS, DELIVERY_FEES, type CheckoutCartItem, type DeliveryZone, type OrderPricingBreakdown, type PaymentMethod } from '../../utils/pricing';
+import { payText } from '../../lib/paymentDetails';
 import { formatCurrency, formatNumber, formatQuantity, formatUnit } from '../../utils/formatters';
 import { formatPaymentMethodLabel } from '../../utils/invoiceGenerator';
 import { CropArt } from '../../ui/CropArt';
@@ -129,7 +130,7 @@ export default function CheckoutSheet(p: Props) {
       ) : items.length === 0 ? (
         <div className="grid h-full content-center justify-items-start">
           <div className="mb-6 aspect-[4/3] w-full max-w-xs overflow-hidden opacity-90"><CropArt title="Miniket rice" /></div>
-          <p className="display text-3xl">{tr('Nothing in the cart yet', 'কার্টে এখনো কিছু নেই')}</p>
+          <p className="display text-3xl">{tr('Nothing in the cart yet', 'কার্টে এখনও কিছু নেই')}</p>
           <p className="mt-2 text-ink-2">{tr('Add a lot from the market and its price, delivery and VAT are worked out here.', 'বাজার থেকে লট যোগ করুন, দাম, ডেলিভারি ও ভ্যাটের হিসাব এখানেই দেখা যাবে।')}</p>
           <Link to="/marketplace" onClick={p.onClose} className="agri-btn agri-btn-primary mt-5">{tr('Go to the market', 'বাজারে যান')}</Link>
         </div>
@@ -288,12 +289,7 @@ function Done({ order, close, openInvoice, signedInEmail }: { order: OrderItem; 
   const { language, tr } = useLanguage();
   const [copied, setCopied] = useState(false);
   const total = formatCurrency(order.totalAmount, language);
-  const pay =
-    order.paymentMethod === 'cod'
-      ? tr(`Have ${total} ready in cash for the driver.`, `চালকের জন্য ${total} নগদ প্রস্তুত রাখুন।`)
-      : order.paymentMethod === 'bank_escrow'
-      ? tr(`Transfer ${total} and quote ${order.invoiceNumber}. The money is held until the goods are delivered.`, `${total} ট্রান্সফার করুন এবং ${order.invoiceNumber} উল্লেখ করুন। পণ্য পৌঁছানো পর্যন্ত টাকা জমা থাকবে।`)
-      : tr(`Send ${total} by bKash or Nagad and quote ${order.invoiceNumber}.`, `বিকাশ বা নগদে ${total} পাঠান এবং ${order.invoiceNumber} উল্লেখ করুন।`);
+  const pay = payText(order.paymentMethod, total, order.invoiceNumber ?? order.orderNumber, language);
   const steps: [string, string][] = [
     [tr('Payment', 'পেমেন্ট'), pay],
     [tr('Loading', 'লোডিং'), tr('The farm grades and loads the lot, and a truck is assigned.', 'খামার লট বাছাই করে তোলে এবং একটি ট্রাক ঠিক করা হয়।')],

@@ -7,18 +7,23 @@ import { StockError } from '../../lib/orderFlow';
 import { formatNumber } from '../../utils/formatters';
 import { useRecords } from './records';
 import { personText } from './roles';
-import { offlineDb } from '../../lib/offlineDb';
+import { offlineDb, onServer } from '../../lib/offlineDb';
+import { useOfflineSync } from '../../context/OfflineSyncContext';
+import Unsent, { unsentText } from './Unsent';
 
 export interface Tab { id: string; label: string; count?: number; panel: ReactNode }
 
+/** A server takes nothing from a farmer or carrier whose papers are not checked, so their buttons wait too. */
+export const blockedOn = (user: any): boolean => onServer && (user?.role === 'farmer' || user?.role === 'supplier') && !user.is_verified;
+
 /** Name and headline on top, tabs under it. The open tab is in the address, so Back works. */
-export function Desk({ user, title, tabs }: { user: any; title: ReactNode; tabs: Tab[] }) {
+export function Desk({ user, title, tabs, run, busy }: { user: any; title: ReactNode; tabs: Tab[]; run: Run; busy: string | null }) {
   const { language, tr } = useLanguage();
   const [params, setParams] = useSearchParams();
   const open = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const row = useRecords(async () => (await offlineDb.users.filter((u) => u.email.toLowerCase() === String(user.email).toLowerCase()).first()) ?? null, [user.email]);
-  const verified = row && !(row instanceof Error) ? row.is_verified : user.is_verified !== false;
+  const verified = onServer ? !blockedOn(user) : row && !(row instanceof Error) ? row.is_verified : user.is_verified !== false;
 
   const go = (id: string) => {
     const next = new URLSearchParams();
@@ -39,9 +44,17 @@ export function Desk({ user, title, tabs }: { user: any; title: ReactNode; tabs:
       <h1 className="display mt-1.5 text-balance text-[clamp(2.2rem,5.4vw,4rem)]">{title}</h1>
       {!verified && (
         <p className="mt-4 max-w-2xl border-l-2 border-grain pl-4 text-ink-2">
-          {tr('Your account is not verified yet. Someone at AgriHub is checking the number you gave; everything here works in the meantime.', 'আপনার অ্যাকাউন্ট এখনো যাচাই হয়নি। আপনার দেওয়া নম্বরটি অ্যাগ্রিহাবের কেউ মিলিয়ে দেখছেন; ততক্ষণ এখানে সব কাজ করা যাবে।')}
+          {onServer ? (
+            <>
+              <strong className="block text-ink">{tr('We are checking your papers', 'আপনার কাগজপত্র দেখা হচ্ছে')}</strong>
+              {user.role === 'farmer'
+                ? tr('Someone at AgriHub is checking your NID or trade licence. You can list lots, confirm orders and book trucks once they are checked, not before.', 'অ্যাগ্রিহাবের কেউ আপনার এনআইডি বা ট্রেড লাইসেন্স মিলিয়ে দেখছেন। দেখা শেষ হলে লট দিতে, অর্ডার নিশ্চিত করতে ও ট্রাক বুক করতে পারবেন, তার আগে নয়।')
+                : tr('Someone at AgriHub is checking your NID or trade licence. Until that is done you cannot take or update runs.', 'অ্যাগ্রিহাবের কেউ আপনার এনআইডি বা ট্রেড লাইসেন্স মিলিয়ে দেখছেন। শেষ না হওয়া পর্যন্ত ট্রিপ নেওয়া বা হালনাগাদ করা যাবে না।')}
+            </>
+          ) : tr('Your account is not verified yet. Someone at AgriHub is checking the number you gave; everything here works in the meantime.', 'আপনার অ্যাকাউন্ট এখনও যাচাই হয়নি। আপনার দেওয়া নম্বরটি অ্যাগ্রিহাবের কেউ মিলিয়ে দেখছেন; ততক্ষণ এখানে সব কাজ করা যাবে।')}
         </p>
       )}
+      <Unsent run={run} busy={busy} />
       <div role="tablist" aria-label={tr('Workspace', 'ওয়ার্কস্পেস')} onKeyDown={onKey} className="mt-7 flex gap-x-7 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {tabs.map((t) => (
           <button key={t.id} ref={(el) => { buttons.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t === open} aria-controls="desk-panel" tabIndex={t === open ? 0 : -1} onClick={() => go(t.id)} className={`relative flex min-h-12 shrink-0 items-center gap-2 font-semibold transition-colors ${t === open ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
@@ -56,6 +69,12 @@ export function Desk({ user, title, tabs }: { user: any; title: ReactNode; tabs:
   );
 }
 
+/** What cancelling does to the money: only what was held or paid can go back. */
+export const moneyBack = (payment: string, tr: (en: string, bn: string) => string) =>
+  payment === 'escrow_held' || payment === 'paid'
+    ? tr('What was paid is marked refunded.', 'দেওয়া টাকা ফেরত হিসেবে লেখা হবে।')
+    : tr('Nothing has been paid for it yet.', 'এর জন্য এখনও কোনো টাকা দেওয়া হয়নি।');
+
 /* ---------- Actions ---------- */
 
 export type Run = (key: string, work: () => Promise<unknown>, done: string) => Promise<boolean>;
@@ -63,6 +82,7 @@ export type Run = (key: string, work: () => Promise<unknown>, done: string) => P
 /** Runs a change, one at a time, and says in plain words how it went. */
 export function useActions(): { busy: string | null; run: Run; note: ReactNode } {
   const { tr } = useLanguage();
+  const { takeOutcome } = useOfflineSync();
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ text: string; bad: boolean; key: number } | null>(null);
   const lock = useRef(false);
@@ -79,24 +99,27 @@ export function useActions(): { busy: string | null; run: Run; note: ReactNode }
     lock.current = true;
     setBusy(key);
     try {
+      takeOutcome();
       await work();
-      setSaid({ text: done, bad: false, key: Date.now() });
+      const open = takeOutcome();
+      setSaid({ text: open ? unsentText(open, tr) : done, bad: open?.state === 'refused', key: Date.now() });
       return true;
     } catch (e: any) {
-      const bn = e instanceof StockError ? 'এই লটে যথেষ্ট পণ্য নেই।' : /cannot be/.test(e?.message) ? 'এর মধ্যে অবস্থা বদলে গেছে, তাই এই ধাপ এখন নেওয়া যাবে না।' : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।';
+      const bn = e?.bn ?? (e instanceof StockError ? 'এই লটে যথেষ্ট পণ্য নেই।' : /cannot be/.test(e?.message) ? 'এর মধ্যে অবস্থা বদলে গেছে, তাই এই ধাপ এখন নেওয়া যাবে না।' : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
       setSaid({ text: tr(e?.message || 'That was not saved. Try again.', bn), bad: true, key: Date.now() });
       return false;
     } finally {
       lock.current = false;
       setBusy(null);
     }
-  }, [tr]);
+  }, [tr, takeOutcome]);
 
+  // At the top on a phone and in the lower left corner on a wide screen: the buttons of a dialog are never under it.
   const note = (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-5 z-[130] flex justify-center">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 top-[4.75rem] z-[130] flex justify-center lg:bottom-5 lg:left-8 lg:top-auto lg:justify-start">
       <AnimatePresence>
         {said && (
-          <motion.p key={said.key} initial={reduce ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`pointer-events-auto max-w-md border-l-4 px-5 py-3 font-semibold shadow-lg ${said.bad ? 'border-chili bg-chili-soft text-chili' : 'border-leaf bg-ink text-canvas'}`}>
+          <motion.p key={said.key} initial={reduce ? false : { y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`max-w-md border-l-4 px-5 py-3 font-semibold shadow-lg ${said.bad ? 'border-chili bg-chili-soft text-chili' : 'border-leaf bg-ink text-canvas'}`}>
             {said.text}
           </motion.p>
         )}

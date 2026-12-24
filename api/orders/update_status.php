@@ -1,12 +1,14 @@
 <?php
 /* POST /orders/update_status.php {order_id, status}
-   Farmers confirm and prepare, the assigned carrier ships and delivers, buyers cancel before confirmation, admins may do any of these. */
+   Farmers confirm and prepare, the assigned carrier ships and delivers, buyers and farmers may cancel before
+   confirmation (the whole order, whoever cancels), admins may do any of these. */
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/orders.php';
 requireMethod('POST', 'PATCH');
 
 $user = requireRole();
+requireVerified($user);
 $input = getJsonInput();
 $orderId = (int)($input['order_id'] ?? 0);
 $status = textField($input, 'status');
@@ -23,14 +25,13 @@ $stmt->closeCursor();
 
 $allowed = false;
 if ($order) {
+    $cancelsEarly = $status === 'cancelled' && in_array($order['order_status'], ['placed', 'cancelled'], true);
     if ($user['role'] === 'admin') {
         $allowed = true;
     } elseif ($user['role'] === 'buyer') {
-        $allowed = (int)$order['buyer_id'] === $user['id'] && $status === 'cancelled' && in_array($order['order_status'], ['placed', 'cancelled'], true);
-    } elseif ($user['role'] === 'farmer' && in_array($status, ['confirmed', 'processing'], true)) {
-        $own = $pdo->prepare('SELECT COUNT(*) FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? AND p.farmer_id = ?');
-        $own->execute([$orderId, $user['id']]);
-        $allowed = (int)$own->fetchColumn() > 0;
+        $allowed = $cancelsEarly && (int)$order['buyer_id'] === $user['id'];
+    } elseif ($user['role'] === 'farmer' && ($cancelsEarly || in_array($status, ['confirmed', 'processing'], true))) {
+        $allowed = orderHoldsGoodsOf($pdo, $orderId, $user['id']);
     } elseif ($user['role'] === 'supplier' && in_array($status, ['shipped', 'delivered'], true)) {
         $own = $pdo->prepare('SELECT COUNT(*) FROM logistics_shipments WHERE order_id = ? AND supplier_id = ?');
         $own->execute([$orderId, $user['id']]);

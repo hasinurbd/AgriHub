@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Choices, Confirm, Facts, SearchBox, SheetTitle } from '../../components/admin/kit';
+import { enquiryHay, matches, wordsIn } from '../../components/admin/find';
 import { latinDigits } from '../../components/portal/validate';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
@@ -21,8 +22,8 @@ export default function Enquiries() {
   const [q, setQ] = useParam('q');
   const [openId, setOpen] = useOpen();
   const [leaving, setLeaving] = useState<Inquiry | null>(null);
-  const words = latinDigits(q).toLowerCase().split(/\s+/).filter(Boolean);
-  const matching = inquiries.filter((i) => words.every((w) => [i.name, i.organization, i.email, i.phone, i.reference, i.message].join(' ').toLowerCase().includes(w)));
+  const words = wordsIn(q);
+  const matching = inquiries.filter((i) => matches(words, enquiryHay(i)));
   const rows = matching.filter((i) => status === 'all' || i.status === status);
   const opened = inquiries.find((i) => i.id === openId);
   const fresh = inquiries.filter((i) => i.status === 'new').length;

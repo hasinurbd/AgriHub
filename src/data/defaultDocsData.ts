@@ -51,7 +51,7 @@ export const DEFAULT_TEAM_CONFIG: TeamConfig = {
       email: 'tahmid@agrihub.bd',
       avatarUrl: '/photos/team-systems.webp',
       bio: 'The interface in English and Bangla, invoices, and the screen that settles two edits to one record.',
-      bioBn: 'ইংরেজি ও বাংলা ইন্টারফেস, চালানপত্র এবং একই রেকর্ডের দুই সম্পাদনা মেটানোর পর্দা।'
+      bioBn: 'ইংরেজি ও বাংলা ইন্টারফেস, ইনভয়েস এবং একই রেকর্ডের দুই সম্পাদনা মেটানোর পর্দা।'
     },
     {
       id: 'tm-4',
@@ -141,7 +141,7 @@ The site opens with sample records so each screen can be tried. They are not rea
       'প্রতিটি ফসলের লটের জন্য AgriHub একটি রেকর্ড রাখে; কৃষক, ক্রেতা, পরিবহন ও অফিস সবাই সেটিই দেখেন, সেখানেই লেখেন।',
       `
 - **কৃষক** লট দেন: ওজন, দাম, তোলার তারিখ, আর কত তাপমাত্রায় রাখতে হবে।
-- **ক্রেতা** [বাজারে](/marketplace) সেটি খুঁজে পান, অর্ডারের আগেই পুরো খরচ দেখেন, চালানপত্র পান।
+- **ক্রেতা** [বাজারে](/marketplace) সেটি খুঁজে পান, অর্ডারের আগেই পুরো খরচ দেখেন, ইনভয়েস পান।
 - **পরিবহন সহযোগী** মাল নেন, প্রতিটি থামার জায়গা ও সেখানকার তাপমাত্রা লেখেন।
 - **অফিস** এক পর্দায় অর্ডার, মজুত, ট্রাক ও সতর্কবার্তা দেখে।
 
@@ -213,7 +213,7 @@ An order records how the buyer will pay: mobile wallet, bank transfer or cash on
 
 কৃষক যে দাম দেন, সেটিই দেখানো হয়। AgriHub নিজে কীভাবে আয় করবে তা ঠিক হয়নি, তাই কোনো ফি যোগ করা নেই।
 
-ক্রেতা কীভাবে টাকা দেবেন তা অর্ডারে লেখা থাকে: মোবাইল ওয়ালেট, ব্যাংক বা পণ্য পেয়ে নগদ। **এখনো কোনো পেমেন্ট প্রতিষ্ঠান যুক্ত নেই**, তাই টাকা সাইটের বাইরে লেনদেন হয় এবং অফিস অর্ডারটি পরিশোধিত বলে চিহ্নিত করে।
+ক্রেতা কীভাবে টাকা দেবেন তা অর্ডারে লেখা থাকে: মোবাইল ওয়ালেট, ব্যাংক বা পণ্য পেয়ে নগদ। **এখনও কোনো পেমেন্ট প্রতিষ্ঠান যুক্ত নেই**, তাই টাকা সাইটের বাইরে লেনদেন হয় এবং অফিস অর্ডারটি পরিশোধিত বলে চিহ্নিত করে।
 `
     ]
   ),
@@ -231,7 +231,7 @@ An order records how the buyer will pay: mobile wallet, bank transfer or cash on
 `
     ],
     [
-      'যা এখনো তৈরি হয়নি',
+      'যা এখনও তৈরি হয়নি',
       'এগুলো পরিকল্পনা। আজ কোনোটিই চালু নয়, কোনো তারিখও ঠিক হয়নি।',
       `
 - **সাইটের ভেতরেই পেমেন্ট।** মোবাইল ওয়ালেট বা কার্ড; ক্রেতা পণ্য বুঝে পাওয়া পর্যন্ত টাকা জমা থাকবে।
@@ -432,7 +432,7 @@ flowchart
 | পাতা | React 19, TypeScript, Vite, Tailwind CSS, React Router |
 | নড়াচড়া | Motion, আর রেকর্ড থেকে আঁকা SVG |
 | ডিভাইসের রেকর্ড | Dexie দিয়ে IndexedDB |
-| চালানপত্র ও ফাইল | jsPDF, html-to-image, CSV |
+| ইনভয়েস ও ফাইল | jsPDF, html-to-image, CSV |
 | সহকারীর ঠিকানা | Node ফাংশন, Google-এর Gen AI লাইব্রেরি |
 | ঐচ্ছিক সার্ভার | PHP 8 ও MySQL 8, কোনো ফ্রেমওয়ার্ক ছাড়া |
 | পরীক্ষা | TypeScript, Vitest, Playwright |
@@ -453,14 +453,21 @@ flowchart
 | \`/auth/login.php\`, \`register.php\`, \`logout.php\`, \`me.php\` | Anyone | Accounts and sessions |
 | \`/auth/reset_password.php\` | Anyone, with a limit | Sets a new password |
 | \`/products/index.php\`, \`categories.php\` | Anyone | Reads lots and categories |
-| \`/products/create.php\` | Farmer, office | Posts a lot |
-| \`/orders/create.php\`, \`index.php\`, \`update_status.php\` | Signed in | Places, lists and moves orders |
-| \`/logistics/track.php\` | Anyone with the code | Shows one shipment |
-| \`/logistics/create.php\`, \`index.php\`, \`update.php\` | Transport, office | Makes and updates shipments |
+| \`/auth/profile.php\` | Signed in | Changes your own details. A new email, trade licence or NID number needs your password |
+| \`/products/create.php\`, \`update.php\` | Verified farmer, office | Posts a lot, or changes one of your own |
+| \`/orders/create.php\` | Buyer, office | Places an order |
+| \`/orders/index.php\` | Signed in | Lists the orders you are part of |
+| \`/orders/update_status.php\` | Buyer, verified farmer or transport, office | Moves or cancels an order |
+| \`/logistics/track.php\` | Anyone with the tracking or order number; the buyer with the invoice number | Shows one shipment |
+| \`/logistics/create.php\` | Verified transport or farmer, office | Puts an order on a truck. Farmers only for orders with their goods |
+| \`/logistics/carriers.php\` | Verified farmer, office | Lists the verified transport partners |
+| \`/logistics/index.php\` | Signed in | Lists the shipments you are part of |
+| \`/logistics/update.php\` | Verified transport, office | Moves a shipment, adds stops and temperatures |
+| \`/logistics/last_stop.php\` | Office | Corrects or removes the newest stop of a shipment |
 | \`/inquiries/create.php\` | Anyone, with a limit | Receives the contact form |
 | \`/admin/*.php\`, \`/inquiries/index.php\` | Office | Members, lots, categories, history, enquiries |
 
-Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that changes something must be JSON and must come from an allowed website. Send \`X-Idempotency-Key\` to make a repeated request safe.
+Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that changes something must be JSON and must come from an allowed website. Send \`X-Idempotency-Key\` to make a repeated request safe. A farmer or transport partner the office has not verified yet gets 403 with the code \`unverified\`.
 `
     ],
     [
@@ -474,14 +481,21 @@ Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that 
 | \`/auth/login.php\`, \`register.php\`, \`logout.php\`, \`me.php\` | যে কেউ | অ্যাকাউন্ট ও সেশন |
 | \`/auth/reset_password.php\` | যে কেউ, সীমিত হারে | নতুন পাসওয়ার্ড |
 | \`/products/index.php\`, \`categories.php\` | যে কেউ | লট ও ক্যাটাগরি দেখা |
-| \`/products/create.php\` | কৃষক, অফিস | লট দেওয়া |
-| \`/orders/create.php\`, \`index.php\`, \`update_status.php\` | সাইন ইন করা | অর্ডার দেওয়া, দেখা, এগোনো |
-| \`/logistics/track.php\` | কোড আছে এমন যে কেউ | একটি চালান দেখা |
-| \`/logistics/create.php\`, \`index.php\`, \`update.php\` | পরিবহন, অফিস | চালান তৈরি ও হালনাগাদ |
+| \`/auth/profile.php\` | সাইন ইন করা | নিজের তথ্য বদলানো। ইমেইল, ট্রেড লাইসেন্স বা এনআইডি নম্বর বদলাতে পাসওয়ার্ড লাগে |
+| \`/products/create.php\`, \`update.php\` | যাচাই করা কৃষক, অফিস | লট দেওয়া, বা নিজের লট বদলানো |
+| \`/orders/create.php\` | ক্রেতা, অফিস | অর্ডার দেওয়া |
+| \`/orders/index.php\` | সাইন ইন করা | নিজের সঙ্গে যুক্ত অর্ডার দেখা |
+| \`/orders/update_status.php\` | ক্রেতা, যাচাই করা কৃষক বা পরিবহন, অফিস | অর্ডার এগোনো বা বাতিল |
+| \`/logistics/track.php\` | ট্র্যাকিং কোড বা অর্ডার নম্বর জানা যে কেউ; ইনভয়েস নম্বর দিয়ে শুধু ক্রেতা | একটি চালান দেখা |
+| \`/logistics/create.php\` | যাচাই করা পরিবহন বা কৃষক, অফিস | অর্ডার ট্রাকে তোলা। কৃষক শুধু নিজের পণ্যের অর্ডারে |
+| \`/logistics/carriers.php\` | যাচাই করা কৃষক, অফিস | যাচাই করা পরিবহন সহযোগীদের তালিকা |
+| \`/logistics/index.php\` | সাইন ইন করা | নিজের সঙ্গে যুক্ত চালান দেখা |
+| \`/logistics/update.php\` | যাচাই করা পরিবহন, অফিস | চালান এগোনো, থামার জায়গা ও তাপমাত্রা লেখা |
+| \`/logistics/last_stop.php\` | অফিস | চালানের সবশেষ থামার জায়গা ঠিক করা বা মুছে ফেলা |
 | \`/inquiries/create.php\` | যে কেউ, সীমিত হারে | যোগাযোগের বার্তা নেওয়া |
 | \`/admin/*.php\`, \`/inquiries/index.php\` | অফিস | সদস্য, লট, ক্যাটাগরি, ইতিহাস, জিজ্ঞাসা |
 
-সব উত্তর JSON, তাতে \`success\`, \`message\` ও \`data\` থাকে। কিছু বদলানোর অনুরোধ JSON হতে হবে এবং অনুমোদিত ওয়েবসাইট থেকে আসতে হবে। একই অনুরোধ দুবার গেলেও যেন ক্ষতি না হয়, সে জন্য \`X-Idempotency-Key\` পাঠান।
+সব উত্তর JSON, তাতে \`success\`, \`message\` ও \`data\` থাকে। কিছু বদলানোর অনুরোধ JSON হতে হবে এবং অনুমোদিত ওয়েবসাইট থেকে আসতে হবে। একই অনুরোধ দুবার গেলেও যেন ক্ষতি না হয়, সে জন্য \`X-Idempotency-Key\` পাঠান। অফিস এখনও যাচাই করেনি এমন কৃষক বা পরিবহন সহযোগী 403 পান, সঙ্গে \`unverified\` কোড।
 `
     ]
   ),
@@ -521,11 +535,13 @@ Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that 
       `
 | Account | Can do |
 | :--- | :--- |
-| Farmer | Post lots, change price and stock, confirm orders for their own produce |
+| Farmer | Post lots, change price and stock, confirm or cancel new orders for their own produce, book a truck |
 | Buyer | Order, download invoices, follow deliveries |
 | Transport partner | Take loads, add stops and temperatures, confirm delivery |
 | Office | All records, members, enquiries, reports and these docs |
 
+- On the server, the office verifies new farmers and transport partners before they can trade. Changing the trade licence or NID number means a new check.
+- Transport partners see what is waiting, how much and between which districts. The buyer's name and address appear once the load is theirs.
 - Passwords are stored as hashes, never as text. They need at least eight characters.
 - The server limits sign-in attempts, contact messages and password resets.
 - Prices and stock sent by the browser are ignored; the server works them out again.
@@ -540,11 +556,13 @@ Every answer is JSON with \`success\`, \`message\` and \`data\`. A request that 
       `
 | অ্যাকাউন্ট | যা করতে পারেন |
 | :--- | :--- |
-| কৃষক | লট দেওয়া, দাম ও মজুত বদলানো, নিজের পণ্যের অর্ডার নিশ্চিত করা |
-| ক্রেতা | অর্ডার, চালানপত্র নামানো, ডেলিভারির খোঁজ |
+| কৃষক | লট দেওয়া, দাম ও মজুত বদলানো, নিজের পণ্যের নতুন অর্ডার নিশ্চিত বা বাতিল করা, ট্রাক বুক করা |
+| ক্রেতা | অর্ডার, ইনভয়েস নামানো, ডেলিভারির খোঁজ |
 | পরিবহন সহযোগী | মাল নেওয়া, থামার জায়গা ও তাপমাত্রা লেখা, পৌঁছানো নিশ্চিত করা |
 | অফিস | সব রেকর্ড, সদস্য, জিজ্ঞাসা, প্রতিবেদন ও এই ডকুমেন্টেশন |
 
+- সার্ভারে নতুন কৃষক ও পরিবহন সহযোগী কেনাবেচা শুরু করার আগে অফিস তাঁদের যাচাই করে। ট্রেড লাইসেন্স বা এনআইডি নম্বর বদলালে আবার যাচাই লাগে।
+- কী মাল, কতটা আর কোন জেলা থেকে কোথায় যাবে, পরিবহন সহযোগী আগে শুধু এটুকু দেখেন। মাল নেওয়ার পর ক্রেতার নাম ও ঠিকানা দেখা যায়।
 - পাসওয়ার্ড লেখা আকারে নয়, হ্যাশ হিসেবে থাকে। কমপক্ষে আট অক্ষর লাগে।
 - সাইন-ইনের চেষ্টা, যোগাযোগের বার্তা ও পাসওয়ার্ড বদলের সংখ্যা সার্ভার সীমিত রাখে।
 - ব্রাউজারের পাঠানো দাম ও মজুত নেওয়া হয় না; সার্ভার নিজে আবার হিসাব করে।
@@ -621,7 +639,7 @@ npm start
 - **২.০** নতুন নকশা, হোম পাতার গল্প, প্রতিটি লটের আলাদা পাতা, ট্র্যাকিংয়ে সরাসরি মানচিত্র, নতুন অফিস কনসোল এবং পিএইচপি সার্ভারে কড়া নিয়ম।
 - **১.৩** এই ডকুমেন্টেশন, দেখার সময়সূচি ও সংস্করণসহ।
 - **১.২** ডিভাইসে রেকর্ড, অপেক্ষার তালিকা এবং দুই সম্পাদনা মেটানোর পর্দা।
-- **১.১** ইংরেজি ও বাংলা, কার্ট ও চেকআউট, পিডিএফ চালানপত্র, সহকারী।
+- **১.১** ইংরেজি ও বাংলা, কার্ট ও চেকআউট, পিডিএফ ইনভয়েস, সহকারী।
 - **১.০** প্রথম পিএইচপি ও মাইএসকিউএল সংস্করণ, আলাদা কাজের জায়গা ও চালান ট্র্যাকিংসহ।
 `
     ]

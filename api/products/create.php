@@ -1,11 +1,12 @@
 <?php
-/* POST /products/create.php: a farmer lists a lot; an admin may list one for a farmer. */
+/* POST /products/create.php: a verified farmer lists a lot; an admin may list one for a farmer. */
 
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/catalog.php';
 requireMethod('POST');
 
 $user = requireRole('farmer', 'admin');
+requireVerified($user);
 $input = getJsonInput();
 $pdo = Database::getConnection();
 

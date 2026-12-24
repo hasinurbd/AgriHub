@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Choices, DataTable, Facts, Panel, SearchBox, SheetTitle, Two, type Column } from '../../components/admin/kit';
+import { shipmentHay, matches, wordsIn } from '../../components/admin/find';
 import { RunsMap } from '../../components/admin/RunsMap';
 import { lotTitle, placeText } from '../../components/market/names';
 import { etaText, type Checkpoint, type Run } from '../../components/network/run';
@@ -24,15 +25,12 @@ export default function Logistics() {
   const [group, setGroup] = useParam('status', 'all');
   const [q, setQ] = useParam('q');
   const [openId, setOpen] = useOpen();
-  const words = latinDigits(q).toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsIn(q);
   const inGroup = (s: OfflineShipment, g: string) =>
     g === 'attention' ? !!shipmentTrouble(s, settings.warmMargin) : g === 'booked' ? s.status === 'assigned' : g === 'road' ? !['assigned', 'delivered'].includes(s.status) : g === 'done' ? s.status === 'delivered' : true;
   const rank = (s: OfflineShipment) => (shipmentTrouble(s, settings.warmMargin) ? 0 : s.status === 'delivered' ? 3 : s.status === 'assigned' ? 2 : 1);
   const matching = shipments
-    .filter((s) => {
-      const hay = [s.trackingCode, s.orderNumber, s.product, s.driverName, s.driverPhone, s.vehicleNumber, s.supplierName, s.originHub, s.destinationHub].join(' ').toLowerCase();
-      return words.every((w) => hay.includes(w));
-    })
+    .filter((s) => matches(words, shipmentHay(s)))
     .sort((a, b) => rank(a) - rank(b) || a.id - b.id);
   const rows = matching.filter((s) => inGroup(s, group));
   const opened = shipments.find((s) => s.trackingCode === openId);
@@ -154,6 +152,7 @@ function ShipmentSheet({ s, onClose }: { s: OfflineShipment; onClose: () => void
             <span aria-hidden className={`absolute -left-[25px] top-1.5 size-[9px] rounded-full ${i === 0 ? 'bg-leaf' : 'bg-line'}`} />
             <p className="flex items-baseline justify-between gap-3"><span className="font-semibold">{placeText(c.location, language)}</span><time className="shrink-0 font-mono text-xs text-ink-3">{language === 'bn' ? toBanglaDigits(c.time) : c.time}</time></p>
             <p className="text-ink-2">{noteText(c.note, language)}{typeof c.temp === 'number' && !/°C/.test(c.note) ? `, ${formatTemp(c.temp, language)}` : ''}</p>
+            {i === 0 && s.checkpoints.length > 1 && <button type="button" className="mt-0.5 min-h-11 font-semibold underline decoration-line underline-offset-4 hover:decoration-ink sm:min-h-9" onClick={() => start({ kind: 'correct', shipment: s })}>{tr('Correct this stop', 'এই তথ্য ঠিক করুন')}</button>}
           </li>
         ))}
       </ol>
@@ -176,4 +175,4 @@ function ShipmentSheet({ s, onClose }: { s: OfflineShipment; onClose: () => void
 }
 
 const NOTES: Record<string, string> = { 'Truck booked': 'ট্রাক ঠিক হয়েছে', 'Left the hub': 'হাব ছেড়েছে', 'Delivered and signed for': 'পৌঁছেছে, বুঝে নেওয়া হয়েছে', 'Reading taken': 'তাপমাত্রা দেখা হয়েছে', 'On the road': 'পথে', Delayed: 'দেরি হচ্ছে', Arrived: 'পৌঁছেছে', Delivered: 'বুঝে নিয়েছে', 'Held for inspection': 'পরিদর্শনে আটকে' };
-const noteText = (note: string, language: 'en' | 'bn') => (language === 'bn' ? NOTES[note] ?? placeText(note, 'bn') : note);
+export const noteText = (note: string, language: 'en' | 'bn') => (language === 'bn' ? NOTES[note] ?? placeText(note, 'bn') : note);

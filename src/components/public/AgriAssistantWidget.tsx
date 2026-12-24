@@ -61,6 +61,12 @@ async function askModel(message: string, language: Language, turns: Turn[], cont
 export default function AgriAssistantWidget() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  // The footer offers the assistant too, for pages where the floating button has to step aside.
+  useEffect(() => {
+    const ask = () => setOpen(true);
+    window.addEventListener('agrihub:ask', ask);
+    return () => window.removeEventListener('agrihub:ask', ask);
+  }, []);
   const launcher = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setOpen(false);
@@ -515,7 +521,7 @@ function LotRow({ lot, language, onVisit }: { lot: ProductItem; language: Langua
           <span className="display block text-[1.15rem] leading-tight">{lotTitle(lot.title, language)}</span>
           <span className="mt-1 block text-[0.8125rem] text-ink-3">
             {district ? districtName(district, language) : lot.farmLocation}, {formatTemp(lot.storageTempCelsius, language)}
-            {lot.isOrganic && <>, <span className="text-leaf">{language === 'bn' ? 'জৈব' : 'organic'}</span></>}
+            {lot.isOrganic && <>, <span className="text-leaf">{language === 'bn' ? 'অর্গানিক' : 'organic'}</span></>}
           </span>
         </span>
         <span className="shrink-0 text-right">

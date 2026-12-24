@@ -1,7 +1,6 @@
 /* What happens to stock, money and trucks when an order moves. Every screen that places or
    moves an order goes through here, so the figures agree wherever they are read. The rules are
    plain functions; the functions that touch the device's records are at the end. */
-import { hasConfiguredBackend } from '../api';
 import type { LogisticsShipment, OrderItem, ProductItem } from '../mockData';
 import { readSettings } from './consoleSettings';
 import { ensureOfflineDbSeeded, offlineDb, recordActivity, type OfflineOrder, type OfflineProduct, type OfflineShipment } from './offlineDb';
@@ -53,8 +52,11 @@ export function stockAfter(available: number, change: number): number {
   return Math.max(0, Math.round((available + change) * 100) / 100);
 }
 
-export function paymentAfter(next: OrderStatus, current: OrderItem['paymentStatus']): OrderItem['paymentStatus'] {
-  return next === 'delivered' ? 'paid' : next === 'cancelled' && current !== 'pending' ? 'refunded' : current;
+/** The same rule as paymentAfter() in helpers/orders.php. */
+export function paymentAfter(next: OrderStatus, method: string | undefined, current: OrderItem['paymentStatus']): OrderItem['paymentStatus'] {
+  if (next === 'delivered') return 'paid';
+  if (next === 'cancelled') return current === 'escrow_held' || current === 'paid' ? 'refunded' : 'pending';
+  return next !== 'placed' && method !== 'cod' && current === 'pending' ? 'escrow_held' : current;
 }
 
 /** The order status a shipment's status implies, or null when the order should stay as it is. */
@@ -108,6 +110,20 @@ export function clock(date = new Date()): string {
 export function stopNow(location: string, note: string, temp?: number): LogisticsShipment['checkpoints'][number] {
   const line = { time: clock(), location, note, at: new Date().toISOString(), ...(temp === undefined ? {} : { temp }) };
   return line;
+}
+
+type Stop = LogisticsShipment['checkpoints'][number] & { temp?: number | null };
+
+/**
+ * A shipment with the newest line of its log rewritten, or taken off when `stop` is null. The reading shown for
+ * the truck becomes the newest one left on the log. The status stays: a step that was taken is not undone here.
+ */
+export function withLastStop<S extends Pick<LogisticsShipment, 'checkpoints' | 'targetTempCelsius' | 'currentTempCelsius'>>(shipment: S, stop: { location: string; note: string; temp: number } | null): S {
+  const log = shipment.checkpoints as Stop[];
+  const before = log.slice(0, -1);
+  const checkpoints: Stop[] = stop ? [...before, { ...log[log.length - 1], ...stop }] : before;
+  const readings = checkpoints.map((c) => c.temp ?? /(-?\d+(?:\.\d+)?)\s*°C/.exec(c.note)?.[1]).filter((t) => t !== undefined && t !== null);
+  return { ...shipment, checkpoints, currentTempCelsius: readings.length ? Number(readings[readings.length - 1]) : shipment.targetTempCelsius };
 }
 
 /* ---------- Records on this device ---------- */
@@ -176,7 +192,7 @@ export async function moveOrder(order: OrderItem, next: OrderStatus): Promise<{ 
     if (!canMoveOrder(current.orderStatus, next)) {
       throw new Error(`${current.orderNumber} is ${current.orderStatus}, so it cannot be ${next} yet.`);
     }
-    const updated: OfflineOrder = { ...current, orderStatus: next, paymentStatus: paymentAfter(next, current.paymentStatus), syncStatus: 'pending', localUpdatedAt: now };
+    const updated: OfflineOrder = { ...current, orderStatus: next, paymentStatus: paymentAfter(next, current.paymentMethod, current.paymentStatus), syncStatus: 'pending', localUpdatedAt: now };
     await offlineDb.orders.put(updated);
     if (next === 'cancelled') await moveStock(current, 1);
 
@@ -185,7 +201,7 @@ export async function moveOrder(order: OrderItem, next: OrderStatus): Promise<{ 
         await offlineDb.shipments.update(load.id, { status: 'delivered', eta: 'Delivered', localUpdatedAt: now, checkpoints: [...load.checkpoints, stopNow(load.destinationHub, 'Delivered and signed for')] });
       } else if (next === 'shipped' && load.status === 'assigned') {
         await offlineDb.shipments.update(load.id, { status: 'in_transit', localUpdatedAt: now, checkpoints: [...load.checkpoints, stopNow(load.originHub, 'Left the hub')] });
-      } else if (next === 'cancelled' && load.status === 'assigned' && !hasConfiguredBackend()) {
+      } else if (next === 'cancelled' && load.status === 'assigned') {
         await offlineDb.shipments.delete(load.id); // the truck had not left: its booking is released
       }
     }
@@ -206,7 +222,7 @@ export async function moveShipment(shipment: OfflineShipment): Promise<{ order: 
     const order = await offlineDb.orders.where('orderNumber').equals(shipment.orderNumber).first();
     const to = order && orderStatusFor(shipment.status, order.orderStatus);
     if (!order || !to) return { order: null, changed };
-    const moved: OfflineOrder = { ...order, orderStatus: to, paymentStatus: paymentAfter(to, order.paymentStatus), localUpdatedAt: new Date().toISOString() };
+    const moved: OfflineOrder = { ...order, orderStatus: to, paymentStatus: paymentAfter(to, order.paymentMethod, order.paymentStatus), localUpdatedAt: new Date().toISOString() };
     await offlineDb.orders.put(moved);
     return { order: moved, changed };
   });

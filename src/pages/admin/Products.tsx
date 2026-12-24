@@ -3,10 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { ImageField } from '../../components/admin/ImageField';
 import { Choices, Confirm, DataTable, Facts, FormFoot, SearchBox, SheetTitle, Two, type Column } from '../../components/admin/kit';
+import { lotHay, matches, wordsIn } from '../../components/admin/find';
 import { FormError } from '../../components/admin/tasks';
-import { num, useForm } from '../../components/admin/useForm';
+import { useForm } from '../../components/admin/useForm';
 import { farmOf, lotTitle, placeText } from '../../components/market/names';
-import { latinDigits } from '../../components/portal/validate';
+import { latinDigits, num } from '../../components/portal/validate';
 import { translateCategoryName, useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import type { OfflineProduct } from '../../lib/offlineDb';
@@ -35,11 +36,10 @@ export default function Products() {
   const [leaving, setLeaving] = useState<OfflineProduct | null>(null);
 
   const stateOf = (p: OfflineProduct) => stockStatus(p.quantityAvailable, p.status, settings.lowStock);
-  const words = latinDigits(q).toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsIn(q);
   const matching = products.filter((p) => {
     if (category !== 'all' && String(p.category_id) !== category) return false;
-    const hay = [p.title, lotTitle(p.title, 'bn'), p.batchNumber, p.farmerName, p.farmLocation, p.category].join(' ').toLowerCase();
-    return words.every((w) => hay.includes(w));
+    return matches(words, lotHay(p, settings.lowStock));
   });
   const rows = matching.filter((p) => status === 'all' || stateOf(p) === status);
   const opened = products.find((p) => p.batchNumber === openId);
@@ -135,8 +135,8 @@ function LotSheet({ lot: p, onClose, onEdit, onDelete }: { lot: OfflineProduct; 
         [tr('Category', 'ক্যাটাগরি'), translateCategoryName(p.category, language)],
         [tr('Harvested', 'তোলা হয়েছে'), formatDate(p.harvestDate, language)],
         [tr('Use by', 'শেষ দিন'), p.expiryDate ? formatDate(p.expiryDate, language) : null],
-        [tr('Store at', 'রাখতে হবে'), formatTemp(p.storageTempCelsius, language)],
-        [tr('Grown', 'চাষ'), p.isOrganic ? tr('Organic', 'জৈব') : tr('Conventional', 'প্রচলিত')]
+        [tr('Store at', 'রাখতে হবে'), Number.isFinite(p.storageTempCelsius) ? formatTemp(p.storageTempCelsius, language) : tr('Not given', 'দেওয়া হয়নি')],
+        [tr('Grown', 'চাষ'), p.isOrganic ? tr('Organic', 'অর্গানিক') : tr('Conventional', 'প্রচলিত')]
       ]} />
       <SheetTitle>{tr('Orders for this lot', 'এই লটের অর্ডার')}</SheetTitle>
       {orders.length ? (
@@ -195,7 +195,7 @@ function LotForm({ lot, onClose }: { lot?: OfflineProduct; onClose: () => void }
       price: lot ? String(lot.unitPrice) : '',
       unit: lot?.unitType ?? 'kg',
       quantity: lot ? String(lot.quantityAvailable) : '',
-      temp: lot ? String(lot.storageTempCelsius) : middle(first),
+      temp: lot ? (Number.isFinite(lot.storageTempCelsius) ? String(lot.storageTempCelsius) : '') : middle(first),
       organic: lot?.isOrganic ?? false,
       onSale: lot?.status !== 'archived',
       image: lot?.imageUrl ?? ''
@@ -261,7 +261,7 @@ function LotForm({ lot, onClose }: { lot?: OfflineProduct; onClose: () => void }
         <Field label={tr('Store at (°C)', 'রাখতে হবে (°C)')} error={f.errors.temp} className="sm:col-span-2">{(p) => <input {...p} {...f.text('temp')} inputMode="decimal" className="agri-input" />}</Field>
         <Field label={tr('Batch number', 'ব্যাচ নম্বর')} error={f.errors.batch} hint={tr('Buyers trace the lot with this.', 'ক্রেতারা এটি দিয়ে লট খোঁজেন।')} className="sm:col-span-6">{(p) => <input {...p} {...f.text('batch')} className="agri-input font-mono" maxLength={60} />}</Field>
         <div className="flex flex-wrap gap-x-8 sm:col-span-6">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-leaf" checked={f.values.organic} onChange={(e) => f.set('organic', e.target.checked)} />{tr('Grown organically', 'জৈব পদ্ধতিতে চাষ')}</label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-leaf" checked={f.values.organic} onChange={(e) => f.set('organic', e.target.checked)} />{tr('Grown organically', 'অর্গানিক পদ্ধতিতে চাষ')}</label>
           <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-leaf" checked={f.values.onSale} onChange={(e) => f.set('onSale', e.target.checked)} />{tr('Show to buyers', 'ক্রেতাদের দেখান')}</label>
         </div>
         <div className="sm:col-span-6"><ImageField value={f.values.image} onChange={(url) => f.set('image', url)} title={f.values.title} category={category?.name} /></div>

@@ -232,7 +232,7 @@ export function findLots(lots: ProductItem[], filter: LotFilter): ProductItem[] 
 /* ---------- Answers ---------- */
 
 const STATUS: Record<LogisticsShipment['status'], [string, string]> = {
-  assigned: ['is booked and has not left yet', 'বুক করা হয়েছে, এখনো ছাড়েনি'],
+  assigned: ['is booked and has not left yet', 'বুক করা হয়েছে, এখনও ছাড়েনি'],
   dispatched: ['has left the hub', 'হাব ছেড়েছে'],
   in_transit: ['is on the road', 'পথে আছে'],
   customs_inspection: ['is stopped for inspection', 'পরিদর্শনের জন্য থেমে আছে'],
@@ -268,7 +268,7 @@ export function answer(question: string, data: SiteData, ui: Language, before?: 
   };
   const ask = {
     tomato: t('What do tomatoes cost?', 'টমেটোর দাম কত?'),
-    organic: t('Only organic', 'শুধু জৈব'),
+    organic: t('Only organic', 'শুধু অর্গানিক'),
     cheapest: t('Cheapest first', 'কম দাম আগে'),
     delivery: t('What does delivery cost?', 'ডেলিভারি চার্জ কত?'),
     coupons: t('Are there any coupons?', 'কোনো কুপন আছে?'),
@@ -284,7 +284,7 @@ export function answer(question: string, data: SiteData, ui: Language, before?: 
   if (code) {
     const trip = data.shipments.find((s) => s.trackingCode.replace(/-/g, '') === code.replace(/-/g, ''));
     if (!trip) {
-      return say(t(`I can't find a truck with the code ${code}. Check the code on the invoice or in the delivery message.`, `${code} কোডের কোনো ট্রাক পাওয়া যায়নি। চালান বা ডেলিভারি বার্তার কোডটি মিলিয়ে দেখুন।`), { links: [link.track, link.contact], exact: true });
+      return say(t(`I can't find a truck with the code ${code}. Check the code in your workspace, or use the order number from the invoice.`, `${code} কোডের কোনো ট্রাক পাওয়া যায়নি। ওয়ার্কস্পেসের কোডটি মিলিয়ে দেখুন, অথবা ইনভয়েসের অর্ডার নম্বর দিন।`), { links: [link.track, link.contact], exact: true });
     }
     const [en, b] = STATUS[trip.status];
     const from = placeText(trip.originHub, language), to = placeText(trip.destinationHub, language);
@@ -301,7 +301,7 @@ export function answer(question: string, data: SiteData, ui: Language, before?: 
       : say(t(`No lot has the batch number ${batch}.`, `${batch} ব্যাচ নম্বরের কোনো লট নেই।`), { links: [link.market], exact: true });
   }
   if (/\bagri-ord-/.test(compact)) {
-    return say(t('Orders are only shown to the people on them. Sign in to see yours, with its truck and invoice.', 'অর্ডার শুধু সংশ্লিষ্ট ব্যক্তিরাই দেখতে পান। ট্রাক ও চালানসহ আপনার অর্ডার দেখতে সাইন ইন করুন।'), { links: [{ to: '/buyer', label: t('My orders', 'আমার অর্ডার') }, link.track], exact: true });
+    return say(t('Sign in to see your order with its invoice and prices. Anyone who has the order number can follow its truck on the tracking page.', 'ইনভয়েস ও দামসহ আপনার অর্ডার দেখতে সাইন ইন করুন। অর্ডার নম্বর জানা থাকলে যে কেউ ট্র্যাকিং পাতায় ট্রাকটি দেখতে পারেন।'), { links: [{ to: '/buyer', label: t('My orders', 'আমার অর্ডার') }, link.track], exact: true });
   }
 
   const filter = readFilter(q, data.lots);
@@ -339,7 +339,7 @@ export function answer(question: string, data: SiteData, ui: Language, before?: 
       return say(`${intro}\n${lines.join('\n')}`, { exact: true, links: [link.network], followUps: [ask.track, ask.delivery] });
     }
     if (q.has('track', 'tracking', 'where is my', 'truck', 'shipment', 'trace', 'ট্র্যাক', 'ট্রাক', 'চালান কোথায়', 'কোথায় আমার', 'amar order', 'আমার অর্ডার', 'আমার পণ্য')) {
-      return say(t('Type the tracking code from your invoice, such as TRK-COLD-2026-8812, here or on the tracking page. You will see where the truck is and the temperature on board.', 'চালানে থাকা ট্র্যাকিং কোডটি, যেমন TRK-COLD-2026-8812, এখানে অথবা ট্র্যাকিং পাতায় লিখুন। ট্রাক কোথায় আছে আর ভেতরের তাপমাত্রা কত, দেখতে পাবেন।'), { links: [link.track], followUps: ['TRK-COLD-2026-8812', ask.hubs] });
+      return say(t('Type a tracking code such as TRK-COLD-2026-8812 here or on the tracking page. The order number on your invoice works on that page too. You will see where the truck is and the temperature on board.', 'ট্র্যাকিং কোড, যেমন TRK-COLD-2026-8812, এখানে অথবা ট্র্যাকিং পাতায় লিখুন। ওই পাতায় ইনভয়েসের অর্ডার নম্বরও চলে। ট্রাক কোথায় আছে আর ভেতরের তাপমাত্রা কত, দেখতে পাবেন।'), { links: [link.track], followUps: ['TRK-COLD-2026-8812', ask.hubs] });
     }
     if (q.has('transport', 'driver', 'carrier', 'fleet', 'logistics', 'পরিবহন', 'চালক', 'গাড়ি', 'poribohon')) {
       return say(t('Fleets with refrigerated or dry trucks can join as transport partners. After the team has checked your account, you take confirmed orders from your workspace, log the temperature at each stop and mark the delivery.', 'হিমায়িত বা সাধারণ ট্রাকের বহর পরিবহন অংশীদার হিসেবে যোগ দিতে পারে। অ্যাকাউন্ট যাচাইয়ের পর কর্মক্ষেত্র থেকে নিশ্চিত অর্ডার নেবেন, প্রতি বিরতিতে তাপমাত্রা লিখবেন এবং ডেলিভারি সম্পন্ন করবেন।'), { links: [link.register, link.how], followUps: [ask.hubs] });
@@ -424,7 +424,7 @@ export function answer(question: string, data: SiteData, ui: Language, before?: 
     const span = !oneUnit || (!crop && !example) ? '' : low === high ? t(`, at ${money(low)} per ${found[0].unitType}`, `, প্রতি ${formatUnit(found[0].unitType, language)} ${money(low)}`) : t(`, from ${money(low)} to ${money(high)} per ${found[0].unitType}`, `, প্রতি ${formatUnit(found[0].unitType, language)} ${money(low)} থেকে ${money(high)}`);
     const kind = [wanted.organic && 'organic', thing].filter(Boolean).join(' ');
     const what = `${wanted.organic && !thing ? 'organic lot#' : `lot#${kind ? ` of ${kind}` : ''}`}${wanted.district ? ` from ${wanted.district}` : ''}`;
-    const whatBn = [wanted.district && of(districtName(wanted.district, 'bn')), wanted.organic && 'জৈব', thing && of(thing)].filter(Boolean).join(' ');
+    const whatBn = [wanted.district && of(districtName(wanted.district, 'bn')), wanted.organic && 'অর্গানিক', thing && of(thing)].filter(Boolean).join(' ');
     const count = found.length === 1
       ? t(`One ${what.replace('#', '')} is on sale${span}.`, `এখন ${whatBn} একটি লট আছে${span}।`)
       : t(`${found.length} ${what.replace('#', 's')} are on sale${span}.`, `এখন ${whatBn} ${digits(found.length)}টি লট আছে${span}।`);

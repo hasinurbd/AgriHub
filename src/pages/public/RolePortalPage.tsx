@@ -59,7 +59,7 @@ function Workspace({ user, role }: { user: any; role: Role }) {
 const lotFromServer = (user: any) => (p: any): OfflineProduct => ({
   id: Number(p.id), farmer_id: Number(user.id), farmerName: user.business_name ? `${user.full_name} (${user.business_name})` : user.full_name, farmLocation: p.farmer?.location || p.farmer?.address || user.address || '',
   category: p.category?.name || p.category_name || '', category_id: Number(p.category_id ?? p.category?.id), title: p.title || '', batchNumber: p.batch_number || '', harvestDate: p.harvest_date || '', expiryDate: p.expiry_date || '',
-  unitPrice: Number(p.unit_price || 0), unitType: p.unit_type || 'kg', quantityAvailable: Number(p.quantity_available || 0), storageTempCelsius: Number(p.storage_temp_celsius ?? 0), isOrganic: Boolean(Number(p.is_organic)), status: p.status || 'active',
+  unitPrice: Number(p.unit_price || 0), unitType: p.unit_type || 'kg', quantityAvailable: Number(p.quantity_available || 0), storageTempCelsius: p.storage_temp_celsius == null ? NaN : Number(p.storage_temp_celsius), isOrganic: Boolean(Number(p.is_organic)), status: p.status || 'active',
   imageUrl: p.image_url || undefined, syncStatus: 'synced', localUpdatedAt: new Date().toISOString(), serverUpdatedAt: p.updated_at || p.created_at
 });
 

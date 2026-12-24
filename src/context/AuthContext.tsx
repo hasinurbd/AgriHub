@@ -8,7 +8,9 @@ import {
   setApiBaseUrl
 } from '../api';
 import { INITIAL_USERS } from '../mockData';
-import { ensureOfflineDbSeeded, offlineDb } from '../lib/offlineDb';
+import { ensureOfflineDbSeeded, offlineDb, onServer } from '../lib/offlineDb';
+import { accountKeyFor } from '../lib/syncRules';
+import { adoptAccount } from '../lib/syncService';
 import {
   ACTIVE_SESSION_KEY,
   applySavedProfileToUser,
@@ -26,6 +28,9 @@ import {
 } from '../utils/accountVault';
 
 export const MIN_PASSWORD = 8;
+
+/** Set when somebody signed out while the server was out of reach. */
+const SIGN_OUT_OWED = 'agrihub_sign_out_owed';
 
 /** A sign-in problem the pages can explain in either language. */
 export type AuthProblem =
@@ -47,7 +52,7 @@ const HQ: LocalAccount = {
   id: 1,
   role: 'admin',
   full_name: 'System Administrator',
-  email: 'admin@agrihub.com',
+  email: 'admin@agrihub.local',
   phone: '+880 1700-000001',
   business_name: 'AgriHub Central HQ',
   address: 'Dhaka Central Operations Centre',
@@ -59,7 +64,7 @@ const HQ: LocalAccount = {
 /** Sample accounts. Their password is public on purpose. */
 const SAMPLE_ACCOUNTS: LocalAccount[] = [
   HQ,
-  { ...HQ, email: 'admin@agrihub.local' },
+  { ...HQ, email: 'admin@agrihub.com' }, // the address this account had on the first site
   ...INITIAL_USERS.filter((u) => u.role !== 'admin').map((u) => ({
     id: u.id,
     role: u.role,
@@ -84,6 +89,11 @@ function findAccount(email: string): LocalAccount | undefined {
 async function passwordMatches(account: LocalAccount, password: string): Promise<boolean> {
   if (account.passwords?.includes(password)) return true;
   return account.secret ? verifyPassword(password, account.secret) : false;
+}
+
+/** A changed e-mail or NID number needs the password. The sample people open with one press, so they have none. */
+export function profileNeedsPassword(user: any): boolean {
+  return onServer || readLocalAccounts().some((a) => a.listed && sameEmail(a.email, user?.email));
 }
 
 const plainRef = (value: unknown) => String(value || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -143,6 +153,15 @@ async function carryRecords(before: any, after: any): Promise<void> {
   }
 }
 
+/** Puts a server account's records in place, or puts them away. The session must be written first: it decides what a late answer may still save. */
+async function holdRecordsOf(user: any | null): Promise<void> {
+  try {
+    await adoptAccount(accountKeyFor(getApiBaseUrl(), user));
+  } catch (err) {
+    console.warn('The records on this device could not be changed over:', err);
+  }
+}
+
 interface AuthContextType {
   currentUser: any | null;
   setCurrentUser: (user: any | null) => void;
@@ -151,7 +170,8 @@ interface AuthContextType {
   isDemoMode: boolean;
   backendMessage: string;
   apiUrl: string;
-  setApiUrl: (url: string) => void;
+  /** Signs out, then loads the page again with the new address. Empty: no server. */
+  setApiUrl: (url: string) => Promise<void>;
   checkConnection: () => Promise<void>;
   /** The signed-in user, or null for a wrong e-mail or password. `remember: false` ends the session with the tab. */
   login: (email: string, password: string, options?: { remember?: boolean }) => Promise<any | null>;
@@ -170,6 +190,8 @@ interface AuthContextType {
     address?: string;
     email?: string;
     tax_or_nid_no?: string;
+    /** Needed when the e-mail or the NID number changes. */
+    current_password?: string;
   }) => Promise<any>;
   logout: () => Promise<void>;
   isAdmin: boolean;
@@ -180,7 +202,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<any | null>(() => {
     clearAfterEndedTabSession();
-    return readPersistedSession();
+    const saved = readPersistedSession();
+    if (onServer && saved?.is_demo) { // a sample account means nothing to a server
+      writePersistedSession(null);
+      return null;
+    }
+    return saved;
   });
   const [loadingUser, setLoadingUser] = useState<boolean>(() => hasConfiguredBackend());
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
@@ -222,48 +249,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
+      if (localStorage.getItem(SIGN_OUT_OWED)) {
+        await AgriHubApi.logout();
+        localStorage.removeItem(SIGN_OUT_OWED);
+      }
       const meRes = await AgriHubApi.getMe();
       if (sessionVersionRef.current !== startVersion) return;
       setBackendConnected(true);
       setIsDemoMode(false);
       setBackendMessage('Service online');
-      if (meRes.success && meRes.data) {
-        const merged = applySavedProfileToUser(meRes.data);
-        writePersistedSession(merged);
-        setCurrentUser(merged);
-      } else {
-        writePersistedSession(null);
-        setCurrentUser(null);
-      }
+      const user = meRes.success && meRes.data ? meRes.data : null;
+      writePersistedSession(user);
+      await holdRecordsOf(user);
+      if (sessionVersionRef.current === startVersion) setCurrentUser(user);
     } catch (err: any) {
       if (sessionVersionRef.current !== startVersion) return;
+      setIsDemoMode(false);
       if (err instanceof ApiError && err.isHttpError && err.status !== 503) {
         setBackendConnected(true);
-        const activeLocalSession = isDemoModeEnabled() ? readPersistedSession() : null;
-        // The server says nobody is signed in: only a session made on this device may stay.
-        if (activeLocalSession?.is_demo) {
-          setIsDemoMode(true);
-          setBackendMessage('Service online (sign in required to sync)');
-          const restored = applySavedProfileToUser(activeLocalSession);
-          setCurrentUser(restored);
-        } else {
-          setIsDemoMode(false);
-          setBackendMessage('Service online');
-          writePersistedSession(null);
-          setCurrentUser(null);
-        }
+        setBackendMessage('Service online');
+        // The server says nobody is signed in.
+        writePersistedSession(null);
+        await holdRecordsOf(null);
+        if (sessionVersionRef.current === startVersion) setCurrentUser(null);
       } else {
+        // Out of reach: whoever was signed in works on with what is saved here.
         setBackendConnected(false);
-        const fallbackSession = readPersistedSession();
-        if (isDemoModeEnabled()) {
-          setIsDemoMode(true);
-          setBackendMessage(err?.message || 'Local mode active');
-          setCurrentUser(applySavedProfileToUser(fallbackSession));
-        } else {
-          setIsDemoMode(false);
-          setBackendMessage(err?.message || 'Service unavailable');
-          setCurrentUser(fallbackSession);
-        }
+        setBackendMessage(err?.message || 'Service unavailable');
+        setCurrentUser(readPersistedSession());
       }
     } finally {
       setLoadingUser(false);
@@ -302,6 +315,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user;
   }, []);
 
+  const startServerSession = useCallback(async (user: any, remember?: boolean) => {
+    sessionVersionRef.current += 1;
+    localStorage.removeItem(SIGN_OUT_OWED);
+    writePersistedSession(user, remember);
+    await holdRecordsOf(user);
+    return startSession(user, remember);
+  }, [startSession]);
+
   const authenticateLocal = useCallback(async (email: string, password: string, remember: boolean): Promise<any | null> => {
     const account = findAccount(email);
     if (!account || !(await passwordMatches(account, password))) return null;
@@ -316,6 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [startSession]);
 
   const loginDemoRole = useCallback((role: 'admin' | 'farmer' | 'supplier' | 'buyer') => {
+    if (!isDemoModeEnabled()) return null; // a server is set up
     const match = SAMPLE_ACCOUNTS.find((acc) => acc.role === role) || SAMPLE_ACCOUNTS[0];
     setIsDemoMode(true);
     return startSession(applySavedProfileToUser(toSessionUser(match)), true);
@@ -338,30 +360,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBackendMessage('Service online');
       if (!res.success || !res.data) return null;
       setIsDemoMode(false);
-      return startSession(applySavedProfileToUser(res.data), remember);
+      return await startServerSession(res.data, remember);
     } catch (err: any) {
-      const rejected = err instanceof ApiError && err.isHttpError && [401, 403, 422, 429].includes(err.status ?? 0);
-      if (rejected) {
+      if (err instanceof ApiError && err.isHttpError && err.status !== 503) {
         setBackendConnected(true);
         setBackendMessage('Service online');
-        // The server may only know admin@agrihub.local; the sample admin still opens the console on this device.
-        if (err.status !== 429 && isDemoModeEnabled() && sameEmail(email, 'admin@agrihub.com')) {
-          const localAdmin = await authenticateLocal(email, password, remember);
-          if (localAdmin) return localAdmin;
-        }
         if (err.status === 401) return null;
         throw err;
       }
-      // The server cannot be reached: accounts on this device still work.
       setBackendConnected(false);
-      if (!isDemoModeEnabled()) {
-        setBackendMessage(err?.message || 'Service unavailable');
-        throw new AuthError('unavailable', err?.message || 'Service unavailable');
-      }
-      setBackendMessage('Local mode active');
-      return authenticateLocal(email, password, remember);
+      setBackendMessage(err?.message || 'Service unavailable');
+      throw new AuthError('unavailable', err?.message || 'Service unavailable');
     }
-  }, [authenticateLocal, startSession]);
+  }, [authenticateLocal, startServerSession]);
 
   const register = useCallback(async (data: any): Promise<boolean> => {
     const email = String(data.email || '').trim().toLowerCase();
@@ -377,13 +388,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setBackendConnected(true);
         setIsDemoMode(false);
         setBackendMessage('Service online');
-        startSession(signedIn.data, true);
+        await startServerSession(signedIn.data, true);
         return true;
       } catch (err: any) {
         if (err instanceof ApiError && err.status === 409) throw new AuthError('email_taken', err.message);
         if (err instanceof ApiError && err.isHttpError && err.status !== 503) throw err;
-        if (!isDemoModeEnabled()) throw new AuthError('unavailable', err?.message || 'Service unavailable');
-        // Offline: the account is made on this device.
+        throw new AuthError('unavailable', err?.message || 'Service unavailable');
       }
     }
     if (!isDemoModeEnabled()) return false;
@@ -424,23 +434,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsDemoMode(true);
     startSession(toSessionUser(account), true);
     return true;
-  }, [startSession]);
+  }, [startSession, startServerSession]);
 
   const resetPassword = useCallback<AuthContextType['resetPassword']>(
     async (payload) => {
       if (payload.new_password.length < MIN_PASSWORD) {
         return { success: false, code: 'weak_password', message: `Use at least ${MIN_PASSWORD} characters.` };
       }
-      // A session made on this device has its password here, whatever the server knows.
-      const localSession = Boolean(currentUser?.is_demo);
-      if (hasConfiguredBackend() && !localSession) {
-        try {
-          const res = await AgriHubApi.resetPassword(payload);
-          return { success: res.success, message: res.message || '' };
-        } catch (err: any) {
-          if (err instanceof ApiError && err.isHttpError && err.status !== 503 && err.status !== 404) throw err;
-          if (!isDemoModeEnabled()) throw err;
-        }
+      if (hasConfiguredBackend()) {
+        const res = await AgriHubApi.resetPassword(payload);
+        return { success: res.success, message: res.message || '' };
       }
       if (!isDemoModeEnabled()) {
         return { success: false, code: 'unavailable', message: 'Password reset is not available right now.' };
@@ -497,9 +500,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tax_or_nid_no: updates.tax_or_nid_no?.trim() ?? currentUser.tax_or_nid_no
       };
       const emailChanged = !sameEmail(nextUser.email, currentUser.email);
-      const local = currentUser.is_demo || !hasConfiguredBackend();
+      const numberChanged = (nextUser.tax_or_nid_no ?? '') !== (currentUser.tax_or_nid_no ?? '');
 
-      if (emailChanged && local) {
+      if (hasConfiguredBackend()) {
+        try {
+          const res = await AgriHubApi.updateProfile({
+            full_name: nextUser.full_name,
+            phone: nextUser.phone,
+            business_name: nextUser.business_name,
+            address: nextUser.address,
+            ...(numberChanged ? { tax_or_nid_no: nextUser.tax_or_nid_no } : {}),
+            ...(emailChanged ? { email: nextUser.email } : {}),
+            ...(emailChanged || numberChanged ? { current_password: updates.current_password ?? '' } : {})
+          });
+          const saved = { ...nextUser, ...res.data };
+          if (emailChanged) moveAccountSnapshot(currentUser.email, saved.email);
+          writePersistedSession(saved);
+          setCurrentUser(saved);
+          return saved;
+        } catch (err: any) {
+          if (err instanceof ApiError && err.status === 409) throw new AuthError('email_taken', err.message);
+          if (err instanceof ApiError && err.status === 403) throw new AuthError('wrong_password', err.message);
+          if (err instanceof ApiError && err.isHttpError && err.status !== 503) throw err;
+          throw new AuthError('unavailable', 'The server is not answering, so your details were not saved. Try again in a moment.');
+        }
+      }
+
+      if (emailChanged || numberChanged) {
+        // The number is the proof for a password reset, so changing it needs the password too.
+        const account = findAccount(currentUser.email);
+        if (account && profileNeedsPassword(currentUser) && !(await passwordMatches(account, updates.current_password ?? ''))) {
+          throw new AuthError('wrong_password', 'Current password is incorrect.');
+        }
+      }
+
+      if (emailChanged) {
         if (findAccount(nextUser.email) || (await directoryRow(nextUser.email))) {
           throw new AuthError('email_taken', 'An account with this email already exists.');
         }
@@ -535,37 +570,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       });
 
-      if (!local && backendConnected && nextUser.id) {
-        try {
-          await AgriHubApi.updateUser({
-            id: Number(nextUser.id),
-            full_name: nextUser.full_name,
-            role: nextUser.role,
-            phone: nextUser.phone,
-            business_name: nextUser.business_name,
-            address: nextUser.address,
-            is_verified: Boolean(nextUser.is_verified)
-          });
-        } catch {
-          // Saved here; the server copy follows when it can.
-        }
-      }
       return nextUser;
     },
-    [backendConnected, currentUser]
+    [currentUser]
   );
 
   const logout = useCallback(async () => {
+    const leaving = readPersistedSession();
     try {
-      if (hasConfiguredBackend() && backendConnected) {
-        await AgriHubApi.logout();
-      }
+      if (hasConfiguredBackend()) await AgriHubApi.logout();
     } catch {
-      // Clear local auth state even if backend call fails
+      localStorage.setItem(SIGN_OUT_OWED, '1'); // the server is told before anything else is asked of it
     } finally {
       sessionVersionRef.current += 1;
-      setCurrentUser(null);
       writePersistedSession(null);
+      if (onServer) {
+        await holdRecordsOf(null);
+        saveAccountSnapshot(leaving, { orders: [], profile: undefined });
+      }
+      setCurrentUser(null);
       try {
         localStorage.removeItem('agrihub_user');
         localStorage.removeItem('agrihub_cart_v1');
@@ -574,15 +597,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Ignore storage errors
       }
     }
-  }, [backendConnected]);
+  }, []);
 
   const setApiUrl = useCallback(
-    (url: string) => {
+    async (url: string) => {
+      const before = getApiBaseUrl();
+      if (url.trim().replace(/\/+$/, '') === before) return checkConnection();
+      await logout();
       setApiBaseUrl(url);
       setApiUrlState(getApiBaseUrl());
-      checkConnection();
+      // The records of a server and those of this browser are two sets, chosen when the page loads.
+      if (getApiBaseUrl() !== before) window.location.reload();
     },
-    [checkConnection]
+    [checkConnection, logout]
   );
 
   const isAdmin = currentUser?.role === 'admin';

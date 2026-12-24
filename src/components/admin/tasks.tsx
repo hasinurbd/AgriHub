@@ -5,20 +5,21 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { generateTempId } from '../../lib/syncService';
-import type { OfflineOrder, OfflineProduct, OfflineShipment } from '../../lib/offlineDb';
-import { nextOrderNumber, placeOrder, SHIPMENT_NEXT, stopNow, type ShipmentStatus } from '../../lib/orderFlow';
+import { onServer, type OfflineOrder, type OfflineProduct, type OfflineShipment } from '../../lib/offlineDb';
+import { nextOrderNumber, placeOrder, SHIPMENT_NEXT, stopNow, withLastStop, type ShipmentStatus } from '../../lib/orderFlow';
 import { useDesk } from '../../pages/admin/state';
 import { shipmentWords } from '../../pages/admin/labels';
 import { calculateOrderBreakdown, type DeliveryZone, type PaymentMethod } from '../../utils/pricing';
 import { formatPaymentMethodLabel } from '../../utils/invoiceGenerator';
-import { formatCurrency, formatNumber, formatQuantity, formatTemp, localStamp } from '../../utils/formatters';
+import { formatCurrency, formatNumber, formatQuantity, formatTemp, localStamp, toBanglaDigits } from '../../utils/formatters';
 import { lotTitle, placeText } from '../market/names';
 import { STOPS } from '../network/geo';
-import { etaLabel, etaText, routeOf, type Run } from '../network/run';
+import { etaLabel, etaText, readingOf, routeOf, type Checkpoint, type Run } from '../network/run';
 import { PasswordInput } from '../portal/PasswordInput';
-import { bdPhone, emailError, phoneError } from '../portal/validate';
+import { moneyBack } from '../portal/kit';
+import { bdPhone, emailError, num, phoneError } from '../portal/validate';
 import { Confirm, FormFoot } from './kit';
-import { num, useForm } from './useForm';
+import { useForm } from './useForm';
 
 const localInput = (d: Date) => localStamp(d).replace(' ', 'T');
 const FormError = ({ text }: { text?: string | null }) => (text ? <p role="alert" className="border-l-2 border-chili bg-chili-soft px-3 py-2 text-sm text-chili">{text}</p> : null);
@@ -30,6 +31,7 @@ export function TaskDialogs() {
   if (!task) return null;
   if (task.kind === 'truck') return <BookTruck order={task.order} onClose={close} />;
   if (task.kind === 'stop') return <LogStop shipment={task.shipment} onClose={close} />;
+  if (task.kind === 'correct') return <CorrectStop shipment={task.shipment} onClose={close} />;
   if (task.kind === 'cancel') return <CancelOrder order={task.order} onClose={close} />;
   if (task.kind === 'order') return <RecordOrder lot={task.lot} onClose={close} />;
   return <ServerSignIn onClose={close} />;
@@ -41,13 +43,14 @@ function BookTruck({ order: given, onClose }: { order?: OfflineOrder; onClose: (
   const { saveShipmentOfflineFirst } = useOfflineSync();
   const booked = new Set(shipments.map((s) => s.orderNumber));
   const waiting = orders.filter((o) => (o.orderStatus === 'confirmed' || o.orderStatus === 'processing') && !booked.has(o.orderNumber));
-  const carriers = users.filter((u) => u.role === 'supplier');
+  // A server takes verified carriers only.
+  const carriers = users.filter((u) => u.role === 'supplier' && (!onServer || u.is_verified));
   const lotOf = (o?: OfflineOrder) => o && (products.find((p) => p.id === o.items?.[0]?.productId) ?? products.find((p) => p.batchNumber === o.batchNumber));
   const near = (text = '') => warehouses.find((w) => text.toLowerCase().includes(w.region.toLowerCase()))?.name;
 
   const preset = (o?: OfflineOrder) => {
     const lot = lotOf(o);
-    const target = lot?.storageTempCelsius ?? 5;
+    const target = Number.isFinite(lot?.storageTempCelsius) ? lot!.storageTempCelsius : 5;
     const farm = lot?.farmLocation.split(',')[0] || warehouses[0]?.name || '';
     const to = near(o?.deliveryAddress) ?? near('Dhaka') ?? '';
     const hub = near(lot?.farmLocation) ?? farm;
@@ -211,6 +214,51 @@ function LogStop({ shipment: given, onClose }: { shipment: OfflineShipment; onCl
   );
 }
 
+/** Puts a mistyped stop right, or takes it off. Only the newest one: later readings were judged against the others. */
+function CorrectStop({ shipment: given, onClose }: { shipment: OfflineShipment; onClose: () => void }) {
+  const { language, tr } = useLanguage();
+  const { shipments, run } = useDesk();
+  const { saveShipmentOfflineFirst } = useOfflineSync();
+  const [removing, setRemoving] = useState(false);
+  const s = shipments.find((x) => x.id === given.id) ?? given;
+  const [last] = useState(() => s.checkpoints[s.checkpoints.length - 1] as Checkpoint & { stamp?: string });
+  const save = async (stop: { location: string; note: string; temp: number } | null, done: string) => {
+    if (onServer && !last.stamp) throw new Error(tr('This stop has not reached the server yet. Try again in a moment.', 'এই তথ্য এখনও সার্ভারে পৌঁছায়নি। একটু পর আবার চেষ্টা করুন।'));
+    const sent = stop ? { location: stop.location, note: stop.note, temperature_celsius: stop.temp } : { remove: true };
+    if (await run(() => saveShipmentOfflineFirst(withLastStop(s, stop), 'update', { last_stop: { recorded_at: last.stamp, ...sent } }), done)) onClose();
+  };
+  const f = useForm(
+    { place: last.location, reading: String(readingOf(last) ?? s.currentTempCelsius), note: last.note },
+    (v) => ({
+      place: v.place.trim() ? null : tr('Say where the truck was.', 'ট্রাক কোথায় ছিল লিখুন।'),
+      reading: num(v.reading) >= -30 && num(v.reading) <= 50 ? null : tr('Enter the temperature on the display, between −30 and 50.', 'ডিসপ্লের তাপমাত্রা লিখুন, −৩০ থেকে ৫০-এর মধ্যে।')
+    }),
+    (v) => save({ location: v.place.trim(), note: v.note.trim() || 'Reading taken', temp: num(v.reading) }, tr(`The last stop of ${s.trackingCode} is corrected.`, `${s.trackingCode}-এর শেষ থামার তথ্য ঠিক করা হয়েছে।`))
+  );
+  if (removing) {
+    return (
+      <Confirm open title={tr('Remove this stop?', 'এই তথ্য মুছবেন?')} action={tr('Remove stop', 'মুছুন')} onClose={() => setRemoving(false)} onConfirm={() => save(null, tr('Stop removed.', 'তথ্য মোছা হয়েছে।')).catch((e) => { setRemoving(false); f.setErrors({ form: e.message }); })}>
+        <p>{tr(`${last.location}, ${last.time}. Buyers no longer see it, and the truck shows the reading before it.`, `${placeText(last.location, 'bn')}, ${toBanglaDigits(last.time)}। ক্রেতারা আর দেখবেন না, আর ট্রাকের আগের তাপমাত্রা দেখানো হবে।`)}</p>
+        <p>{tr(`The shipment stays “${shipmentWords.text(s.status, 'en')}”.`, `চালানের অবস্থা “${shipmentWords.text(s.status, 'bn')}” থাকবে।`)}</p>
+      </Confirm>
+    );
+  }
+  return (
+    <Dialog open onClose={onClose} title={tr('Correct the last stop', 'শেষ থামার তথ্য ঠিক করুন')} footer={<FormFoot form="correct" busy={f.busy} save={tr('Save', 'সংরক্ষণ')} onClose={onClose} />}>
+      <p className="mb-5 text-sm text-ink-3"><span className="font-mono text-[13px]">{s.trackingCode}</span> · {tr('written at', 'লেখা হয়েছে')} {language === 'bn' ? toBanglaDigits(last.time) : last.time}</p>
+      <form id="correct" ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={tr('Place', 'স্থান')} error={f.errors.place}>{(p) => <input {...p} {...f.text('place')} className="agri-input" maxLength={150} />}</Field>
+          <Field label={tr('Reading (°C)', 'তাপমাত্রা (°C)')} error={f.errors.reading} hint={tr(`Target ${formatTemp(s.targetTempCelsius)}`, `লক্ষ্য ${formatTemp(s.targetTempCelsius, 'bn')}`)}>{(p) => <input {...p} {...f.text('reading')} data-autofocus inputMode="decimal" className="agri-input" />}</Field>
+        </div>
+        <Field label={tr('Note', 'মন্তব্য')} hint={tr('Buyers see it on the tracking page.', 'ক্রেতারা ট্র্যাকিং পাতায় দেখবেন।')}>{(p) => <input {...p} {...f.text('note')} className="agri-input" maxLength={200} />}</Field>
+        <FormError text={f.errors.form} />
+        {s.status !== 'delivered' && <button type="button" className="agri-btn agri-btn-ghost text-chili" onClick={() => setRemoving(true)}>{tr('Remove this stop', 'এই তথ্য মুছুন')}</button>}
+      </form>
+    </Dialog>
+  );
+}
+
 function CancelOrder({ order, onClose }: { order: OfflineOrder; onClose: () => void }) {
   const { language, tr } = useLanguage();
   const { shipments, run } = useDesk();
@@ -230,7 +278,7 @@ function CancelOrder({ order, onClose }: { order: OfflineOrder; onClose: () => v
       <p>{tr(`${order.orderNumber} for ${order.buyerName}, ${formatCurrency(order.totalAmount)}.`, `${order.buyerName}-এর ${order.orderNumber}, ${formatCurrency(order.totalAmount, 'bn')}।`)}</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>{tr(`${formatQuantity(order.quantity, order.unitType)} of ${lotTitle(order.productTitle, 'en')} goes back into stock.`, `${lotTitle(order.productTitle, 'bn')} ${formatQuantity(order.quantity, order.unitType, 'bn')} মজুতে ফেরত যাবে।`)}</li>
-        <li>{tr('Anything already paid is marked as refunded.', 'টাকা দেওয়া হয়ে থাকলে ফেরত হিসেবে চিহ্নিত হবে।')}</li>
+        <li>{moneyBack(order.paymentStatus, tr)}</li>
         {load?.status === 'assigned' && <li>{tr(`The booking for ${load.vehicleNumber} is released.`, `${load.vehicleNumber} ট্রাকের বুকিং বাতিল হবে।`)}</li>}
         <li>{tr('A cancelled order cannot be reopened.', 'বাতিল অর্ডার আবার খোলা যায় না।')}</li>
       </ul>
@@ -349,7 +397,6 @@ function ServerSignIn({ onClose }: { onClose: () => void }) {
     async (v) => {
       const user = await login(v.email.trim(), v.password);
       if (!user) throw new Error(tr('That e-mail and password do not match an administrator on the server.', 'ইমেইল ও পাসওয়ার্ড সার্ভারের কোনো অ্যাডমিনের সঙ্গে মেলেনি।'));
-      if (user.is_demo) throw new Error(tr('The server did not accept that sign-in. This device’s own sample account cannot open the server.', 'সার্ভার এই সাইন ইন নেয়নি। এই ডিভাইসের নমুনা অ্যাকাউন্ট দিয়ে সার্ভার খোলা যায় না।'));
       const sent = await triggerSync(true);
       say(sent.synced ? tr(`Signed in. ${sent.synced} waiting changes were sent.`, `সাইন ইন হয়েছে। অপেক্ষমাণ ${formatNumber(sent.synced, 'bn')}টি পরিবর্তন পাঠানো হয়েছে।`) : tr('Signed in to the server.', 'সার্ভারে সাইন ইন হয়েছে।'));
       onClose();
@@ -357,7 +404,7 @@ function ServerSignIn({ onClose }: { onClose: () => void }) {
   );
   return (
     <Dialog open onClose={onClose} title={tr('Sign in to the server', 'সার্ভারে সাইন ইন')} footer={<FormFoot form="server-sign-in" busy={f.busy} save={tr('Sign in', 'সাইন ইন')} onClose={onClose} />}>
-      <p className="mb-5 text-sm text-ink-2">{tr('Use an administrator account that exists on the server. Changes saved on this device are sent as soon as you are in.', 'সার্ভারে থাকা কোনো অ্যাডমিন অ্যাকাউন্ট ব্যবহার করুন। সাইন ইন হলেই এই ডিভাইসের পরিবর্তনগুলো পাঠানো হবে।')}</p>
+      <p className="mb-5 text-sm text-ink-2">{tr('Your sign-in has ended. Sign in again and the changes you made with that account are sent.', 'আপনার সাইন ইন শেষ হয়ে গেছে। আবার সাইন ইন করলে ওই অ্যাকাউন্টে করা পরিবর্তনগুলো পাঠানো হবে।')}</p>
       <form id="server-sign-in" ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
         <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email}>{(p) => <input {...p} {...f.text('email')} data-autofocus type="email" autoComplete="username" className="agri-input" />}</Field>
         <Field label={tr('Password', 'পাসওয়ার্ড')} error={f.errors.password}>{(p) => <PasswordInput {...p} {...f.text('password')} autoComplete="current-password" />}</Field>

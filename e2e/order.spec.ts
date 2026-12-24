@@ -67,3 +67,19 @@ test('a new buyer sees no one else\'s orders, and can sign back in', async ({ pa
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   await expect(page.getByRole('button', { name: /Test Buyer/ })).toBeVisible();
 });
+
+test('two tabs share one cart, and a quantity is never guessed', async ({ context, page }) => {
+  await prefs(page);
+  const other = await context.newPage();
+  await open(page, `/marketplace/${BATCH}`);
+  await open(other, '/marketplace/BATCH-2026-VEG-107');
+  for (const tab of [page, other]) await tab.getByRole('button', { name: /^Add \d+ kg to the cart/ }).click();
+  await expect(page.getByRole('button', { name: 'Open cart (2)' })).toHaveCount(1);
+  await expect(other.getByRole('button', { name: 'Open cart (2)' })).toHaveCount(1);
+
+  const box = other.locator('main input[inputmode="numeric"]').first();
+  await other.keyboard.press('Escape');
+  await box.fill('12.5');
+  await expect(other.getByText(/Whole kg only/)).toBeVisible();
+  await expect(other.getByRole('button', { name: /^Add 125 kg/ })).toHaveCount(0);
+});

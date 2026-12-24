@@ -40,7 +40,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
             {head(tr('Harvested', 'তোলা'), null, 'fresh', 'text-right')}
             {head(tr('Best before', 'মেয়াদ'), null, 'expiry', 'text-right')}
             {head(tr('Keep at', 'তাপমাত্রা'), null, null, 'text-right')}
-            {head(tr('In stock', 'মজুদ'), 'stock', null, 'text-right')}
+            {head(tr('In stock', 'মজুত'), 'stock', null, 'text-right')}
             {head(tr('Price', 'দাম'), 'price_desc', 'price_asc', 'text-right')}
             <th scope="col" className="border-b border-ink"><span className="sr-only">{tr('Add', 'যোগ')}</span></th>
           </tr>

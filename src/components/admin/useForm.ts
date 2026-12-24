@@ -34,9 +34,3 @@ export function useForm<T extends object>(initial: T, check: (v: T) => Partial<R
   };
   return { values, set, text, errors, busy, submit, form, setErrors };
 }
-
-/** A typed number, Bangla digits included. NaN when it is not one. */
-export function num(value: string): number {
-  const plain = value.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/,/g, '').trim();
-  return plain === '' ? NaN : Number(plain);
-}

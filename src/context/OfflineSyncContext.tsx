@@ -1,12 +1,13 @@
 import type { Table } from 'dexie';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { hasConfiguredBackend } from '../api';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { moveOrder, moveShipment } from '../lib/orderFlow';
+import { readPersistedSession } from '../utils/accountVault';
 import { useAuth } from './AuthContext';
 import {
   ensureOfflineDbSeeded,
   offlineDb,
+  onServer,
   recordActivity,
   type OfflineCategory,
   type OfflineOrder,
@@ -23,13 +24,19 @@ import {
 } from '../lib/offlineDb';
 import {
   createDemoConflictSample,
+  currentOwner,
   discardQueueItem,
   enqueueOfflineMutation,
   generateTempId,
+  outcomeOf,
+  productPayload,
+  pullFromServer,
   resolveSyncConflict,
   runSyncCycle,
+  type SaveOutcome,
   type SyncRunSummary
 } from '../lib/syncService';
+import { changedFields } from '../lib/syncRules';
 
 export type UiSyncStatus = 'online' | 'offline' | 'syncing' | 'synced';
 
@@ -52,7 +59,10 @@ interface OfflineSyncContextType {
   conflicts: SyncConflictRecord[];
   syncLogs: SyncLogEntry[];
   refreshSyncState: () => Promise<void>;
-  triggerSync: (forceAttempt?: boolean) => Promise<SyncRunSummary>;
+  /** Sends what is waiting. `again` also offers what the server refused before. */
+  triggerSync: (again?: boolean) => Promise<SyncRunSummary>;
+  /** How the last saved change ended up on the server, once. Null when it is there, or when there is no server. */
+  takeOutcome: () => Exclude<SaveOutcome, { state: 'sent' }> | null;
   recheckConnectivity: () => Promise<boolean>;
   queueAndSyncMutation: (params: {
     entityType: SyncEntityType;
@@ -116,8 +126,8 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   const [conflicts, setConflicts] = useState<SyncConflictRecord[]>([]);
   const [syncLogs, setSyncLogs] = useState<SyncLogEntry[]>([]);
   const [issuedPasswords, setIssuedPasswords] = useState<{ name: string; password: string }[]>([]);
-  const prevOnlineRef = useRef<boolean>(false);
   const justSyncedTimerRef = useRef<number | null>(null);
+  const outcome = useRef<{ said: SaveOutcome; at: number } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -127,9 +137,11 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
 
   const refreshSyncState = useCallback(async () => {
     await ensureOfflineDbSeeded();
+    const owner = currentOwner() ?? undefined;
+    const mine = (row: { owner?: string }) => !onServer || (owner !== undefined && row.owner === owner);
     const [q, c, logs] = await Promise.all([
-      offlineDb.syncQueue.orderBy('id').reverse().limit(100).toArray(),
-      offlineDb.conflicts.where('status').equals('unresolved').toArray(),
+      offlineDb.syncQueue.orderBy('id').reverse().filter(mine).limit(100).toArray(),
+      offlineDb.conflicts.where('status').equals('unresolved').filter(mine).toArray(),
       offlineDb.syncLogs.orderBy('id').reverse().limit(60).toArray()
     ]);
     setQueueItems(q);
@@ -142,12 +154,14 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   }, [refreshSyncState]);
 
   const triggerSync = useCallback(
-    async (forceAttempt = false): Promise<SyncRunSummary> => {
+    async (again = false): Promise<SyncRunSummary> => {
       setIsSyncing(true);
       try {
-        const summary = await runSyncCycle(forceAttempt);
+        const summary = await runSyncCycle(again);
         if (summary.issuedPasswords?.length) setIssuedPasswords((now) => [...now, ...summary.issuedPasswords!]);
         if (summary.synced > 0) {
+          // The console reads everything again by itself; a workspace gets the server's version here.
+          if (readPersistedSession()?.role !== 'admin') await pullFromServer().catch(() => null);
           setLastSyncedAt(new Date().toISOString());
           setJustSynced(true);
           if (justSyncedTimerRef.current) window.clearTimeout(justSyncedTimerRef.current);
@@ -162,18 +176,15 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     [refreshSyncState]
   );
 
-  // The server came back: send what is waiting.
-  useEffect(() => {
-    const wasOnline = prevOnlineRef.current;
-    prevOnlineRef.current = network.isOnline;
-
-    if (network.isOnline && !wasOnline) {
-      void triggerSync(true);
-    }
-  }, [network.isOnline, triggerSync]);
-
   /* Who made the change, for the activity history. */
   const { currentUser, apiUrl } = useAuth();
+  // The server came back, or somebody signed in: send what they have waiting.
+  const account = currentUser && !currentUser.is_demo ? currentUser.id : null;
+  useEffect(() => {
+    void refreshSyncState();
+    if (network.isOnline && account !== null) void triggerSync(true);
+  }, [network.isOnline, account, refreshSyncState, triggerSync]);
+
   const actor = currentUser?.full_name || 'AgriHub';
   const actorRole = currentUser?.role || 'system';
   const note = useCallback(
@@ -196,11 +207,11 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       payload: Record<string, any>;
       baseServerUpdatedAt?: string;
     }) => {
-      await enqueueOfflineMutation(params);
+      const item = await enqueueOfflineMutation(params);
       await refreshSyncState();
-      if (network.isOnline) {
-        await triggerSync(true);
-      }
+      if (!onServer) return;
+      if (network.isOnline) await triggerSync();
+      outcome.current = { said: await outcomeOf(item), at: Date.now() };
     },
     [network.isOnline, refreshSyncState, triggerSync]
   );
@@ -234,6 +245,12 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     [queueAndSyncMutation]
   );
 
+  const takeOutcome = useCallback(() => {
+    const last = outcome.current;
+    outcome.current = null;
+    return last && last.said.state !== 'sent' && Date.now() - last.at < 3000 ? last.said : null;
+  }, []);
+
   const saveProductOfflineFirst: OfflineSyncContextType['saveProductOfflineFirst'] = useCallback(
     async (product, operation, apiPayload) => {
       await note(operation === 'create' ? 'LOT_ADDED' : 'LOT_CHANGED', product.title, {
@@ -242,9 +259,15 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
         price_bdt: product.unitPrice,
         status: product.status
       });
-      return saveRecord('product', offlineDb.products, product, operation, product.title, apiPayload);
+      let payload = apiPayload;
+      if (onServer && actorRole === 'farmer' && operation === 'update') {
+        // Only the fields they changed, so stock that an order took meanwhile is not put back.
+        const before = await offlineDb.products.get(Number(product.id));
+        if (before) payload = changedFields(productPayload(before), productPayload(apiPayload));
+      }
+      return saveRecord('product', offlineDb.products, product, operation, product.title, payload);
     },
-    [note, saveRecord]
+    [note, saveRecord, actorRole]
   );
 
   const deleteProductOfflineFirst = useCallback(
@@ -320,7 +343,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       const targetId = operation === 'create' ? shipment.id ?? generateTempId() : Number(shipment.id);
       const record: OfflineShipment = { ...shipment, id: targetId, syncStatus: 'pending', localUpdatedAt: new Date().toISOString() };
       const { changed } = await moveShipment(record);
-      await note(operation === 'create' ? 'TRUCK_BOOKED' : changed ? `SHIPMENT_${record.status.toUpperCase()}` : 'STOP_LOGGED', record.trackingCode, {
+      await note(operation === 'create' ? 'TRUCK_BOOKED' : apiPayload.last_stop ? (apiPayload.last_stop.remove ? 'STOP_TAKEN_OFF' : 'STOP_CORRECTED') : changed ? `SHIPMENT_${record.status.toUpperCase()}` : 'STOP_LOGGED', record.trackingCode, {
         order: record.orderNumber,
         truck: record.vehicleNumber,
         reading: `${record.currentTempCelsius}°C`,
@@ -368,9 +391,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
     ) => {
       await resolveSyncConflict(conflictId, resolution, mergedData);
       await refreshSyncState();
-      if (network.isOnline && resolution !== 'server') {
-        await triggerSync(true);
-      }
+      if (network.isOnline && resolution !== 'server') await triggerSync();
     },
     [network.isOnline, refreshSyncState, triggerSync]
   );
@@ -381,9 +402,11 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   }, [refreshSyncState]);
 
   const clearCompletedQueue = useCallback(async () => {
+    const owner = currentOwner() ?? undefined;
     const completedIds = await offlineDb.syncQueue
       .where('status')
       .equals('completed')
+      .filter((q) => q.owner === owner)
       .primaryKeys();
     if (completedIds.length > 0) {
       await offlineDb.syncQueue.bulkDelete(completedIds);
@@ -394,13 +417,14 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   const discardChange = useCallback(
     async (queueItemId: number) => {
       await discardQueueItem(queueItemId);
+      if (network.isOnline) await pullFromServer().catch(() => null); // brings the record back as the server has it
       await refreshSyncState();
     },
-    [refreshSyncState]
+    [network.isOnline, refreshSyncState]
   );
   const dismissIssuedPasswords = useCallback(() => setIssuedPasswords([]), []);
 
-  const saveMode: SaveMode = !hasConfiguredBackend() ? 'device' : network.isOnline ? 'server' : 'unreachable';
+  const saveMode: SaveMode = !onServer ? 'device' : network.isOnline ? 'server' : 'unreachable';
   const waiting = useMemo(
     () =>
       queueItems.filter(
@@ -438,6 +462,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       syncLogs,
       refreshSyncState,
       triggerSync,
+      takeOutcome,
       recheckConnectivity: network.recheckConnectivity,
       queueAndSyncMutation,
       saveProductOfflineFirst,
@@ -473,6 +498,7 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
       syncLogs,
       refreshSyncState,
       triggerSync,
+      takeOutcome,
       queueAndSyncMutation,
       saveProductOfflineFirst,
       deleteProductOfflineFirst,

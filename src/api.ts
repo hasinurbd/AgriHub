@@ -81,7 +81,19 @@ export function hasConfiguredBackend(): boolean {
   return Boolean(getApiBaseUrl());
 }
 
+/** Whether an AgriHub server answers at this address. */
+export async function probeServer(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${normalizeApiBase(url)}/auth/me.php`, { credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    return typeof (await res.json())?.success === 'boolean' && res.status !== 503;
+  } catch {
+    return false;
+  }
+}
+
+/** The sample accounts and the sample console. Off as soon as there is a server: its records need a real sign-in. */
 export function isDemoModeEnabled(): boolean {
+  if (hasConfiguredBackend()) return false;
   const flag = (import.meta.env.VITE_ENABLE_DEMO_MODE as string | undefined)?.trim().toLowerCase();
   if (flag === 'false' || flag === '0') {
     return false;
@@ -280,7 +292,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 
     const networkMessage = isHttpsToLocalHttp
       ? `This page is served over HTTPS, so the browser blocks ${base}. Use an HTTPS address for the server.`
-      : `The server at ${base} cannot be reached. Changes are saved on this device.`;
+      : `The server at ${base} cannot be reached.`;
 
     throw new ApiError(networkMessage, { isNetworkError: true, isHttpError: false });
   } finally {
@@ -385,6 +397,19 @@ export const AgriHubApi = {
     });
   },
 
+  /** A member's own details. A new e-mail or NID number needs the current password. */
+  async updateProfile(data: {
+    full_name?: string;
+    phone?: string;
+    business_name?: string;
+    address?: string;
+    tax_or_nid_no?: string;
+    email?: string;
+    current_password?: string;
+  }) {
+    return apiFetch<any>('/auth/profile.php', { method: 'POST', body: JSON.stringify(data) });
+  },
+
   // Products & Categories
   async getCategories() {
     return apiFetch<any[]>('/products/categories.php', { method: 'GET' });
@@ -401,20 +426,20 @@ export const AgriHubApi = {
     return apiFetch<any[]>(`/products/index.php${qs}`, { method: 'GET' });
   },
 
-  async createProduct(data: {
-    title: string;
-    category_id: number;
-    batch_number?: string;
-    harvest_date?: string;
-    unit_price: number;
-    unit_type: string;
-    quantity_available: number;
-    storage_temp_celsius?: number;
-    is_organic?: boolean;
-    image_url?: string;
-  }) {
+  /** A verified farmer lists a lot of their own. */
+  async createProduct(data: AdminProductPayload, idempotencyKey?: string) {
     return apiFetch<any>('/products/create.php', {
       method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
+      body: JSON.stringify(data)
+    });
+  },
+
+  /** A farmer changes a lot of their own. A field that is not sent keeps its value. */
+  async updateProduct(data: Partial<AdminProductPayload> & { id: number }, idempotencyKey?: string) {
+    return apiFetch<any>('/products/update.php', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(data)
     });
   },
@@ -488,6 +513,20 @@ export const AgriHubApi = {
       headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(data)
     });
+  },
+
+  /** Rewrites or removes the newest stop of a trip. `recorded_at` says which one was meant. */
+  async correctLastStop(data: { shipment_id: number; recorded_at: string; remove?: true; location?: string; note?: string; temperature_celsius?: number }, idempotencyKey?: string) {
+    return apiFetch<{ shipment_id: number; temperature: number | null }>('/logistics/last_stop.php', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : undefined,
+      body: JSON.stringify(data)
+    });
+  },
+
+  /** Verified carriers a farmer or an administrator can book. */
+  async getCarriers() {
+    return apiFetch<{ id: number; full_name: string; business_name: string | null; phone: string | null }[]>('/logistics/carriers.php', { method: 'GET' });
   },
 
   async track(trackingCode: string) {

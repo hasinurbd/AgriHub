@@ -34,7 +34,7 @@ export default function DocsAdminWorkspace() {
   const what = [
     changed.ids.size > 0 && tr(`${changed.ids.size} ${changed.ids.size === 1 ? 'section' : 'sections'} new or changed`, `${n(changed.ids.size)}টি অংশ নতুন বা বদলানো`),
     left > 0 && tr(`${left} taken out`, `${n(left)}টি বাদ`),
-    changed.order && !left && !changed.ids.size && tr('new order', 'ক্রম বদলেছে'),
+    changed.order && !left && !changed.ids.size && tr('sections in a new order', 'ক্রম বদলেছে'),
     changed.team && tr('team changed', 'দলের তথ্য বদলেছে')
   ].filter(Boolean).join(', ');
 
@@ -87,7 +87,7 @@ export default function DocsAdminWorkspace() {
           setSaid(tr(`Version ${v.number} published.`, `${n(v.number)} নম্বর সংস্করণ প্রকাশ হয়েছে।`));
           window.setTimeout(() => setSaid(''), 5000);
         }}>
-          <p className="text-ink-2">{what}. {access.open ? tr('Readers see it at once.', 'পাঠক সঙ্গে সঙ্গে দেখবেন।') : tr('The page is closed to visitors, so only administrators see it for now.', 'পাতাটি দর্শকদের জন্য বন্ধ, তাই আপাতত শুধু অ্যাডমিন দেখবেন।')}</p>
+          <p className="text-ink-2">{what.charAt(0).toUpperCase() + what.slice(1)}{tr('.', '।')} {access.open ? tr('Readers see it at once.', 'পাঠক সঙ্গে সঙ্গে দেখবেন।') : tr('The page is closed to visitors, so only administrators see it for now.', 'পাতাটি দর্শকদের জন্য বন্ধ, তাই আপাতত শুধু অ্যাডমিন দেখবেন।')}</p>
           <Field label={tr('What changed', 'কী বদলেছে')} hint={tr('Helps you find this version later. You can leave it empty.', 'পরে সংস্করণটি খুঁজতে সুবিধা হবে। খালিও রাখতে পারেন।')}>{(p) => <input {...p} data-autofocus className="agri-input" maxLength={90} value={label} onChange={(e) => setLabel(e.target.value)} />}</Field>
         </form>
       </Dialog>
@@ -207,7 +207,7 @@ function Versions() {
               </li>
             ))}
           </ul>
-        ) : <EmptyState title={tr('Nothing published yet', 'এখনো কিছু প্রকাশ হয়নি')} />}
+        ) : <EmptyState title={tr('Nothing published yet', 'এখনও কিছু প্রকাশ হয়নি')} />}
       </Panel>
       <div className="space-y-6">
         <Panel title={tr('Copy and move', 'কপি ও স্থানান্তর')}>

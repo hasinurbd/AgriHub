@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { BadgeCheck, Plus } from 'lucide-react';
 import { AgriHubApi } from '../../api';
 import { Choices, Confirm, DataTable, Facts, FormFoot, SearchBox, SheetTitle, Two, type Column } from '../../components/admin/kit';
+import { memberHay, matches, wordsIn } from '../../components/admin/find';
 import { FormError } from '../../components/admin/tasks';
 import { useForm } from '../../components/admin/useForm';
 import { lotTitle, placeText } from '../../components/market/names';
@@ -46,11 +47,8 @@ function Members({ role }: { role?: Role }) {
   const verify = useVerify();
 
   const group = users.filter((u) => !role || u.role === role);
-  const words = latinDigits(q).toLowerCase().split(/\s+/).filter(Boolean);
-  const matching = group.filter((u) => {
-    const hay = [u.full_name, personText(u.full_name, 'bn'), u.business_name, u.email, u.phone, u.phone.replace(/\D/g, ''), u.tax_or_nid_no, u.address].join(' ').toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
+  const words = wordsIn(q);
+  const matching = group.filter((u) => matches(words, memberHay(u)));
   const fits = (u: OfflineUser, key: string) => key === 'all' || (key === 'check' ? !u.is_verified && u.role !== 'admin' : u.role === key);
   const rows = matching.filter((u) => fits(u, show));
   const opened = users.find((u) => String(u.id) === openId);

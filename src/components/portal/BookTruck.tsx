@@ -2,7 +2,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
-import { offlineDb, type OfflineOrder, type OfflineProduct } from '../../lib/offlineDb';
+import { offlineDb, onServer, type OfflineOrder, type OfflineProduct } from '../../lib/offlineDb';
 import { stopNow } from '../../lib/orderFlow';
 import { Dialog, Field } from '../../ui';
 import { formatNumber, localStamp } from '../../utils/formatters';
@@ -30,7 +30,7 @@ export default function BookTruck({ order, lots, goods, records, onClose, run, b
   const origin = from ?? near(farm), dest = to ?? near(order.deliveryAddress || 'Dhaka');
   const a = stopFor(origin), b = stopFor(dest), km = a && b ? buildRoute(a, b).km : 0;
   const chosen = carriers.find((c) => String(c.id) === carrier);
-  const temp = Math.min(...lots.map((l) => l.storageTempCelsius), 25);
+  const temp = Math.min(...lots.map((l) => l.storageTempCelsius).filter(Number.isFinite), 25);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +41,7 @@ export default function BookTruck({ order, lots, goods, records, onClose, run, b
     const ok = await run('book', async () => {
       const all = await offlineDb.shipments.toArray(), used = new Set(all.map((s) => s.trackingCode));
       let code = '';
-      do code = `TRK-COLD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      do code = `TRK-${temp >= 15 ? 'DRY' : 'COLD'}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
       while (used.has(code));
       const vehicleNumber = all.filter((s) => s.supplierName === chosen.business_name && s.driverName === chosen.full_name).pop()?.vehicleNumber ?? '';
       await saveShipmentOfflineFirst({
@@ -51,7 +51,7 @@ export default function BookTruck({ order, lots, goods, records, onClose, run, b
       }, 'create', {
         order_id: order.id, supplier_id: chosen.id, origin_hub: origin, destination_hub: dest, vehicle_number: vehicleNumber, driver_name: chosen.full_name, driver_phone: chosen.phone, temperature_celsius: temp, target_temp_celsius: temp, estimated_delivery: `${localStamp(when)}:00`
       });
-    }, chosen ? tr(`${chosen.business_name} has the run on their list.`, `${personText(chosen.business_name, 'bn')} তালিকায় ট্রিপটি পেয়েছে।`) : '');
+    }, chosen ? tr(`${chosen.business_name || chosen.full_name} has the run on their list.`, `${personText(chosen.business_name || chosen.full_name, 'bn')} তালিকায় ট্রিপটি পেয়েছে।`) : '');
     if (ok) onClose();
   };
 
@@ -59,16 +59,16 @@ export default function BookTruck({ order, lots, goods, records, onClose, run, b
     <Dialog open onClose={onClose} title={tr('Book a truck', 'ট্রাক বুক করুন')} footer={<button type="submit" form={formId} disabled={busy !== null || !carriers.length || !origin} className="agri-btn agri-btn-primary w-full">{busy === 'book' ? tr('Booking…', 'বুক হচ্ছে…') : tr('Book this truck', 'এই ট্রাক বুক করুন')}</button>}>
       <form id={formId} onSubmit={submit} noValidate>
         <p className="text-ink-2">{goods}, {tr(`to ${order.buyerName}`, `যাবে ${personText(order.buyerName, 'bn')}`)}</p>
-        {carriers.length === 0 ? <p className="mt-4 border-l-2 border-chili pl-4 text-chili">{tr('No carrier has an account yet.', 'এখনো কোনো পরিবহনকারীর অ্যাকাউন্ট নেই।')}</p> : (
+        {carriers.length === 0 ? <p className="mt-4 border-l-2 border-chili pl-4 text-chili">{onServer ? tr('No verified carrier is on the list yet.', 'তালিকায় এখনও যাচাই করা কোনো পরিবহনকারী নেই।') : tr('No carrier has an account yet.', 'এখনও কোনো পরিবহনকারীর অ্যাকাউন্ট নেই।')}</p> : (
           <fieldset className="mt-5">
             <legend className="mb-2 font-semibold">{tr('Carrier', 'পরিবহনকারী')}</legend>
             <div className="max-h-60 overflow-y-auto border-t border-line">
               {carriers.map((c) => {
-                const open = records.shipments.filter((s) => s.supplierName === c.business_name && s.status !== 'delivered').length;
+                const open = records.shipments.filter((s) => s.supplierName === (c.business_name || c.full_name) && s.status !== 'delivered').length;
                 return (
                   <label key={c.id} className={`flex min-h-14 cursor-pointer items-center gap-3 border-b border-line px-2 py-2 ${carrier === String(c.id) ? 'bg-leaf-soft' : 'hover:bg-sunken'}`}>
                     <input type="radio" name="carrier" checked={carrier === String(c.id)} onChange={() => setCarrier(String(c.id))} className="size-5 accent-leaf" />
-                    <span><span className="block font-semibold">{personText(c.business_name || c.full_name, language)}</span><span className="text-sm text-ink-2">{personText(c.full_name, language)}, {open ? tr(`${open} ${open === 1 ? 'run' : 'runs'} open`, `${formatNumber(open, 'bn')}টি ট্রিপ চলছে`) : tr('free now', 'এখন ফাঁকা')}</span></span>
+                    <span><span className="block font-semibold">{personText(c.business_name || c.full_name, language)}</span><span className="text-sm text-ink-2">{personText(c.full_name, language)}{(open > 0 || !onServer) && ', '}{open ? tr(`${open} ${open === 1 ? 'run' : 'runs'} open`, `${formatNumber(open, 'bn')}টি ট্রিপ চলছে`) : onServer ? '' : tr('free now', 'এখন ফাঁকা')}</span></span>
                   </label>
                 );
               })}

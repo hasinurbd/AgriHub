@@ -141,12 +141,12 @@ export default function Finale() {
       <div className="sticky top-0 h-svh min-h-[36rem] overflow-hidden">
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
         <div className="relative mx-auto flex h-full max-w-[1376px] flex-col px-5 pt-[14svh] md:px-8 lg:px-12 md:pt-[15svh]">
-          <h2 className="display max-w-[15ch] text-balance text-[clamp(2.9rem,8vw,7.4rem)]">
+          <h2 className="display max-w-[15ch] text-balance text-[clamp(2.4rem,min(8vw,12.5svh),7.4rem)]">
             {bn ? <>প্রতিটি লট আসে কোনো একটি মাঠ থেকে। <em className="text-grain">এবার দেখুন, কোনটি।</em></> : <>Every lot leaves a field. <em className="text-grain">Now you can see which one.</em></>}
           </h2>
           <div className="mt-9 flex flex-wrap gap-3">
             <Link to="/marketplace" onClick={(e) => go(e, '/marketplace')} className="agri-btn agri-btn-lg agri-btn-accent max-sm:w-full">{tr('Open the market', 'বাজার খুলুন')}</Link>
-            <Link to="/register" onClick={(e) => go(e, '/register')} className="agri-btn agri-btn-lg agri-btn-secondary bg-canvas max-sm:w-full">{tr('Join as a farmer or buyer', 'কৃষক বা ক্রেতা হিসেবে যোগ দিন')}</Link>
+            <Link to="/register" onClick={(e) => go(e, '/register')} className="agri-btn agri-btn-lg agri-btn-secondary not-hover:bg-canvas max-sm:w-full">{tr('Join as a farmer or buyer', 'কৃষক বা ক্রেতা হিসেবে যোগ দিন')}</Link>
           </div>
           <p ref={last} className="mt-5 text-sm text-ink-3">{tr('The lots, people and prices in this story are sample data.', 'এই গল্পের লট, মানুষ ও দাম নমুনা তথ্য।')}</p>
         </div>

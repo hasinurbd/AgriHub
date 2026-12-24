@@ -126,7 +126,7 @@ export default function Price() {
   const shopLeft = price - listed - freight - tax - lost;
   const direct = [listed, freight, tax, lost, Math.max(0, shopLeft)];
   const directLooks: Look[] = ['farmer', 'river', 'plain', 'spoiled', 'shop'];
-  const directNames = [tr('Farmer, the listed price', 'কৃষক, তালিকার দর'), tr('Delivery', 'ডেলিভারি'), tr(`Tax, ${STANDARD_TAX_RATE * 100}%`, `কর, ${num(STANDARD_TAX_RATE * 100)}%`), tr('Spoiled, same share', 'নষ্ট, একই হার'), tr('Left for the shop', 'দোকানের জন্য থাকে')];
+  const directNames = [tr('Farmer, the listed price', 'কৃষক, তালিকার দর'), tr('Delivery', 'ডেলিভারি'), tr(`VAT, ${STANDARD_TAX_RATE * 100}%`, `ভ্যাট, ${num(STANDARD_TAX_RATE * 100)}%`), tr('Spoiled, same share', 'নষ্ট, একই হার'), tr('Left for the shop', 'দোকানের জন্য থাকে')];
   const gap = (listed - v[FARMER]) * FACTS.kg;
   const taka = (n: number) => money(Math.round(n * 100) / 100);
 

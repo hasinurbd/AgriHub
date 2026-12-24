@@ -229,7 +229,7 @@ function History({ lot }: { lot: ProductItem }) {
     ...(data.listed ? [{ key: 'listed', when: formatDate(data.listed, language, { time: true }), what: tr('Put on sale by the farm', 'খামার বিক্রিতে দিয়েছে'), at: data.listed }] : []),
     ...data.orders.map((o) => ({ key: o.number, when: formatDate(o.createdAt, language), what: tr(`${formatQuantity(o.quantity, lot.unitType, 'en')} ordered`, `${formatQuantity(o.quantity, lot.unitType, 'bn')} অর্ডার হয়েছে`), at: o.createdAt }))
     ].sort((a, b) => (a.at || '').localeCompare(b.at || '')),
-    { key: 'stock', when: tr('Now', 'এখন'), what: lot.quantityAvailable > 0 ? tr(`${formatQuantity(lot.quantityAvailable, lot.unitType, 'en')} still for sale`, `${formatQuantity(lot.quantityAvailable, lot.unitType, 'bn')} এখনো বিক্রিতে`) : tr('Nothing left to sell', 'আর কিছু বিক্রির নেই') },
+    { key: 'stock', when: tr('Now', 'এখন'), what: lot.quantityAvailable > 0 ? tr(`${formatQuantity(lot.quantityAvailable, lot.unitType, 'en')} still for sale`, `${formatQuantity(lot.quantityAvailable, lot.unitType, 'bn')} এখনও বিক্রিতে`) : tr('Nothing left to sell', 'আর কিছু বিক্রির নেই') },
     ...(lot.expiryDate ? [{ key: 'expiry', when: formatDate(lot.expiryDate, language), what: bestBefore(daysSince(lot.expiryDate)), ahead: (daysSince(lot.expiryDate) ?? 0) <= 0 }] : [])
   ];
   function bestBefore(d: number | null) {
@@ -318,7 +318,7 @@ function Trip({ run }: { run: Run }) {
           <div className="mt-3"><TempTrace run={run} /></div>
         </>
       ) : (
-        <p className="mt-5 text-ink-2">{tr(`No temperature has been written down yet. It has to stay near ${formatTemp(run.targetTempCelsius, 'en')}.`, `এখনো কোনো তাপমাত্রা লেখা হয়নি। এটি ${formatTemp(run.targetTempCelsius, 'bn')}-এর কাছাকাছি রাখতে হবে।`)}</p>
+        <p className="mt-5 text-ink-2">{tr(`No temperature has been written down yet. It has to stay near ${formatTemp(run.targetTempCelsius, 'en')}.`, `এখনও কোনো তাপমাত্রা লেখা হয়নি। এটি ${formatTemp(run.targetTempCelsius, 'bn')}-এর কাছাকাছি রাখতে হবে।`)}</p>
       )}
     </div>
   );
@@ -336,11 +336,11 @@ function Waiting({ lot }: { lot: ProductItem }) {
         </CountryMap>
       )}
       <div>
-        <h3 className="display text-[1.7rem]">{tr('Still at the farm', 'এখনো খামারে')}</h3>
+        <h3 className="display text-[1.7rem]">{tr('Still at the farm', 'এখনও খামারে')}</h3>
         <p className="mt-2 text-ink-2">
           {Number.isFinite(lot.storageTempCelsius)
-            ? tr(`Nobody has booked a truck for it yet. When one is loaded, its temperature is written down at every stop and checked against ${formatTemp(lot.storageTempCelsius, 'en')}.`, `এখনো কোনো ট্রাক ঠিক হয়নি। ট্রাকে ওঠার পর প্রতিটি বিরতিতে তাপমাত্রা লেখা হবে এবং ${formatTemp(lot.storageTempCelsius, 'bn')}-এর সাথে মেলানো হবে।`)
-            : tr('Nobody has booked a truck for it yet. Its stops and temperature will show here once it is loaded.', 'এখনো কোনো ট্রাক ঠিক হয়নি। ট্রাকে ওঠার পর বিরতি ও তাপমাত্রা এখানে দেখা যাবে।')}
+            ? tr(`Nobody has booked a truck for it yet. When one is loaded, its temperature is written down at every stop and checked against ${formatTemp(lot.storageTempCelsius, 'en')}.`, `এখনও কোনো ট্রাক ঠিক হয়নি। ট্রাকে ওঠার পর প্রতিটি বিরতিতে তাপমাত্রা লেখা হবে এবং ${formatTemp(lot.storageTempCelsius, 'bn')}-এর সাথে মেলানো হবে।`)
+            : tr('Nobody has booked a truck for it yet. Its stops and temperature will show here once it is loaded.', 'এখনও কোনো ট্রাক ঠিক হয়নি। ট্রাকে ওঠার পর বিরতি ও তাপমাত্রা এখানে দেখা যাবে।')}
         </p>
       </div>
     </div>

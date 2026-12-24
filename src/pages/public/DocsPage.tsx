@@ -212,7 +212,7 @@ function Reader({ content }: { content: DocsContent }) {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" className="agri-btn agri-btn-primary" onClick={() => window.print()}>{tr('Print or save as PDF', 'প্রিন্ট বা পিডিএফ')}</button>
             <button type="button" className="agri-btn agri-btn-secondary" onClick={() => downloadFile('agrihub-docs.md', docsMarkdown({ ...content, sections: all }, language, heading, figures ? figureRows(figures, tr, language) : []), 'text/markdown;charset=utf-8')}>{tr('Download as text', 'লেখা নামান')}</button>
-            <p className="text-sm text-ink-3">{content === docs.draft ? tr('Draft, not published yet', 'খসড়া, এখনো প্রকাশ হয়নি') : tr(`Version ${docs.published.number}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`, `সংস্করণ ${n(docs.published.number)}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`)}</p>
+            <p className="text-sm text-ink-3">{content === docs.draft ? tr('Draft, not published yet', 'খসড়া, এখনও প্রকাশ হয়নি') : tr(`Version ${docs.published.number}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`, `সংস্করণ ${n(docs.published.number)}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`)}</p>
           </div>
         </div>
       </header>
@@ -230,7 +230,7 @@ function Reader({ content }: { content: DocsContent }) {
 
         <div className="min-w-0 max-w-[52rem] pb-24">
           <p role="status" className={q.length < 2 ? 'sr-only' : 'pt-8 text-ink-2'}>{q.length < 2 ? '' : tr(`${shown.length} of ${all.length} sections mention "${find.trim()}".`, `${n(all.length)}টির মধ্যে ${n(shown.length)}টি অংশে "${find.trim()}" আছে।`)}</p>
-          {shown.length === 0 && <div className="pt-8"><EmptyState title={tr('Nothing found', 'কিছু পাওয়া যায়নি')} action={find && <button type="button" className="agri-btn agri-btn-secondary" onClick={() => setFind('')}>{tr('Show all sections', 'সব অংশ দেখান')}</button>}>{find ? tr('Try another word.', 'অন্য শব্দ দিয়ে খুঁজুন।') : tr('No section is shown to readers yet.', 'এখনো কোনো অংশ পাঠকদের জন্য খোলা নেই।')}</EmptyState></div>}
+          {shown.length === 0 && <div className="pt-8"><EmptyState title={tr('Nothing found', 'কিছু পাওয়া যায়নি')} action={find && <button type="button" className="agri-btn agri-btn-secondary" onClick={() => setFind('')}>{tr('Show all sections', 'সব অংশ দেখান')}</button>}>{find ? tr('Try another word.', 'অন্য শব্দ দিয়ে খুঁজুন।') : tr('No section is shown to readers yet.', 'এখনও কোনো অংশ পাঠকদের জন্য খোলা নেই।')}</EmptyState></div>}
           {shown.map((s, i) => {
             const w = wordsOf(s, language);
             const first = shown[i - 1]?.group !== s.group;

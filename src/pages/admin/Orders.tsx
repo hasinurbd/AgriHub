@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, FileText, Plus, Truck } from 'lucide-react';
 import { Choices, DataTable, Facts, SearchBox, SheetTitle, Two, type Column } from '../../components/admin/kit';
+import { orderHay, matches, wordsIn } from '../../components/admin/find';
 import { lotTitle } from '../../components/market/names';
 import { latinDigits } from '../../components/portal/validate';
 import { useCart } from '../../context/CartContext';
@@ -26,11 +27,8 @@ export default function Orders() {
   const [openId, setOpen] = useOpen();
   const [making, setMaking] = useState(false);
 
-  const words = latinDigits(q).toLowerCase().split(/\s+/).filter(Boolean);
-  const matching = orders.filter((o) => {
-    const hay = [o.orderNumber, o.invoiceNumber, o.buyerName, o.buyerPhone, o.buyerEmail, o.productTitle, o.batchNumber, ...(o.items ?? []).map((i) => i.title)].join(' ').toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
+  const words = wordsIn(q);
+  const matching = orders.filter((o) => matches(words, orderHay(o)));
   const rows = matching.filter((o) => status === 'all' || o.orderStatus === status);
   const opened = orders.find((o) => o.orderNumber === openId);
   const produce = (o: OfflineOrder) => (o.items && o.items.length > 1 ? tr(`${lotTitle(o.items[0].title, 'en')} and ${o.items.length - 1} more`, `${lotTitle(o.items[0].title, 'bn')} ও আরও ${formatNumber(o.items.length - 1, 'bn')}টি`) : lotTitle(o.productTitle, language));
@@ -186,8 +184,8 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
         <div className="flex items-baseline justify-between pt-1.5"><dt className="font-semibold">{tr('Total', 'মোট')}</dt><dd className="display text-2xl">{formatCurrency(o.totalAmount, language)}</dd></div>
       </dl>
       <div className="mt-4 grid grid-cols-3 gap-2">
-        <button type="button" className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => openInvoice(o)}><FileText className="size-4 shrink-0" strokeWidth={1.6} />{tr('Invoice', 'চালানপত্র')}</button>
-        <button type="button" disabled={making !== null} className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => pdf('invoice')}>{making === 'invoice' ? tr('Making', 'তৈরি হচ্ছে') : tr('Invoice PDF', 'চালানের পিডিএফ')}</button>
+        <button type="button" className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => openInvoice(o)}><FileText className="size-4 shrink-0" strokeWidth={1.6} />{tr('Invoice', 'ইনভয়েস')}</button>
+        <button type="button" disabled={making !== null} className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => pdf('invoice')}>{making === 'invoice' ? tr('Making', 'তৈরি হচ্ছে') : tr('Invoice PDF', 'ইনভয়েস পিডিএফ')}</button>
         <button type="button" disabled={making !== null} className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => pdf('summary')}>{making === 'summary' ? tr('Making', 'তৈরি হচ্ছে') : tr('Summary PDF', 'সারাংশ পিডিএফ')}</button>
       </div>
 
@@ -207,7 +205,7 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
           [tr('Deliver to', 'ডেলিভারি'), o.deliveryAddress],
           [tr('Phone', 'ফোন'), o.buyerPhone && <a className="underline decoration-line underline-offset-4" href={`tel:${o.buyerPhone.replace(/[^\d+]/g, '')}`}>{o.buyerPhone}</a>],
           [tr('E-mail', 'ইমেইল'), o.buyerEmail && <a className="break-all underline decoration-line underline-offset-4" href={`mailto:${o.buyerEmail}`}>{o.buyerEmail}</a>],
-          [tr('Invoice', 'চালান নম্বর'), <span className="font-mono text-[13px]">{invoice.invoiceNumber}</span>],
+          [tr('Invoice', 'ইনভয়েস'), <span className="font-mono text-[13px]">{invoice.invoiceNumber}</span>],
           [tr('Note', 'মন্তব্য'), o.notes]
         ]}
       />

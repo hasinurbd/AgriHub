@@ -53,6 +53,7 @@ Copy `.env.example` to `.env`. Everything is optional.
 | `GEMINI_MODEL` | Assistant endpoint | Uses another model than the default |
 | `VITE_API_BASE_URL` | Website, at build time | Address of the PHP `api` folder |
 | `VITE_CHAT_API_URL` | Website, at build time | Address of the assistant endpoint, if not `/api/chat` |
+| `VITE_BKASH_NUMBER`, `VITE_NAGAD_NUMBER`, `VITE_BANK_ACCOUNT` | Website, at build time | Where buyers send money, printed on invoices. While empty, the site tells buyers not to pay yet. |
 | `VITE_ENABLE_DEMO_MODE` | Website, at build time | `false` switches the sample accounts off |
 | `PORT` | `npm run dev`, `npm start` | Port, 3000 by default |
 | `TRUST_PROXY` | Node and PHP | `true` only behind your own reverse proxy |
@@ -74,6 +75,21 @@ Needs PHP 8 with PDO MySQL, and MySQL 8 or MariaDB 10.5.
 3. Create the first administrator: `php scripts/reset_admin_password.php --create --email=you@example.com --name="Your Name"`
 4. Check the connection: `php test_db.php`
 5. Build the website with `VITE_API_BASE_URL` pointing at the `api` folder.
+
+New farmers and carriers can sign in and edit their own details, but cannot list lots, take loads or move orders until an administrator verifies them under `/admin/users`. Until then those requests return 403 with `"code": "unverified"`.
+
+| Endpoint | Who may call it |
+| :--- | :--- |
+| `auth/profile.php` | Any member, for their own details |
+| `products/create.php`, `products/update.php` | Verified farmer (own lots), administrator |
+| `orders/create.php` | Buyer, administrator |
+| `orders/update_status.php` | Buyer, verified farmer or carrier, administrator |
+| `logistics/create.php` | Verified carrier, verified farmer with goods in the order, administrator |
+| `logistics/carriers.php` | Verified farmer, administrator |
+| `logistics/update.php` | Verified carrier (own trips), administrator |
+| `logistics/last_stop.php` | Administrator |
+
+`/docs` lists every endpoint.
 
 The sample accounts in the seed file share a published password. Leave that file out of a real installation.
 

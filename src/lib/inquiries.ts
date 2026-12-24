@@ -89,6 +89,11 @@ export async function refreshInquiries(): Promise<void> {
   store([...local.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 }
 
+/** Messages the server has are not left behind when its administrator signs out. */
+export function forgetServerInquiries() {
+  store(listInquiries().filter((r) => !r.delivered || r.statusUnsent));
+}
+
 export function deleteInquiry(id: string) {
   store(listInquiries().filter((r) => r.id !== id));
 }

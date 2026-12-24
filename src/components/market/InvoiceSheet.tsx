@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Language } from '../../context/LanguageContext';
 import type { OrderItem } from '../../mockData';
+import { payText } from '../../lib/paymentDetails';
 import { formatCurrency, formatDate, formatNumber, formatQuantity, toBanglaDigits } from '../../utils/formatters';
 import { formatOrderStatusLabel, formatPaymentMethodLabel, formatPaymentStatusLabel, type InvoiceData } from '../../utils/invoiceGenerator';
 import { roundCurrency } from '../../utils/pricing';
@@ -52,12 +53,7 @@ export function InvoiceSheet({ invoice, language, mode = 'invoice', items = invo
   const { customer: c } = invoice;
   const rate = invoice.tax > 0 && invoice.subtotal > invoice.discount ? roundCurrency((invoice.tax / (invoice.subtotal - invoice.discount)) * 100) : 0;
   const due = invoice.paymentStatus === 'pending' && invoice.orderStatus !== 'cancelled';
-  const pay =
-    invoice.paymentMethod === 'cod'
-      ? tr(`Pay the driver ${money(invoice.grandTotal)} in cash on delivery.`, `ডেলিভারির সময় চালককে ${money(invoice.grandTotal)} নগদ দিন।`)
-      : invoice.paymentMethod === 'bkash_nagad'
-      ? tr(`Send ${money(invoice.grandTotal)} by bKash or Nagad and quote ${invoice.invoiceNumber}.`, `বিকাশ বা নগদে ${money(invoice.grandTotal)} পাঠান এবং ${invoice.invoiceNumber} উল্লেখ করুন।`)
-      : tr(`Transfer ${money(invoice.grandTotal)} and quote ${invoice.invoiceNumber}. The money is held until delivery.`, `${money(invoice.grandTotal)} ট্রান্সফার করুন এবং ${invoice.invoiceNumber} উল্লেখ করুন। ডেলিভারি পর্যন্ত টাকা জমা থাকে।`);
+  const pay = payText(invoice.paymentMethod, money(invoice.grandTotal), invoice.invoiceNumber, language);
 
   return (
     <Paper language={language} of={of} title={mode === 'invoice' ? tr('Invoice', 'ইনভয়েস') : tr('Order summary', 'অর্ডারের সারাংশ')} number={mode === 'invoice' ? invoice.invoiceNumber : invoice.orderNumber}>
@@ -154,7 +150,7 @@ export function OrdersReportSheet({ orders, all, language, of }: { orders: Order
           ))}
         </tbody>
       </table>
-      {orders.length === 0 && <p className="py-10 text-center text-[13px] text-ink-3">{tr('No orders yet.', 'এখনো কোনো অর্ডার নেই।')}</p>}
+      {orders.length === 0 && <p className="py-10 text-center text-[13px] text-ink-3">{tr('No orders yet.', 'এখনও কোনো অর্ডার নেই।')}</p>}
       {of.page === of.pages && (
         <div className="ml-auto mt-5 flex w-80 items-baseline justify-between border-t-2 border-ink pt-2.5">
           <span className="text-[13px]">{tr(`${live.length} orders, cancelled ones left out`, `${formatNumber(live.length, 'bn')}টি অর্ডার, বাতিলগুলো বাদে`)}</span>

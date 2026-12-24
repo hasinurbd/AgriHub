@@ -81,7 +81,7 @@ function Console() {
     enquiries: desk.inquiries.filter((q) => q.status === 'new').length,
     settings: saveMode === 'device' ? conflictCount : pendingCount + conflictCount
   };
-  const pages = useMemo(() => VIEWS.map((v) => ({ path: `/admin/${v.id}`, label: name(v) })), [language]);
+  const pages = useMemo(() => VIEWS.map((v) => ({ path: `/admin/${v.id}`, label: name(v), names: `${v.en} ${v.bn}` })), [language]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -364,10 +364,10 @@ function IssuedPasswords() {
 function Toast() {
   const { message } = useDesk();
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-[130] flex justify-center lg:bottom-6">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 top-[4.75rem] z-[130] flex justify-center lg:bottom-6 lg:left-[232px] lg:top-auto lg:justify-start">
       <AnimatePresence>
         {message && (
-          <motion.p key={message.id} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`max-w-xl border-l-4 bg-ink px-4 py-3 text-sm font-medium text-canvas shadow-xl ${message.ok ? 'border-leaf' : 'border-chili'}`}>{message.text}</motion.p>
+          <motion.p key={message.id} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`max-w-md border-l-4 bg-ink px-4 py-3 text-sm font-medium text-canvas shadow-xl ${message.ok ? 'border-leaf' : 'border-chili'}`}>{message.text}</motion.p>
         )}
       </AnimatePresence>
     </div>

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { useConsoleSettings } from '../../lib/consoleSettings';
-import type { OfflineShipment } from '../../lib/offlineDb';
+import { onServer, type OfflineShipment } from '../../lib/offlineDb';
 import { canMoveShipment, isWarm, stopNow, type ShipmentStatus } from '../../lib/orderFlow';
 import { Dialog, EmptyState, Field, HoldButton } from '../../ui';
 import { formatNumber, localStamp, toBanglaDigits } from '../../utils/formatters';
@@ -14,11 +14,11 @@ import { STOPS } from '../network/geo';
 import RouteMap, { usePlayedProgress } from '../network/RouteMap';
 import { etaLabel, etaText, progressOf, readingOf, routeOf, RUN_STATUS, shareOf, goodsName, goodsText, type Run as Trip } from '../network/run';
 import TempTrace, { useTemp } from '../network/TempTrace';
-import { Desk, useActions } from './kit';
-import { numberIn } from './LotForm';
+import { blockedOn, Desk, useActions } from './kit';
+import OpenLoads from './OpenLoads';
 import ProfilePanel from './ProfilePanel';
 import type { Records } from './records';
-import { needed } from './validate';
+import { needed, num } from './validate';
 
 const same = (a?: string, b?: string) => Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
 const ORDER: ShipmentStatus[] = ['delayed', 'customs_inspection', 'arrived', 'in_transit', 'dispatched', 'assigned', 'delivered'];
@@ -33,10 +33,14 @@ export default function TransportDesk({ user, records }: { user: any; records: R
   const panel = useRef<HTMLDivElement>(null);
 
   const trips = records.shipments
-    .filter((s) => same(s.supplierName, user.business_name) || same(s.driverName, user.full_name))
+    // A server sends a carrier their own runs only, whoever drives.
+    .filter((s) => onServer || same(s.supplierName, user.business_name) || same(s.driverName, user.full_name))
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.id - a.id);
   const open = trips.filter((t) => t.status !== 'delivered'), done = trips.filter((t) => t.status === 'delivered');
   const trip = trips.find((t) => t.trackingCode === code) ?? open[0] ?? done[0];
+  const blocked = blockedOn(user);
+  const booked = new Set(trips.map((t) => t.orderNumber));
+  const loads = records.orders.filter((o) => o.openRun && !booked.has(o.orderNumber));
   const alarms = open.filter((t) => isWarm(t) || t.status === 'delayed').length;
 
   const save: Save = (t, change, stop, said) => {
@@ -63,14 +67,14 @@ export default function TransportDesk({ user, records }: { user: any; records: R
   };
 
   const runs = !trip ? (
-    <EmptyState title={tr('No runs yet', 'এখনো কোনো ট্রিপ নেই')}>{tr('When a grower books you for a packed order, the run appears here with its road and target temperature.', 'কোনো চাষি আপনাকে বুক করলে ট্রিপটি পথ ও লক্ষ্য তাপমাত্রাসহ এখানে আসবে।')}</EmptyState>
+    <EmptyState title={tr('No runs yet', 'এখনও কোনো ট্রিপ নেই')}>{tr('When a grower books you for a packed order, the run appears here with its road and target temperature.', 'কোনো চাষি আপনাকে বুক করলে ট্রিপটি পথ ও লক্ষ্য তাপমাত্রাসহ এখানে আসবে।')}</EmptyState>
   ) : (
     <div data-theme="dark" className="border border-line bg-canvas text-ink lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <nav aria-label={tr('Your runs', 'আপনার ট্রিপ')} className="border-b border-line lg:border-b-0 lg:border-r">
         <ul>{open.map(row)}</ul>
         {done.length > 0 && <details className="group" open={!open.length}><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-ink-2">{tr(`Delivered, ${done.length}`, `পৌঁছেছে, ${formatNumber(done.length, 'bn')}টি`)}</summary><ul className="border-t border-line">{done.map(row)}</ul></details>}
       </nav>
-      <div ref={panel} className="min-w-0 scroll-mt-16"><OneRun key={trip.trackingCode} trip={trip} save={save} busy={busy !== null} /></div>
+      <div ref={panel} className="min-w-0 scroll-mt-16"><OneRun key={trip.trackingCode} trip={trip} save={save} busy={busy !== null || blocked} /></div>
     </div>
   );
 
@@ -78,9 +82,11 @@ export default function TransportDesk({ user, records }: { user: any; records: R
     <>
       <Desk
         user={user}
+        run={run}
+        busy={busy}
         title={alarms ? <>{tr(`${alarms} ${alarms === 1 ? 'run needs' : 'runs need'}`, `${formatNumber(alarms, 'bn')}টি ট্রিপে`)} <em className="text-chili">{tr('attention', 'নজর দিন')}</em></> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'run' : 'runs'}`, `${formatNumber(open.length, 'bn')}টি ট্রিপ`)} <em className="text-grain">{tr('in hand', 'হাতে আছে')}</em></> : <>{tr('The road is', 'পথ এখন')} <em className="text-grain">{tr('clear', 'ফাঁকা')}</em></>}
         tabs={[
-          { id: 'runs', label: tr('Runs', 'ট্রিপ'), count: open.length, panel: runs },
+          { id: 'runs', label: tr('Runs', 'ট্রিপ'), count: open.length, panel: <>{runs}<OpenLoads orders={loads} user={user} run={run} busy={busy} blocked={blocked} /></> },
           { id: 'profile', label: tr('Profile', 'প্রোফাইল'), panel: <ProfilePanel run={run} busy={busy} /> }
         ]}
       />
@@ -184,7 +190,7 @@ function TempField({ value, onChange, error, target }: { value: string; onChange
   const { tr } = useLanguage();
   const temp = useTemp();
   const { warmMargin } = useConsoleSettings();
-  const n = numberIn(value), hot = Number.isFinite(n) && n > target + warmMargin;
+  const n = num(value), hot = Number.isFinite(n) && n > target + warmMargin;
   const nudge = (by: number) => onChange(String(Math.round(((Number.isFinite(n) ? n : target) + by) * 10) / 10));
   return (
     <Field label={tr('Temperature inside, °C', 'ভেতরের তাপমাত্রা, °C')} error={error} hint={hot ? <span className="text-chili">{tr(`More than ${temp(target + warmMargin)}: saving this raises a warning.`, `${temp(target + warmMargin)}-এর বেশি: রাখলে সতর্কতা উঠবে।`)}</span> : tr(`Target ${temp(target)}`, `লক্ষ্য ${temp(target)}`)}>
@@ -200,7 +206,7 @@ function TempField({ value, onChange, error, target }: { value: string; onChange
 }
 
 const tempProblem = (s: string, tr: (en: string, bn: string) => string) => {
-  const n = numberIn(s);
+  const n = num(s);
   return n >= -40 && n <= 60 ? '' : tr('Enter the reading, for example 4.2.', 'তাপমাত্রা লিখুন, যেমন ৪.২।');
 };
 
@@ -213,7 +219,7 @@ function StartForm({ trip, save, busy }: { trip: OfflineShipment; save: Save; bu
   const start = async () => {
     const found = { reading: tempProblem(reading, tr), truck: needed(truck, tr('Enter the number plate.', 'গাড়ির নম্বর লিখুন।')) ?? '' };
     setErrors(found);
-    const ok = !found.reading && !found.truck && (await save(trip, { status: 'in_transit', vehicleNumber: truck.trim() }, { location: trip.originHub, note: 'Loaded, doors sealed', temp: numberIn(reading) }, tr('On the road. The buyer can follow you now.', 'পথে নেমেছেন। ক্রেতা এখন দেখতে পাচ্ছেন।')));
+    const ok = !found.reading && !found.truck && (await save(trip, { status: 'in_transit', vehicleNumber: truck.trim() }, { location: trip.originHub, note: 'Loaded, doors sealed', temp: num(reading) }, tr('On the road. The buyer can follow you now.', 'পথে নেমেছেন। ক্রেতা এখন দেখতে পাচ্ছেন।')));
     if (!ok) setTries((n) => n + 1);
   };
   return (
@@ -246,7 +252,7 @@ function StopForm({ trip, save, busy }: { trip: OfflineShipment; save: Save; bus
     if (found.reading || found.other) return;
     const location = place === 'here' ? last : place === 'other' ? other.trim() : STOPS[place as keyof typeof STOPS].en;
     const onRoad = trip.status === 'dispatched' ? { status: 'in_transit' as const } : {};
-    if (await save(trip, onRoad, { location, note: text.trim() || 'Passed, all in order', temp: numberIn(reading) }, tr('Stop and temperature saved.', 'বিরতি ও তাপমাত্রা রাখা হয়েছে।'))) {
+    if (await save(trip, onRoad, { location, note: text.trim() || 'Passed, all in order', temp: num(reading) }, tr('Stop and temperature saved.', 'বিরতি ও তাপমাত্রা রাখা হয়েছে।'))) {
       setText('');
       setOther('');
       const next = ahead[ahead.indexOf(place as (typeof ahead)[number]) + 1];
@@ -259,7 +265,7 @@ function StopForm({ trip, save, busy }: { trip: OfflineShipment; save: Save; bus
       <div className="mt-4 space-y-5">
         <TempField value={reading} onChange={setReading} error={errors.reading} target={trip.targetTempCelsius} />
         <Field label={tr('Where are you?', 'কোথায় আছেন?')}>
-          {(p) => <select {...p} value={place} onChange={(e) => setPlace(e.target.value)} className="agri-input">{ahead.map((id) => <option key={id} value={id}>{STOPS[id][language]}</option>)}<option value="here">{tr(`Still at ${last}`, `এখনো ${placeText(last, 'bn')}`)}</option><option value="other">{tr('Somewhere else', 'অন্য কোথাও')}</option></select>}
+          {(p) => <select {...p} value={place} onChange={(e) => setPlace(e.target.value)} className="agri-input">{ahead.map((id) => <option key={id} value={id}>{STOPS[id][language]}</option>)}<option value="here">{tr(`Still at ${last}`, `এখনও ${placeText(last, 'bn')}`)}</option><option value="other">{tr('Somewhere else', 'অন্য কোথাও')}</option></select>}
         </Field>
         {place === 'other' && <Field label={tr('Name of the place', 'জায়গার নাম')} error={errors.other}>{(p) => <input {...p} value={other} onChange={(e) => setOther(e.target.value)} className="agri-input" />}</Field>}
         <Field label={tr('Note (optional)', 'কিছু লিখতে চাইলে')}>{(p) => <input {...p} value={text} onChange={(e) => setText(e.target.value)} maxLength={160} className="agri-input" />}</Field>

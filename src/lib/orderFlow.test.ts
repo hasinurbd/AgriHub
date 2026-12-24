@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ORDER_NEXT, SHIPMENT_NEXT, StockError, canMoveOrder, canMoveShipment, checkStock, isWarm, linesOf,
-  numberAfter, orderStatusFor, paymentAfter, stockAfter, stockStatus, type OrderStatus, type ShipmentStatus
+  numberAfter, orderStatusFor, paymentAfter, stockAfter, stockStatus, type OrderStatus, type ShipmentStatus,
+  withLastStop
 } from './orderFlow';
 
 const lot = { id: 1005, title: 'Bogura Red Tomatoes', quantityAvailable: 3320, unitType: 'kg', status: 'active' as const };
@@ -20,11 +21,37 @@ describe('order steps', () => {
     expect(ORDER_NEXT.delivered).toEqual([]);
     expect(ORDER_NEXT.cancelled).toEqual([]);
   });
-  it('settles the money at the end', () => {
-    expect(paymentAfter('delivered', 'escrow_held')).toBe('paid');
-    expect(paymentAfter('cancelled', 'escrow_held')).toBe('refunded');
-    expect(paymentAfter('cancelled', 'pending')).toBe('pending'); // nothing was paid, so nothing goes back
-    expect(paymentAfter('shipped', 'pending')).toBe('pending');
+  it('holds the money from confirmation, unless it is paid in cash', () => {
+    expect(paymentAfter('placed', 'bkash_nagad', 'pending')).toBe('pending');
+    expect(paymentAfter('confirmed', 'bkash_nagad', 'pending')).toBe('escrow_held');
+    expect(paymentAfter('confirmed', 'bank_escrow', 'pending')).toBe('escrow_held');
+    for (const step of ['confirmed', 'processing', 'shipped'] as const) expect(paymentAfter(step, 'cod', 'pending')).toBe('pending');
+    expect(paymentAfter('shipped', 'bank_escrow', 'escrow_held')).toBe('escrow_held');
+    expect(paymentAfter('delivered', 'cod', 'pending')).toBe('paid');
+  });
+  it('gives back only what was held or paid', () => {
+    expect(paymentAfter('cancelled', 'bank_escrow', 'escrow_held')).toBe('refunded');
+    expect(paymentAfter('cancelled', 'bank_escrow', 'paid')).toBe('refunded');
+    expect(paymentAfter('cancelled', 'bank_escrow', 'pending')).toBe('pending');
+  });
+});
+
+describe('putting the last stop right', () => {
+  const run = {
+    currentTempCelsius: 42, targetTempCelsius: 4,
+    checkpoints: [{ time: '07:20', location: 'Munshiganj', note: 'Loaded at 4.2°C' }, { time: '09:00', location: 'Postogola Bridge', note: 'Reading taken', temp: 42, stamp: 'x' }]
+  };
+  it('rewrites the newest line and takes its reading', () => {
+    const fixed = withLastStop(run, { location: 'Postogola Bridge', note: 'Reading taken', temp: 4.2 });
+    expect(fixed.currentTempCelsius).toBe(4.2);
+    expect(fixed.checkpoints).toHaveLength(2);
+    expect(fixed.checkpoints[1]).toMatchObject({ time: '09:00', temp: 4.2, stamp: 'x' });
+    expect(run.checkpoints[1].temp).toBe(42);
+  });
+  it('goes back to the reading before it when it is removed', () => {
+    const fixed = withLastStop({ ...run, checkpoints: [run.checkpoints[0], { time: '08:00', location: 'Depot', note: 'No reading' }, run.checkpoints[1]] }, null);
+    expect(fixed.checkpoints).toHaveLength(2);
+    expect(fixed.currentTempCelsius).toBe(4.2);
   });
 });
 

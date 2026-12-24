@@ -186,7 +186,7 @@ export default function Cold() {
                     </motion.li>
                   );
                 })}
-              {seen === 0 && <li className="border border-dashed border-ink/40 px-4 py-4 text-[15px] text-ink-2 max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0">{tr('Nothing to report. The truck left the hub on time.', 'কিছু ঘটেনি। ট্রাক সময়মতো হাব ছেড়েছে।')}</li>}
+              {seen === 0 && <li className="border border-dashed border-ink/40 px-4 py-4 max-lg:[@media(max-height:740px)]:py-2 max-lg:[@media(max-height:740px)]:text-[13px] text-[15px] text-ink-2 max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0">{tr('Nothing to report. The truck left the hub on time.', 'কিছু ঘটেনি। ট্রাক সময়মতো হাব ছেড়েছে।')}</li>}
             </ol>
           </div>
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { motion, useReducedMotion, useScroll } from 'motion/react';
 import { Logo } from '../brand/Logo';
-import { LanguageSwitch, portalPathFor } from '../components/public/Navbar';
+import { LanguageSwitch, ThemeButton, portalPathFor } from '../components/public/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Dialog } from '../ui';
@@ -132,7 +132,7 @@ export default function StoryNav() {
           <Link to={account[0]} onClick={() => setMenu(false)} className="display flex min-h-[3.75rem] items-center text-[1.75rem] hover:text-grain">{account[1]}</Link>
           {!currentUser && <Link to="/register" onClick={() => setMenu(false)} className="display flex min-h-[3.75rem] items-center text-[1.75rem] hover:text-grain">{tr('Create an account', 'অ্যাকাউন্ট খুলুন')}</Link>}
         </nav>
-        <div className="mt-5 sm:hidden"><LanguageSwitch /></div>
+        <div className="mt-5 flex items-center gap-2"><span className="sm:hidden"><LanguageSwitch /></span><ThemeButton /><span className="text-sm text-ink-3">{tr('Theme for the rest of the site', 'সাইটের বাকি অংশের থিম')}</span></div>
       </Dialog>
     </>
   );

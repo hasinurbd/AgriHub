@@ -28,7 +28,7 @@ export const CROPS: Crop[] = [
   { id: 'boro', en: 'Boro rice', bn: 'বোরো ধান', from: 3, to: 4, place: ['Sunamganj, Netrokona', 'সুনামগঞ্জ, নেত্রকোনা'], q: 'Rice', lane: 1, tone: MUST },
   { id: 'tomato', en: 'Tomato', bn: 'টমেটো', from: 11, to: 14, place: ['Rajshahi, Bogura', 'রাজশাহী, বগুড়া'], q: 'Tomato', lane: 2, tone: CHILI },
   { id: 'jackfruit', en: 'Jackfruit', bn: 'কাঁঠাল', from: 5, to: 7, place: ['Gazipur', 'গাজীপুর'], q: 'Jackfruit', lane: 2, tone: LEAF },
-  { id: 'potato', en: 'Potato', bn: 'আলু', from: 0, to: 2, place: ['Munshiganj', 'মুন্সিগঞ্জ'], q: 'Potato', lane: 3, tone: GRAIN },
+  { id: 'potato', en: 'Potato', bn: 'আলু', from: 0, to: 2, place: ['Munshiganj', 'মুন্সীগঞ্জ'], q: 'Potato', lane: 3, tone: GRAIN },
   { id: 'pineapple', en: 'Pineapple', bn: 'আনারস', from: 5, to: 7, place: ['Madhupur, Tangail', 'মধুপুর, টাঙ্গাইল'], q: 'Pineapple', lane: 3, tone: MUST },
   { id: 'aman', en: 'Aman rice', bn: 'আমন ধান', from: 10, to: 11, place: ['Dinajpur, Naogaon', 'দিনাজপুর, নওগাঁ'], q: 'Rice', lane: 3, tone: MUST },
   { id: 'jaggery', en: 'Date-palm jaggery', bn: 'খেজুরের গুড়', from: 11, to: 13, place: ['Jashore', 'যশোর'], q: 'Jaggery', lane: 4, tone: GRAIN },

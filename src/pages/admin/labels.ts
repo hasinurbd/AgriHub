@@ -6,18 +6,12 @@ import type { OrderStatus, ShipmentStatus } from '../../lib/orderFlow';
 import type { InquiryStatus } from '../../lib/inquiries';
 import type { OrderItem, ProductItem, UserItem, WarehouseItem } from '../../mockData';
 import type { Tone } from '../../ui';
+import { formatOrderStatusLabel, formatPaymentStatusLabel } from '../../utils/invoiceGenerator';
 
 type Entry = [en: string, bn: string, tone: Tone];
 const say = ([en, bn]: Entry, language: Language) => (language === 'bn' ? bn : en);
 
-const ORDER: Record<OrderStatus, Entry> = {
-  placed: ['Waiting', 'অপেক্ষায়', 'grain'],
-  confirmed: ['Confirmed', 'নিশ্চিত', 'leaf'],
-  processing: ['Packing', 'প্যাক হচ্ছে', 'leaf'],
-  shipped: ['On the road', 'পথে', 'river'],
-  delivered: ['Delivered', 'পৌঁছে গেছে', 'plain'],
-  cancelled: ['Cancelled', 'বাতিল', 'plain']
-};
+const ORDER: Record<OrderStatus, Tone> = { placed: 'grain', confirmed: 'leaf', processing: 'leaf', shipped: 'river', delivered: 'plain', cancelled: 'plain' };
 const SHIPMENT: Record<ShipmentStatus, Entry> = {
   assigned: ['Truck booked', 'ট্রাক ঠিক হয়েছে', 'plain'],
   dispatched: ['Left the hub', 'হাব ছেড়েছে', 'river'],
@@ -33,12 +27,7 @@ const LOT: Record<ProductItem['status'], Entry> = {
   out_of_stock: ['Sold out', 'শেষ', 'chili'],
   archived: ['Archived', 'আর্কাইভ', 'plain']
 };
-const PAYMENT: Record<OrderItem['paymentStatus'], Entry> = {
-  pending: ['To be paid', 'বাকি', 'grain'],
-  escrow_held: ['Held until delivery', 'ডেলিভারি পর্যন্ত জমা', 'river'],
-  paid: ['Paid', 'পরিশোধিত', 'leaf'],
-  refunded: ['Refunded', 'ফেরত', 'plain']
-};
+const PAYMENT: Record<OrderItem['paymentStatus'], Tone> = { pending: 'grain', escrow_held: 'river', paid: 'leaf', refunded: 'plain' };
 const STORE: Record<WarehouseItem['status'], Entry> = {
   operational: ['Open', 'চালু', 'leaf'],
   near_capacity: ['Nearly full', 'প্রায় ভরা', 'grain'],
@@ -62,10 +51,13 @@ const make = <K extends string>(map: Record<K, Entry>) => ({
   keys: Object.keys(map) as K[]
 });
 
-export const orderWords = make(ORDER);
+/** Orders and payments use the invoice's words, so a screen and its PDF say the same. */
+const asOnInvoice = <K extends string>(tones: Record<K, Tone>, text: (key: K, language: Language) => string) => ({ text, tone: (key: K): Tone => tones[key] ?? 'plain', keys: Object.keys(tones) as K[] });
+
+export const orderWords = asOnInvoice(ORDER, formatOrderStatusLabel);
 export const shipmentWords = make(SHIPMENT);
 export const lotWords = make(LOT);
-export const paymentWords = make(PAYMENT);
+export const paymentWords = asOnInvoice(PAYMENT, formatPaymentStatusLabel);
 export const storeWords = make(STORE);
 export const enquiryWords = make(ENQUIRY);
 export const roleWords = make(ROLE);
@@ -98,6 +90,10 @@ const ACTIVITY: Record<string, [string, string]> = {
   SHIPMENT_ARRIVED: ['Truck arrived', 'ট্রাক পৌঁছেছে'],
   SHIPMENT_DELIVERED: ['Load delivered', 'মাল বুঝিয়ে দেওয়া হয়েছে'],
   SHIPMENT_UPDATED: ['Shipment updated', 'চালানের তথ্য বদলেছে'],
+  STOP_CORRECTED: ['Last stop corrected', 'শেষ থামার তথ্য ঠিক করা হয়েছে'],
+  SHIPMENT_STOP_CORRECTED: ['Last stop corrected', 'শেষ থামার তথ্য ঠিক করা হয়েছে'],
+  STOP_TAKEN_OFF: ['Last stop removed', 'শেষ থামার তথ্য মোছা হয়েছে'],
+  SHIPMENT_STOP_REMOVED: ['Last stop removed', 'শেষ থামার তথ্য মোছা হয়েছে'],
   STOP_LOGGED: ['Stop logged', 'থামার তথ্য লেখা হয়েছে'],
   TEMP_CHECK_RECORDED: ['Temperature read', 'তাপমাত্রা দেখা হয়েছে'],
   LOT_ADDED: ['Lot added', 'লট যোগ হয়েছে'],

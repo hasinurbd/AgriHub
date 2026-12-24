@@ -173,6 +173,7 @@ export default function Loop() {
   const again = () => {
     wait.current = true;
     clear();
+    list.current?.focus({ preventScroll: true });
     list.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
   const pick = (q: number) => {
@@ -191,7 +192,7 @@ export default function Loop() {
   const place = (s: string) => (s === 'Jamuna Bridge' ? tr(s, 'যমুনা সেতু') : name(s));
 
   const account: [string, number, (n: number) => string][] = [
-    [tr('Farm stock', 'খামারে মজুদ'), stock, kg],
+    [tr('Farm stock', 'খামারে মজুত'), stock, kg],
     [tr('Payment held', 'জমা রাখা টাকা'), held, money],
     [tr('Farmer’s balance', 'কৃষকের প্রাপ্তি'), balance, money]
   ];
@@ -237,7 +238,7 @@ export default function Loop() {
           <div className="relative min-w-0 lg:order-1">
             <div aria-hidden="true" className="absolute bottom-0 left-[9px] top-4 w-px bg-line md:left-[13px]" />
             <motion.div aria-hidden="true" className="absolute bottom-0 left-[9px] top-4 w-px origin-top bg-mustard md:left-[13px]" style={{ scaleY: reduce ? 1 : scrollYProgress }} />
-            <ol ref={list} className="scroll-mt-40 lg:scroll-mt-28">
+            <ol ref={list} tabIndex={-1} className="outline-none scroll-mt-40 lg:scroll-mt-28">
               <Stage {...stage(0)} done now={false} word={tr('Listed', 'তালিকায়')} note={tr(`${FACTS.farmer} puts ${kg(STOCK)} of red tomatoes on the market at ${money(FACTS.unitPrice)} a kilo. How much would you take?`, `${name(FACTS.farmer)} ${kg(STOCK)} লাল টমেটো বাজারে তুলেছেন, কেজি ${money(FACTS.unitPrice)}। আপনি কতটা নেবেন?`)}>
                 <div className="max-w-2xl">
                   <svg viewBox={`0 0 ${cols * 24} ${(cells / cols) * 23}`} className="w-full" aria-hidden="true">
@@ -261,7 +262,7 @@ export default function Loop() {
 
               <Stage {...stage(1)} done={step >= 1} now={step === 0} word={tr('Ordered', 'অর্ডার')} note={tr('The kilos are set aside at once, so nobody else can buy them.', 'কেজিগুলো সঙ্গে সঙ্গে আলাদা হয়ে যায়, আর কেউ কিনতে পারে না।')}>
                 <dl className="mb-5 max-w-md">
-                  {([[`${kg(qty)} × ${money(FACTS.unitPrice)}`, bill.subtotal], [tr('Delivery in Dhaka', 'ঢাকায় ডেলিভারি'), bill.shipping], [tr(`Tax, ${bill.taxRate * 100}%`, `কর, ${num(bill.taxRate * 100)}%`), bill.tax]] as [string, number][]).map(([l, v]) => (
+                  {([[`${kg(qty)} × ${money(FACTS.unitPrice)}`, bill.subtotal], [tr('Delivery in Dhaka', 'ঢাকায় ডেলিভারি'), bill.shipping], [tr(`VAT, ${bill.taxRate * 100}%`, `ভ্যাট, ${num(bill.taxRate * 100)}%`), bill.tax]] as [string, number][]).map(([l, v]) => (
                     <div key={l} className="flex justify-between gap-4 border-b border-line py-2"><dt className="text-ink-2">{l}</dt><dd className="tabular-nums">{v ? money(v) : tr('Free', 'ফ্রি')}</dd></div>
                   ))}
                   <div className="flex items-baseline justify-between gap-4 pt-3"><dt className="font-semibold">{tr('Total', 'মোট')}</dt><dd className="display text-2xl tabular-nums">{money(bill.grandTotal)}</dd></div>
@@ -320,7 +321,7 @@ export default function Loop() {
                       <p className="display mt-6 text-balance text-[1.7rem] leading-tight">
                         {bn ? <>{name(FACTS.farmer)} পেলেন <em className="text-grain">{money(bill.subtotal)}</em>, তালিকার পুরো দাম।</> : <>{FACTS.farmer} has <em className="text-grain">{money(bill.subtotal)}</em>, the full listed price.</>}
                       </p>
-                      <p className="mt-2 text-ink-2">{tr(`The other ${money(bill.shipping + bill.tax)} was ${bill.shipping ? 'delivery and tax' : 'tax'}.`, `বাকি ${money(bill.shipping + bill.tax)} ${bill.shipping ? 'ডেলিভারি ও কর' : 'কর'}।`)}</p>
+                      <p className="mt-2 text-ink-2">{tr(`The other ${money(bill.shipping + bill.tax)} was ${bill.shipping ? 'delivery and VAT' : 'VAT'}.`, `বাকি ${money(bill.shipping + bill.tax)} ${bill.shipping ? 'ডেলিভারি ও ভ্যাট' : 'কর'}।`)}</p>
                       <div className="mt-5 flex flex-wrap gap-2">
                         <button type="button" onClick={again} className="agri-btn agri-btn-secondary"><RotateCcw className="size-4" strokeWidth={1.75} />{tr('Run it again', 'আবার শুরু')}</button>
                         <Link to={FACTS.trackPath} className="agri-btn agri-btn-ghost">{tr('Track the sample truck', 'নমুনা ট্রাকটি ট্র্যাক করুন')}</Link>

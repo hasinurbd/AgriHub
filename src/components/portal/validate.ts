@@ -1,8 +1,13 @@
-/* Checks and clean-up shared by the sign-in, profile and contact forms. */
+/* Checks and clean-up shared by the forms. */
+import { readNumber } from '../../utils/number';
+
 export type Tr = (en: string, bn: string) => string;
 
 /** Bangla digits typed on a Bangla keyboard count as digits. */
 export const latinDigits = (s: string) => s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+
+/** A typed number, or NaN when it is not clearly one: easy to compare with limits. */
+export const num = (value: string): number => readNumber(value) ?? NaN;
 
 export function emailError(value: string, tr: Tr): string | null {
   if (!value.trim()) return tr('Enter your e-mail address.', 'আপনার ইমেইল ঠিকানা লিখুন।');
@@ -27,12 +32,13 @@ export function licenceError(value: string, tr: Tr): string | null {
 export const needed = (value: string, message: string) => (value.trim() ? null : message);
 
 /** Only paths on this site: "?next=https://elsewhere" and "?next=//elsewhere" are ignored. */
-export function safeNext(raw: string | null): string | null {
+export function safeNext(raw: string | null, origin = window.location.origin): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null;
   try {
-    const u = new URL(raw, window.location.origin);
-    if (u.origin !== window.location.origin || /^\/(login|register|forgot-password)\b/.test(u.pathname)) return null;
-    return u.pathname + u.search + u.hash;
+    const u = new URL(raw, origin);
+    if (u.origin !== origin || /^\/(login|register|forgot-password)\b/.test(u.pathname)) return null;
+    // "/.//elsewhere" only turns into "//elsewhere" once it is read as an address.
+    return u.pathname.startsWith('//') ? null : u.pathname + u.search + u.hash;
   } catch {
     return null;
   }

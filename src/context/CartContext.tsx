@@ -192,6 +192,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (currentUser) saveAccountSnapshot(currentUser, { cartItems, orders: localOrders.filter((o) => isOwnOrder(currentUser, o)), checkoutInfo });
   }, [cartItems, localOrders, checkoutInfo, currentUser, accountKey, owner]);
 
+  // Another tab changed the cart: show the same one here, or the next save would undo it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== CART_STORAGE_KEY || accountKey !== owner) return;
+      try {
+        const items = JSON.parse(e.newValue || '[]');
+        if (Array.isArray(items)) setCartItems(items);
+      } catch {
+        // Not a cart: keep what is here.
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [accountKey, owner]);
+
   /* ---------- Orders ---------- */
 
   const viewer = useRef(currentUser);

@@ -2,22 +2,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CornerDownLeft, Search } from 'lucide-react';
-import { useLanguage } from '../../context/LanguageContext';
+import { translateCategoryDescription, translateCategoryName, useLanguage } from '../../context/LanguageContext';
 import { useDesk } from '../../pages/admin/state';
 import { recordPath } from '../../pages/admin/needs';
 import { enquiryWords, loadName, lotWords, orderWords, roleWords, shipmentWords } from '../../pages/admin/labels';
 import { stockStatus } from '../../lib/orderFlow';
 import { Dialog } from '../../ui';
-import { formatCurrency, formatQuantity, formatTemp } from '../../utils/formatters';
+import { formatCurrency, formatNumber, formatQuantity, formatTemp } from '../../utils/formatters';
 import { lotTitle, placeText } from '../market/names';
-import { latinDigits } from '../portal/validate';
+import { categoryHay, enquiryHay, lotHay, matches, memberHay, orderHay, plain, shipmentHay, warehouseHay, wordsIn } from './find';
 
 interface Hit { id: string; group: string; title: string; sub: string; code?: string; hay: string; to: string }
 
-const clean = (s: string) => latinDigits(s).toLowerCase();
 const PER_GROUP = 6;
 
-export function SearchPalette({ open, onClose, pages }: { open: boolean; onClose: () => void; pages: { path: string; label: string }[] }) {
+export function SearchPalette({ open, onClose, pages }: { open: boolean; onClose: () => void; pages: { path: string; label: string; names: string }[] }) {
   const { language, tr } = useLanguage();
   const desk = useDesk();
   const navigate = useNavigate();
@@ -31,26 +30,25 @@ export function SearchPalette({ open, onClose, pages }: { open: boolean; onClose
   const all = useMemo<Hit[]>(() => {
     if (!open) return [];
     const hits: Hit[] = [];
-    const add = (group: string, id: string, title: string, sub: string, to: string, code: string | undefined, ...more: (string | undefined)[]) =>
-      hits.push({ id, group, title, sub, code, to, hay: clean([title, sub, code, ...more].join(' ')) });
-    for (const o of desk.orders) add(tr('Orders', 'অর্ডার'), `o${o.id}`, o.buyerName, `${orderWords.text(o.orderStatus, language)} · ${lotTitle(o.productTitle, language)}, ${formatQuantity(o.quantity, o.unitType, language)} · ${formatCurrency(o.totalAmount, language)}`, recordPath('orders', o.orderNumber), o.orderNumber, o.invoiceNumber, o.buyerEmail, o.buyerPhone, o.buyerPhone?.replace(/\D/g, ''), o.productTitle, o.batchNumber);
-    for (const s of desk.shipments) add(tr('Shipments', 'চালান'), `s${s.id}`, lotTitle(loadName(s), language), `${shipmentWords.text(s.status, language)} · ${formatTemp(s.currentTempCelsius, language)} · ${s.driverName}`, recordPath('logistics', s.trackingCode), s.trackingCode, s.orderNumber, s.vehicleNumber, s.supplierName, s.driverPhone, s.originHub, s.destinationHub, s.product);
-    for (const p of desk.products) add(tr('Lots', 'লট'), `p${p.id}`, lotTitle(p.title, language), `${lotWords.text(stockStatus(p.quantityAvailable, p.status, desk.settings.lowStock), language)} · ${formatQuantity(p.quantityAvailable, p.unitType, language)} · ${p.farmerName}`, recordPath('products', p.batchNumber), p.batchNumber, p.title, p.category, p.farmLocation);
-    for (const u of desk.users) add(tr('Members', 'সদস্য'), `u${u.id}`, u.full_name, `${roleWords.text(u.role, language)} · ${u.business_name}`, recordPath('users', u.id), undefined, u.email, u.phone, u.phone.replace(/\D/g, ''), u.tax_or_nid_no, u.address);
-    for (const w of desk.warehouses) add(tr('Warehouses', 'গুদাম'), `w${w.id}`, placeText(w.name, language), w.address, recordPath('warehouses', w.code), w.code, w.name, w.region, w.managerName);
-    for (const c of desk.categories) add(tr('Categories', 'ক্যাটাগরি'), `c${c.id}`, c.name, c.description, recordPath('categories', c.id), undefined, c.slug);
-    for (const i of desk.inquiries) add(tr('Enquiries', 'জিজ্ঞাসা'), `i${i.id}`, i.name, `${enquiryWords.text(i.status, language)} · ${i.message.slice(0, 80)}`, recordPath('enquiries', i.id), i.reference, i.organization, i.email, i.phone);
-    for (const p of pages) add(tr('Pages', 'পাতা'), p.path, p.label, '', p.path, undefined);
+    const add = (group: string, id: string, title: string, sub: string, to: string, code: string | undefined, hay: string) => hits.push({ id, group, title, sub, code, to, hay });
+    for (const o of desk.orders) add(tr('Orders', 'অর্ডার'), `o${o.id}`, o.buyerName, `${orderWords.text(o.orderStatus, language)} · ${lotTitle(o.productTitle, language)}, ${formatQuantity(o.quantity, o.unitType, language)} · ${formatCurrency(o.totalAmount, language)}`, recordPath('orders', o.orderNumber), o.orderNumber, orderHay(o));
+    for (const s of desk.shipments) add(tr('Shipments', 'চালান'), `s${s.id}`, lotTitle(loadName(s), language), `${shipmentWords.text(s.status, language)} · ${formatTemp(s.currentTempCelsius, language)} · ${s.driverName}`, recordPath('logistics', s.trackingCode), s.trackingCode, shipmentHay(s));
+    for (const p of desk.products) add(tr('Lots', 'লট'), `p${p.id}`, lotTitle(p.title, language), `${lotWords.text(stockStatus(p.quantityAvailable, p.status, desk.settings.lowStock), language)} · ${formatQuantity(p.quantityAvailable, p.unitType, language)} · ${p.farmerName}`, recordPath('products', p.batchNumber), p.batchNumber, lotHay(p, desk.settings.lowStock));
+    for (const u of desk.users) add(tr('Members', 'সদস্য'), `u${u.id}`, u.full_name, `${roleWords.text(u.role, language)} · ${u.business_name}`, recordPath('users', u.id), undefined, memberHay(u));
+    for (const w of desk.warehouses) add(tr('Warehouses', 'গুদাম'), `w${w.id}`, placeText(w.name, language), w.address, recordPath('warehouses', w.code), w.code, warehouseHay(w));
+    for (const c of desk.categories) add(tr('Categories', 'ক্যাটাগরি'), `c${c.id}`, translateCategoryName(c.name, language), translateCategoryDescription(c.name, c.description, language), recordPath('categories', c.id), undefined, categoryHay(c));
+    for (const i of desk.inquiries) add(tr('Enquiries', 'জিজ্ঞাসা'), `i${i.id}`, i.name, `${enquiryWords.text(i.status, language)} · ${i.message.slice(0, 80)}`, recordPath('enquiries', i.id), i.reference, enquiryHay(i));
+    for (const p of pages) add(tr('Pages', 'পাতা'), p.path, p.label, '', p.path, undefined, plain(p.names));
     return hits;
   }, [open, desk.orders, desk.shipments, desk.products, desk.users, desk.warehouses, desk.categories, desk.inquiries, desk.settings.lowStock, pages, language, tr]);
 
   const found = useMemo(() => {
-    const words = clean(q).split(/\s+/).filter(Boolean);
+    const words = wordsIn(q);
     const pageGroup = tr('Pages', 'পাতা');
     if (!words.length) return all.filter((h) => h.group === pageGroup);
     const phrase = words.join(' ');
-    const matched = all.filter((h) => words.every((w) => h.hay.includes(w)));
-    const rank = (h: Hit) => (clean(h.code ?? '').endsWith(phrase) ? 0 : clean(h.title).startsWith(phrase) ? 1 : clean(h.title).includes(phrase) ? 2 : 3);
+    const matched = all.filter((h) => matches(words, h.hay));
+    const rank = (h: Hit) => (plain(h.code ?? '').endsWith(phrase) ? 0 : plain(h.title).startsWith(phrase) ? 1 : plain(h.title).includes(phrase) ? 2 : 3);
     const groups = new Map<string, Hit[]>();
     for (const h of matched) groups.set(h.group, [...(groups.get(h.group) ?? []), h]);
     return [...groups.values()]
@@ -92,7 +90,7 @@ export function SearchPalette({ open, onClose, pages }: { open: boolean; onClose
           className="agri-input h-12 pl-11"
         />
       </div>
-      <p className="sr-only" aria-live="polite">{q && tr(`${found.length} results`, `${found.length}টি ফল`)}</p>
+      <p className="sr-only" aria-live="polite">{q && tr(`${found.length} ${found.length === 1 ? 'result' : 'results'}`, `${formatNumber(found.length, 'bn')}টি ফল`)}</p>
       <ul ref={list} id="palette-list" role="listbox" aria-label={tr('Results', 'ফলাফল')} className="mt-3 h-[min(24rem,50dvh)] overflow-y-auto">
         {found.map((h, i) => (
           <li key={h.id} role="presentation">

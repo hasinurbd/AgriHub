@@ -88,7 +88,7 @@ export default function Reports() {
             ))}
             <li className="flex items-center justify-between gap-4 px-4 py-3">
               <span className="min-w-0"><span className="block font-semibold">{tr('Orders report for printing', 'ছাপার জন্য অর্ডারের প্রতিবেদন')}</span><span className="block text-sm text-ink-3">{tr('All orders on A4 pages, in the language you are using', 'সব অর্ডার A4 পাতায়, আপনার ভাষায়')}</span></span>
-              <button type="button" disabled={busy !== null || !orders.length} aria-label={tr('Download the orders report as PDF', 'অর্ডারের প্রতিবেদন পিডিএফ নামান')} className="agri-btn agri-btn-secondary agri-btn-sm max-md:min-h-11" onClick={() => get('pdf', async () => { const { downloadAdminOrdersReportPdf } = await import('../../utils/pdfExport'); await downloadAdminOrdersReportPdf(orders, language); return tr('PDF saved.', 'পিডিএফ নামানো হয়েছে।'); })}><Download className="size-4" strokeWidth={1.75} />{busy === 'pdf' ? tr('Making', 'তৈরি হচ্ছে') : 'PDF'}</button>
+              <button type="button" disabled={busy !== null || !orders.length} aria-label={tr('Download the orders report as PDF', 'অর্ডারের প্রতিবেদনের পিডিএফ নামান')} className="agri-btn agri-btn-secondary agri-btn-sm max-md:min-h-11" onClick={() => get('pdf', async () => { const { downloadAdminOrdersReportPdf } = await import('../../utils/pdfExport'); await downloadAdminOrdersReportPdf(orders, language); return tr('PDF saved.', 'পিডিএফ নামানো হয়েছে।'); })}><Download className="size-4" strokeWidth={1.75} />{busy === 'pdf' ? tr('Making', 'তৈরি হচ্ছে') : 'PDF'}</button>
             </li>
           </ul>
         </Panel>

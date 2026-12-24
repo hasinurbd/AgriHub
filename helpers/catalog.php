@@ -3,7 +3,7 @@
 
 const UNIT_TYPES = ['kg', 'ton', 'bag', 'crate', 'liter', 'box'];
 const PRODUCT_STATUSES = ['active', 'low_stock', 'out_of_stock', 'archived'];
-const LOW_STOCK_AT = 100;
+const LOW_STOCK_AT = 200; // DEFAULT_SETTINGS.lowStock in src/lib/consoleSettings.ts
 
 const PRODUCT_SELECT = 'SELECT p.*, c.name AS category_name, c.slug AS category_slug,
         u.full_name AS farmer_name, u.business_name AS farm_business_name,
@@ -177,6 +177,11 @@ function readProductInput(PDO $pdo, array $input, int $farmerId, ?array $existin
         sendJsonResponse(false, null, "Batch number {$row['batch_number']} is already in use.", 409);
     }
     return $row;
+}
+
+function updateProduct(PDO $pdo, int $id, array $row): void {
+    $pdo->prepare('UPDATE products SET ' . implode(', ', array_map(fn($c) => "{$c} = ?", array_keys($row))) . ' WHERE id = ?')
+        ->execute([...array_values($row), $id]);
 }
 
 function insertProduct(PDO $pdo, array $row): int {

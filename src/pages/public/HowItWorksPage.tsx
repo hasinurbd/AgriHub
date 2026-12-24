@@ -123,7 +123,7 @@ function Walkthrough() {
       rows: [
         [tr('Grower', 'চাষি'), tr('Adds a lot: crop, amount, price, harvest date and how cold to keep it.', 'একটি লট দেন: ফসল, পরিমাণ, দাম, তোলার তারিখ ও কত ঠান্ডায় রাখতে হবে।')],
         [tr('Buyer', 'ক্রেতা'), tr('Finds it in the market, with the farm and batch number on it.', 'বাজারে খামার ও ব্যাচ নম্বরসহ লটটি দেখেন।')],
-        [tr('Carrier', 'পরিবহন'), tr('Nothing to do yet.', 'এখনো কোনো কাজ নেই।')]
+        [tr('Carrier', 'পরিবহন'), tr('Nothing to do yet.', 'এখনও কোনো কাজ নেই।')]
       ]
     },
     {
@@ -223,7 +223,7 @@ function Costs() {
     [tr('Produce', 'পণ্য'), money(b.subtotal)],
     ...(b.discount ? [[tr('Coupon', 'কুপন'), `−${money(b.discount)}`, 'text-leaf'] as [string, string, string]] : []),
     [tr('Delivery', 'ডেলিভারি'), b.shipping ? money(b.shipping) : tr('Free', 'ফ্রি'), b.shipping ? undefined : 'text-leaf'],
-    [tr(`Tax, ${pct}%`, `কর, ${pct}%`), money(b.tax)]
+    [tr(`VAT, ${pct}%`, `ভ্যাট, ${pct}%`), money(b.tax)]
   ];
   const pill = (on: boolean) => `min-h-11 border px-4 font-semibold transition-colors ${on ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`;
   return (
@@ -231,7 +231,7 @@ function Costs() {
       <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:px-8 lg:py-24">
         <div>
           <h2 id="cost-h" className="display text-balance text-[clamp(2.2rem,4.4vw,3.4rem)]">{tr('What it costs, and', 'খরচ কত, আর')} <em className="text-grain">{tr('who pays', 'দেন কে')}</em></h2>
-          <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">{tr('The buyer pays for the produce, delivery and tax. Growers and carriers are charged nothing to use AgriHub.', 'ক্রেতা দেন পণ্যের দাম, ডেলিভারি ও কর। অ্যাগ্রিহাব ব্যবহারে চাষি ও পরিবহনকারীর কোনো ফি নেই।')}</p>
+          <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">{tr('The buyer pays for the produce, delivery and VAT. Growers and carriers are charged nothing to use AgriHub.', 'ক্রেতা দেন পণ্যের দাম, ডেলিভারি ও কর। অ্যাগ্রিহাব ব্যবহারে চাষি ও পরিবহনকারীর কোনো ফি নেই।')}</p>
           <div className="mt-9">
             <label htmlFor="value" className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">{tr('Produce worth', 'পণ্যের দাম')} <span className="display text-3xl font-normal">{money(value)}</span></label>
             <input id="value" type="range" min={1000} max={150000} step={1000} value={value} onChange={(e) => setValue(+e.target.value)} aria-valuetext={money(value)} className="mt-2 h-11 w-full cursor-ew-resize accent-leaf" />

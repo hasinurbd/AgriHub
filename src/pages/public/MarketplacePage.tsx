@@ -130,7 +130,7 @@ export default function MarketplacePage() {
     fresh: tr('Freshest first', 'সবচেয়ে তাজা'),
     price_asc: tr('Lowest price', 'কম দাম আগে'),
     price_desc: tr('Highest price', 'বেশি দাম আগে'),
-    stock: tr('Most in stock', 'বেশি মজুদ আগে'),
+    stock: tr('Most in stock', 'বেশি মজুত আগে'),
     expiry: tr('Best before, soonest', 'মেয়াদ আগে শেষ')
   };
 
@@ -227,7 +227,7 @@ export default function MarketplacePage() {
 
               <div className="mt-3">
                 {list.length === 0 ? (
-                  <EmptyState title={lots.length ? tr('No lot matches all of that', 'এর সাথে কোনো লট মেলে না') : tr('Nothing on sale yet', 'এখনো কিছু বিক্রিতে নেই')} action={lots.length ? <button type="button" onClick={clear} className="agri-btn agri-btn-primary">{tr('Clear all filters', 'সব ফিল্টার মুছুন')}</button> : undefined}>
+                  <EmptyState title={lots.length ? tr('No lot matches all of that', 'এর সাথে কোনো লট মেলে না') : tr('Nothing on sale yet', 'এখনও কিছু বিক্রিতে নেই')} action={lots.length ? <button type="button" onClick={clear} className="agri-btn agri-btn-primary">{tr('Clear all filters', 'সব ফিল্টার মুছুন')}</button> : undefined}>
                     {lots.length ? tr('Take one filter off above, or start again.', 'ওপর থেকে একটি ফিল্টার সরান, অথবা নতুন করে শুরু করুন।') : tr('Lots appear here as soon as a farm lists them.', 'খামার লট দিলেই এখানে দেখা যাবে।')}
                   </EmptyState>
                 ) : filters.view === 'ledger' ? (

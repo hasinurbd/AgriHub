@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../helpers/orders.php';
 requireMethod('POST', 'PATCH');
 
 $user = requireRole('supplier', 'admin');
+requireVerified($user);
 $input = getJsonInput();
 $shipmentId = (int)($input['shipment_id'] ?? 0);
 $status = textField($input, 'status');

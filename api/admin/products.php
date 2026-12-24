@@ -41,8 +41,6 @@ if ($method === 'DELETE') {
 }
 
 $row = readProductInput($pdo, $input, (int)($input['farmer_id'] ?? 0) ?: $existing['farmer_id'], $existing);
-$columns = array_keys($row);
-$pdo->prepare('UPDATE products SET ' . implode(', ', array_map(fn($c) => "{$c} = ?", $columns)) . ' WHERE id = ?')
-    ->execute([...array_values($row), $id]);
+updateProduct($pdo, $id, $row);
 recordAuditLog($pdo, $admin['id'], 'PRODUCT_UPDATED', ['product_id' => $id, 'batch_number' => $row['batch_number'], 'title' => $row['title'], 'status' => $row['status']]);
 sendJsonResponse(true, findProduct($pdo, $id), 'Lot saved.');

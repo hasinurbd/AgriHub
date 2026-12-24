@@ -42,11 +42,11 @@ const ALIASES: [RegExp, string][] = [
 
 /** The district a free-text location mentions. The last one named wins: "Tongi, Gazipur" is Gazipur. */
 export function districtOf(location: string | undefined): string | null {
-  let text = location ?? '';
+  let text = (location ?? '').normalize('NFC');
   for (const [re, to] of ALIASES) text = text.replace(re, to);
   let best: string | null = null, at = -1;
   for (const name of Object.keys(D)) {
-    const i = text.toLowerCase().lastIndexOf(name.toLowerCase());
+    const i = Math.max(text.toLowerCase().lastIndexOf(name.toLowerCase()), text.lastIndexOf(D[name][2].normalize('NFC')));
     if (i > at) [best, at] = [name, i];
   }
   return best;

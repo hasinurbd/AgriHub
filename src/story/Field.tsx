@@ -77,7 +77,7 @@ export default function Field() {
           <h2 id="field-h" className="display text-[clamp(2.7rem,6.3vw,6.8rem)] lg:whitespace-nowrap">
             {tr('Behind every kilo,', 'প্রতি কেজির পেছনে')} <em className="block whitespace-nowrap text-mustard">{tr('a field like this.', 'এমন একটি মাঠ।')}</em>
           </h2>
-          <motion.dl style={still || !wide ? undefined : { opacity: factsO, y: factsY }} className="mt-6 grid border-t border-ink/30 lg:mt-9 lg:max-w-[74rem] lg:grid-cols-[1fr_0.8fr_1.15fr] lg:gap-x-10">
+          <motion.dl onFocusCapture={() => { if (wide && !still && p.get() < 0.62) ref.current?.scrollIntoView({ block: 'end' }); }} style={still || !wide ? undefined : { opacity: factsO, y: factsY }} className="mt-6 grid border-t border-ink/30 lg:mt-9 lg:max-w-[74rem] lg:grid-cols-[1fr_0.8fr_1.15fr] lg:gap-x-10">
             {facts.map((f) => (
               <div key={f.n} className="grid grid-cols-[8.2rem_1fr] gap-x-4 border-b border-ink/20 py-3 lg:block lg:border-0 lg:py-5">
                 <dt className="display whitespace-nowrap text-[1.5rem] !leading-tight lg:text-[clamp(2.4rem,3.5vw,3.4rem)]">{f.n}</dt>

@@ -15,7 +15,7 @@ import { isOwnOrder } from '../market/orderAccess';
 import RouteMap, { usePlayedProgress } from '../network/RouteMap';
 import { etaText, progressOf, routeOf, RUN_STATUS, goodsName, type Run as Trip } from '../network/run';
 import { useTemp } from '../network/TempTrace';
-import { Desk, useActions, type Run } from './kit';
+import { Desk, moneyBack, useActions, type Run } from './kit';
 import ProfilePanel from './ProfilePanel';
 import type { Records } from './records';
 import StageLine from './StageLine';
@@ -72,7 +72,7 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
           <div className="mt-3 flex flex-wrap gap-x-1 gap-y-1">
             {truck && <Link to={`/track/${truck.trackingCode}`} className="agri-btn agri-btn-secondary">{tr('Track', 'ট্র্যাক করুন')}</Link>}
             <button type="button" onClick={() => openInvoice(o)} className="agri-btn agri-btn-secondary">{tr('Invoice', 'ইনভয়েস')}</button>
-            <button type="button" disabled={busy !== null} onClick={() => pdf(o)} className="agri-btn agri-btn-ghost">{busy === `pdf-${o.id}` ? tr('Preparing…', 'তৈরি হচ্ছে…') : tr('Download PDF', 'PDF নামান')}</button>
+            <button type="button" disabled={busy !== null} onClick={() => pdf(o)} className="agri-btn agri-btn-ghost">{busy === `pdf-${o.id}` ? tr('Preparing…', 'তৈরি হচ্ছে…') : tr('Download PDF', 'পিডিএফ নামান')}</button>
             <button type="button" onClick={() => again(o)} className="agri-btn agri-btn-ghost">{tr('Order again', 'আবার অর্ডার')}</button>
             {o.orderStatus === 'placed' && <button type="button" onClick={() => setCancelling(o)} className="agri-btn agri-btn-ghost text-chili!">{tr('Cancel', 'বাতিল')}</button>}
           </div>
@@ -82,7 +82,7 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
   };
 
   const panel = orders.length === 0 ? (
-    <EmptyState title={tr('No orders yet', 'এখনো কোনো অর্ডার নেই')} action={<Link to="/marketplace" className="agri-btn agri-btn-primary">{tr('Open the market', 'বাজার খুলুন')}</Link>}>{tr('When you order, you can follow it from the farm to your door here.', 'অর্ডার দিলে খামার থেকে আপনার দরজা পর্যন্ত এখানে দেখতে পাবেন।')}</EmptyState>
+    <EmptyState title={tr('No orders yet', 'এখনও কোনো অর্ডার নেই')} action={<Link to="/marketplace" className="agri-btn agri-btn-primary">{tr('Open the market', 'বাজার খুলুন')}</Link>}>{tr('When you order, you can follow it from the farm to your door here.', 'অর্ডার দিলে খামার থেকে আপনার দরজা পর্যন্ত এখানে দেখতে পাবেন।')}</EmptyState>
   ) : (
     <div className="space-y-12">
       {moving.length > 0 && <OnTheRoad trips={moving} />}
@@ -96,6 +96,8 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
     <>
       <Desk
         user={user}
+        run={run}
+        busy={busy}
         title={n ? <>{tr(n === 1 ? 'One truck is' : `${n} trucks are`, `${formatNumber(n, 'bn')}টি ট্রাক`)} <em className="text-grain">{tr('on its way'.replace('its', n === 1 ? 'its' : 'their'), 'আসছে')}</em></> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'order' : 'orders'}`, `${formatNumber(open.length, 'bn')}টি অর্ডার`)} <em className="text-grain">{tr('being prepared', 'তৈরি হচ্ছে')}</em></> : <>{tr('What do you need', 'এবার কী')} <em className="text-grain">{tr('next?', 'লাগবে?')}</em></>}
         tabs={[
           { id: 'orders', label: tr('Orders', 'অর্ডার'), count: open.length, panel },
@@ -109,7 +111,7 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
         title={tr('Cancel this order?', 'অর্ডারটি বাতিল করবেন?')}
         footer={<div className="flex flex-wrap gap-2"><button type="button" disabled={busy !== null} onClick={async () => { await run('cancel', () => saveOrderStatusOfflineFirst(cancelling!, 'cancelled'), tr('Order cancelled.', 'অর্ডার বাতিল হয়েছে।')); setCancelling(null); }} className="agri-btn agri-btn-danger">{tr('Cancel the order', 'অর্ডার বাতিল করুন')}</button><button type="button" onClick={() => setCancelling(null)} className="agri-btn agri-btn-secondary">{tr('Keep it', 'থাক')}</button></div>}
       >
-        {cancelling && <p className="leading-relaxed text-ink-2">{tr(`${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'en')}. The grower has not confirmed it yet, so you can still cancel. Anything already paid is marked refunded, and the goods go back on sale.`, `${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'bn')}। চাষি এখনো নিশ্চিত করেননি, তাই বাতিল করা যাবে। টাকা দেওয়া হয়ে থাকলে ফেরত হিসেবে চিহ্নিত হবে, পণ্য আবার বিক্রিতে যাবে।`)}</p>}
+        {cancelling && <p className="leading-relaxed text-ink-2">{tr(`${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'en')}. The grower has not confirmed it yet, so you can still cancel. The goods go back on sale.`, `${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'bn')}। চাষি এখনও নিশ্চিত করেননি, তাই বাতিল করা যাবে। পণ্য আবার বিক্রিতে যাবে।`)} {moneyBack(cancelling.paymentStatus, tr)}</p>}
       </Dialog>
       {note}
     </>

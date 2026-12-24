@@ -72,8 +72,9 @@ export default function TrackPage() {
     if (server?.code === code && server.found) return server.found;
     if (!local || local instanceof Error) return local ? null : undefined;
     const want = clean(code);
-    const run = local.shipments.find((s) => clean(s.trackingCode) === want || clean(s.orderNumber) === want);
-    const order = local.orders.find((o) => clean(o.orderNumber) === (run ? clean(run.orderNumber) : want));
+    const billed = local.orders.find((o) => clean(o.invoiceNumber || '') === want);
+    const run = local.shipments.find((s) => clean(s.trackingCode) === want || clean(s.orderNumber) === (billed ? clean(billed.orderNumber) : want));
+    const order = local.orders.find((o) => (run ? clean(o.orderNumber) === clean(run.orderNumber) : clean(o.orderNumber) === want || clean(o.invoiceNumber || '') === want));
     if (run) return { run, orderNumber: run.orderNumber, status: order?.orderStatus ?? (run.status === 'delivered' ? 'delivered' : 'shipped') };
     if (order) return { orderNumber: order.orderNumber, status: order.orderStatus };
     return waiting ? undefined : null;
@@ -131,14 +132,14 @@ function Ask({ missing, order, shipments }: { missing: string; order?: Found; sh
       <section className="order-2 px-4 pb-14 pt-8 sm:px-8 lg:order-1 lg:flex lg:flex-col lg:justify-center lg:px-12 xl:pl-20">
         {order ? (
           <div className="mb-10 max-w-xl">
-            <h1 className="display text-[clamp(2.4rem,5.5vw,4rem)]">{order.status === 'cancelled' ? tr('This order was', 'এই অর্ডারটি') : tr('No truck', 'এখনো ট্রাক')} <em className="text-grain">{order.status === 'cancelled' ? tr('cancelled.', 'বাতিল হয়েছে।') : tr('yet.', 'ঠিক হয়নি।')}</em></h1>
+            <h1 className="display text-[clamp(2.4rem,5.5vw,4rem)]">{order.status === 'cancelled' ? tr('This order was', 'এই অর্ডারটি') : tr('No truck', 'এখনও ট্রাক')} <em className="text-grain">{order.status === 'cancelled' ? tr('cancelled.', 'বাতিল হয়েছে।') : tr('yet.', 'ঠিক হয়নি।')}</em></h1>
             <p className="mt-4 text-ink-2">{order.status === 'cancelled' ? tr(`${order.orderNumber} will not be delivered.`, `${order.orderNumber} আর পাঠানো হবে না।`) : tr(`${order.orderNumber} is with the grower. The map appears here once a truck is booked.`, `${order.orderNumber} এখন চাষির কাছে। ট্রাক ঠিক হলে এখানে মানচিত্র দেখা যাবে।`)}</p>
             <div className="mt-6"><StageLine status={order.status} /></div>
           </div>
         ) : missing ? (
           <div role="alert" data-testid="track-missing" className="mb-8 max-w-xl">
             <h1 className="display text-[clamp(2.4rem,5.5vw,4rem)]">{tr('We cannot find', 'পাওয়া যায়নি:')} <em className="break-all text-grain">{missing}</em></h1>
-            <p className="mt-4 text-ink-2">{tr('A tracking code starts with TRK and an order number with AGRI-ORD. Both are on the invoice. A letter O in place of a zero is the usual slip.', 'ট্র্যাকিং কোড শুরু হয় TRK দিয়ে, অর্ডার নম্বর AGRI-ORD দিয়ে। দুটোই ইনভয়েসে আছে। শূন্যের জায়গায় O লেখাই সাধারণ ভুল।')}</p>
+            <p className="mt-4 text-ink-2">{tr('An order number starts with AGRI-ORD and an invoice number with INV. Both are on the invoice. A tracking code starts with TRK and is in your workspace once a truck is booked. A letter O in place of a zero is the usual slip.', 'অর্ডার নম্বর শুরু হয় AGRI-ORD দিয়ে, ইনভয়েস নম্বর INV দিয়ে। দুটোই ইনভয়েসে আছে। ট্র্যাকিং কোড শুরু হয় TRK দিয়ে, ট্রাক ঠিক হলে আপনার ওয়ার্কস্পেসে দেখা যায়। শূন্যের জায়গায় O লেখাই সাধারণ ভুল।')}</p>
           </div>
         ) : (
           <>
@@ -221,7 +222,7 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
   }, [live]);
 
   const head: Record<Run['status'], [string, string]> = {
-    assigned: [tr('Booked,', 'ট্রাক ঠিক,'), tr('not yet loaded', 'এখনো বোঝাই হয়নি')],
+    assigned: [tr('Booked,', 'ট্রাক ঠিক,'), tr('not yet loaded', 'এখনও বোঝাই হয়নি')],
     dispatched: [tr('Just', 'এইমাত্র'), tr('left the hub', 'হাব ছেড়েছে')],
     in_transit: [tr('On the road,', 'পথে আছে,'), warm ? tr('running warm', 'তাপ বেশি') : tr('on temperature', 'তাপমাত্রা ঠিক')],
     customs_inspection: [tr('Stopped for', 'থেমে আছে,'), tr('inspection', 'পরিদর্শন চলছে')],
