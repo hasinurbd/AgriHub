@@ -60,23 +60,23 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 bg-gradient-to-b from-[#d1fae5]/35 via-[#f7faf8] to-white">
-      <div className="agri-card rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-lg bg-white space-y-6">
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 bg-gradient-to-b from-leaf-soft via-canvas to-surface">
+      <div className="agri-card rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-lg bg-surface space-y-6">
         <div className="flex items-center justify-between">
-          <div className="w-11 h-11 rounded-2xl bg-[#d1fae5]/75 border border-[#10b981]/30 text-[#047857] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center">
             <KeyRound className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <Link to="/login" className="text-xs font-semibold text-slate-600 hover:text-[#047857] inline-flex items-center gap-1.5">
-            <ArrowLeft className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+          <Link to="/login" className="text-xs font-semibold text-ink-2 hover:text-leaf inline-flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
             <span>{tr('Back to Sign In', 'সাইন ইনে ফিরুন')}</span>
           </Link>
         </div>
 
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl display text-ink">
             {currentUser ? tr('Update Account Password', 'পাসওয়ার্ড পরিবর্তন করুন') : tr('Reset Password', 'পাসওয়ার্ড রিসেট করুন')}
           </h1>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+          <p className="text-xs text-ink-2 mt-1 leading-relaxed">
             {currentUser
               ? tr(
                   'Enter your current password and choose a new password for your AgriHub account.',
@@ -90,19 +90,19 @@ export default function ForgotPasswordPage() {
         </div>
 
         {error && (
-          <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+          <div role="alert" className="p-3 bg-chili-soft border border-chili/35 text-chili rounded-xl text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3.5 bg-[#d1fae5]/60 border border-[#10b981]/35 text-[#047857] rounded-xl text-xs space-y-2">
+          <div className="p-3.5 bg-leaf-soft border border-leaf/35 text-leaf rounded-xl text-xs space-y-2">
             <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+              <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
               <span>{successMsg}</span>
             </div>
-            <Link to="/login" className="inline-block text-[#047857] font-bold underline">
+            <Link to="/login" className="inline-block text-leaf font-bold underline">
               {tr('Proceed to Sign In →', 'সাইন ইন করুন →')}
             </Link>
           </div>
@@ -111,11 +111,11 @@ export default function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {currentUser ? (
             <div>
-              <label htmlFor="reset-current" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="reset-current" className="block font-bold text-ink mb-1.5">
                 {tr('Current Password', 'বর্তমান পাসওয়ার্ড')}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                <Lock className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
                 <input
                   id="reset-current"
                   type={showCurrentPassword ? 'text' : 'password'}
@@ -128,7 +128,7 @@ export default function ForgotPasswordPage() {
                   type="button"
                   onClick={() => setShowCurrentPassword((prev) => !prev)}
                   aria-label={showCurrentPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
                 >
                   {showCurrentPassword ? (
                     <EyeOff className="w-4 h-4" strokeWidth={1.75} />
@@ -141,11 +141,11 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <div>
-                <label htmlFor="reset-email" className="block font-bold text-slate-800 mb-1.5">
+                <label htmlFor="reset-email" className="block font-bold text-ink mb-1.5">
                   {tr('Registered Email', 'নিবন্ধিত ইমেইল')}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
                   <input
                     id="reset-email"
                     type="email"
@@ -159,11 +159,11 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div>
-                <label htmlFor="reset-ref" className="block font-bold text-slate-800 mb-1.5">
+                <label htmlFor="reset-ref" className="block font-bold text-ink mb-1.5">
                   {tr('Phone or Trade License / NID Number', 'মোবাইল নম্বর বা ট্রেড লাইসেন্স / এনআইডি নম্বর')}
                 </label>
                 <div className="relative">
-                  <ShieldCheck className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                  <ShieldCheck className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
                   <input
                     id="reset-ref"
                     type="text"
@@ -179,11 +179,11 @@ export default function ForgotPasswordPage() {
           )}
 
           <div>
-            <label htmlFor="reset-new" className="block font-bold text-slate-800 mb-1.5">
+            <label htmlFor="reset-new" className="block font-bold text-ink mb-1.5">
               {tr('New Password', 'নতুন পাসওয়ার্ড')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+              <Lock className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
               <input
                 id="reset-new"
                 type={showNewPassword ? 'text' : 'password'}
@@ -198,7 +198,7 @@ export default function ForgotPasswordPage() {
                 type="button"
                 onClick={() => setShowNewPassword((prev) => !prev)}
                 aria-label={showNewPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
               >
                 {showNewPassword ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.75} />
@@ -210,11 +210,11 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div>
-            <label htmlFor="reset-confirm" className="block font-bold text-slate-800 mb-1.5">
+            <label htmlFor="reset-confirm" className="block font-bold text-ink mb-1.5">
               {tr('Confirm New Password', 'নতুন পাসওয়ার্ড নিশ্চিত করুন')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+              <Lock className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
               <input
                 id="reset-confirm"
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -229,7 +229,7 @@ export default function ForgotPasswordPage() {
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 aria-label={showConfirmPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
               >
                 {showConfirmPassword ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.75} />

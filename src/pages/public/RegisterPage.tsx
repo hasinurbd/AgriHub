@@ -59,12 +59,12 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#d1fae5]/35 via-[#f7faf8] to-white">
-      <div className="agri-card rounded-3xl max-w-2xl w-full p-6 sm:p-10 shadow-lg bg-white space-y-6">
+    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-leaf-soft via-canvas to-surface">
+      <div className="agri-card rounded-3xl max-w-2xl w-full p-6 sm:p-10 shadow-lg bg-surface space-y-6">
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]"
+            className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
           >
             <img
               src="/agrihub-logo.png"
@@ -75,10 +75,10 @@ export default function RegisterPage() {
           </Link>
 
           <div className="mt-6">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl display text-ink">
               {tr('Join the AgriHub Trade Network', 'অ্যাগ্রিহাব বাণিজ্য নেটওয়ার্কে যোগ দিন')}
             </h1>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-ink-2 mt-1">
               {tr(
                 "Create your verified account on Bangladesh's Trusted Agricultural Trade Network",
                 'বাংলাদেশের বিশ্বস্ত কৃষি বাণিজ্য নেটওয়ার্কে আপনার যাচাইকৃত অ্যাকাউন্ট তৈরি করুন'
@@ -90,9 +90,9 @@ export default function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2"
+            className="p-3 bg-chili-soft border border-chili/35 text-chili rounded-xl text-xs flex items-center gap-2"
           >
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+            <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
@@ -100,7 +100,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Role Selector Tabs */}
           <div>
-            <span className="block text-slate-800 font-bold mb-2">
+            <span className="block text-ink font-bold mb-2">
               {tr('Choose Your Account Type', 'আপনার অ্যাকাউন্টের ধরন নির্বাচন করুন')}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -109,11 +109,11 @@ export default function RegisterPage() {
                 onClick={() => setRole('buyer')}
                 className={`p-3 rounded-xl border text-center font-bold transition flex flex-col items-center gap-1.5 ${
                   role === 'buyer'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857] shadow-2xs'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/40 border-[#dce7e0] text-slate-700'
+                    ? 'bg-leaf-soft border-leaf text-leaf shadow-2xs'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink-2'
                 }`}
               >
-                <ShoppingBag className="w-5 h-5 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <ShoppingBag className="w-5 h-5 text-leaf shrink-0" strokeWidth={1.75} />
                 <div>{tr('Verified Buyer', 'ক্রেতা')}</div>
               </button>
 
@@ -122,11 +122,11 @@ export default function RegisterPage() {
                 onClick={() => setRole('farmer')}
                 className={`p-3 rounded-xl border text-center font-bold transition flex flex-col items-center gap-1.5 ${
                   role === 'farmer'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857] shadow-2xs'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/40 border-[#dce7e0] text-slate-700'
+                    ? 'bg-leaf-soft border-leaf text-leaf shadow-2xs'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink-2'
                 }`}
               >
-                <Sprout className="w-5 h-5 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <Sprout className="w-5 h-5 text-leaf shrink-0" strokeWidth={1.75} />
                 <div>{tr('Farmer / Grower', 'কৃষক / উৎপাদক')}</div>
               </button>
 
@@ -135,11 +135,11 @@ export default function RegisterPage() {
                 onClick={() => setRole('supplier')}
                 className={`p-3 rounded-xl border text-center font-bold transition flex flex-col items-center gap-1.5 ${
                   role === 'supplier'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857] shadow-2xs'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/40 border-[#dce7e0] text-slate-700'
+                    ? 'bg-leaf-soft border-leaf text-leaf shadow-2xs'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink-2'
                 }`}
               >
-                <Truck className="w-5 h-5 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <Truck className="w-5 h-5 text-leaf shrink-0" strokeWidth={1.75} />
                 <div>{tr('Logistics / Storage', 'পরিবহন ও সংরক্ষণ')}</div>
               </button>
             </div>
@@ -147,7 +147,7 @@ export default function RegisterPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="reg-fullname" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-fullname" className="block text-ink font-bold mb-1.5">
                 {tr('Full Name', 'পূর্ণ নাম')}
               </label>
               <input
@@ -161,7 +161,7 @@ export default function RegisterPage() {
               />
             </div>
             <div>
-              <label htmlFor="reg-email" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-email" className="block text-ink font-bold mb-1.5">
                 {tr('Email Address', 'ইমেইল ঠিকানা')}
               </label>
               <input
@@ -178,7 +178,7 @@ export default function RegisterPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="reg-password" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-password" className="block text-ink font-bold mb-1.5">
                 {tr('Password', 'পাসওয়ার্ড')}
               </label>
               <div className="relative">
@@ -195,7 +195,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" strokeWidth={1.75} />
@@ -206,7 +206,7 @@ export default function RegisterPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="reg-phone" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-phone" className="block text-ink font-bold mb-1.5">
                 {tr('Phone Number', 'মোবাইল নম্বর')}
               </label>
               <input
@@ -222,7 +222,7 @@ export default function RegisterPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="reg-business" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-business" className="block text-ink font-bold mb-1.5">
                 {tr('Farm / Organization Name', 'খামার বা প্রতিষ্ঠানের নাম')}
               </label>
               <input
@@ -235,7 +235,7 @@ export default function RegisterPage() {
               />
             </div>
             <div>
-              <label htmlFor="reg-nid" className="block text-slate-800 font-bold mb-1.5">
+              <label htmlFor="reg-nid" className="block text-ink font-bold mb-1.5">
                 {tr('Trade License / NID Number', 'ট্রেড লাইসেন্স / জাতীয় পরিচয়পত্র নম্বর')}
               </label>
               <input
@@ -250,7 +250,7 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-address" className="block text-slate-800 font-bold mb-1.5">
+            <label htmlFor="reg-address" className="block text-ink font-bold mb-1.5">
               {tr('District & Location Address', 'জেলা ও ব্যবসার ঠিকানা')}
             </label>
             <input
@@ -273,9 +273,9 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+        <div className="pt-4 border-t border-line text-center text-xs text-ink-3">
           {tr('Already a member?', 'ইতোমধ্যে অ্যাকাউন্ট আছে?')}{' '}
-          <Link to="/login" className="text-[#047857] font-bold hover:underline">
+          <Link to="/login" className="text-leaf font-bold hover:underline">
             {tr('Sign In here', 'এখানে সাইন ইন করুন')}
           </Link>
         </div>

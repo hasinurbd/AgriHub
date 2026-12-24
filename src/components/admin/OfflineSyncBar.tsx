@@ -81,23 +81,23 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
   const statusConfig = {
     online: {
       label: tr('Online', 'অনলাইন'),
-      classes: 'bg-emerald-50 text-[#047857] border-[#10b981]/35',
-      icon: <Wifi className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+      classes: 'bg-leaf-soft text-leaf border-leaf/35',
+      icon: <Wifi className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
     },
     offline: {
       label: tr('Offline', 'অফলাইন'),
-      classes: 'bg-amber-50 text-amber-800 border-amber-300/70',
-      icon: <WifiOff className="w-3.5 h-3.5 text-amber-700" strokeWidth={1.75} />
+      classes: 'bg-grain-soft text-grain border-grain/70',
+      icon: <WifiOff className="w-3.5 h-3.5 text-grain" strokeWidth={1.75} />
     },
     syncing: {
       label: tr('Syncing...', 'সিঙ্ক হচ্ছে...'),
-      classes: 'bg-sky-50 text-sky-800 border-sky-300/70',
-      icon: <RefreshCw className="w-3.5 h-3.5 text-sky-700 animate-spin" strokeWidth={1.75} />
+      classes: 'bg-river-soft text-river border-river/70',
+      icon: <RefreshCw className="w-3.5 h-3.5 text-river animate-spin" strokeWidth={1.75} />
     },
     synced: {
       label: tr('Synced', 'সিঙ্ক সম্পন্ন'),
-      classes: 'bg-[#d1fae5]/70 text-[#047857] border-[#10b981]/40',
-      icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+      classes: 'bg-leaf-soft text-leaf border-leaf/40',
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
     }
   }[syncStatus];
 
@@ -139,7 +139,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
 
   return (
     <>
-      <div className="bg-white border border-[var(--border-subtle)] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
+      <div className="bg-surface border border-line rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Primary Sync Status Badge */}
           <span
@@ -150,8 +150,8 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
           </span>
 
           {isBackendReachable && !currentUser?.is_demo && (
-            <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
-              <Database className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+            <span className="inline-flex items-center gap-1.5 text-ink-2 font-medium">
+              <Database className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
               <span>{tr('Live Sync Connected', 'লাইভ সিঙ্ক সংযুক্ত')}</span>
             </span>
           )}
@@ -160,7 +160,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
             <button
               type="button"
               onClick={onRequestServerLogin}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[#047857] font-bold hover:bg-emerald-100 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-leaf-soft border border-leaf/35 text-leaf font-bold hover:bg-leaf-soft transition"
             >
               <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>{tr('Server Online — Sign In to Sync', 'সার্ভার অনলাইন — সিঙ্ক করতে সাইন ইন করুন')}</span>
@@ -175,7 +175,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                 setMonitorTab('queue');
                 setMonitorOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-grain-soft border border-grain/35 text-grain font-bold hover:bg-grain-soft transition"
             >
               <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>
@@ -192,7 +192,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                 setMonitorTab('conflicts');
                 setMonitorOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 font-bold hover:bg-red-100 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-chili-soft border border-chili/35 text-chili font-bold hover:bg-chili-soft transition"
             >
               <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>
@@ -204,7 +204,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
 
         <div className="flex flex-wrap items-center gap-2">
           {lastSyncedAt && (
-            <span className="hidden md:inline text-[11px] text-slate-500 font-mono">
+            <span className="hidden md:inline text-[11px] text-ink-3 font-mono">
               {tr('Last sync:', 'সর্বশেষ সিঙ্ক:')}{' '}
               {new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
@@ -218,9 +218,9 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
               'Download updated MySQL (.sql) file with latest Admin changes',
               'সর্বশেষ অ্যাডমিন পরিবর্তনসহ আপডেটেড MySQL (.sql) ফাইল ডাউনলোড করুন'
             )}
-            className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-white hover:bg-[#f0f6f2] text-slate-700 hover:text-[#047857] font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+            className="h-8 px-2.5 rounded-lg border border-line bg-surface hover:bg-sunken text-ink-2 hover:text-leaf font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+            <Download className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
             <span>{downloadingSql ? tr('Exporting...', 'তৈরি হচ্ছে...') : tr('Download SQL', 'SQL ডাউনলোড')}</span>
           </button>
 
@@ -228,7 +228,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
             type="button"
             onClick={handleSyncClick}
             disabled={syncStatus === 'syncing'}
-            className="h-8 px-3 rounded-lg border border-[var(--border-subtle)] bg-[#f7faf8] hover:bg-[#d1fae5]/45 text-[#047857] font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+            className="h-8 px-3 rounded-lg border border-line bg-canvas hover:bg-leaf-soft text-leaf font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
@@ -243,7 +243,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
               setMonitorTab(conflictCount > 0 ? 'conflicts' : 'logs');
               setMonitorOpen(true);
             }}
-            className="h-8 px-3 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white font-semibold inline-flex items-center gap-1.5 transition"
+            className="h-8 px-3 rounded-lg bg-leaf hover:bg-leaf text-on-leaf font-semibold inline-flex items-center gap-1.5 transition"
           >
             <Activity className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{tr('Sync Monitor', 'সিঙ্ক মনিটর')}</span>
@@ -253,18 +253,18 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
 
       {/* ================= SYNC MONITOR, QUEUE & CONFLICT RESOLVER MODAL ================= */}
       {monitorOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[var(--border-subtle)] rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden text-xs">
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[#f7faf8]">
+        <div className="fixed inset-0 z-50 bg-night/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface border border-line rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden text-xs">
+            <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 bg-canvas">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#d1fae5] text-[#047857] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-leaf-soft text-leaf flex items-center justify-center">
                   <Database className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">
+                  <h3 className="font-bold text-ink text-sm">
                     {tr('Sync & Activity Monitor', 'সিঙ্ক ও অ্যাক্টিভিটি মনিটর')}
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-ink-3">
                     {tr(
                       'Background sync queue, activity logs, and conflict resolution',
                       'ব্যাকগ্রাউন্ড সিঙ্ক কিউ, লগ এবং কনফ্লিক্ট সমাধান ব্যবস্থা'
@@ -275,7 +275,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
               <button
                 type="button"
                 onClick={() => setMonitorOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 transition"
+                className="p-1.5 rounded-lg text-ink-3 hover:bg-line transition"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -283,15 +283,15 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
             </div>
 
             {/* Tabs & Quick Judge Controls */}
-            <div className="px-6 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 bg-white">
+            <div className="px-6 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2 bg-surface">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMonitorTab('logs')}
                   className={`px-3 py-1.5 rounded-lg font-bold transition ${
                     monitorTab === 'logs'
-                      ? 'bg-[#047857] text-white'
-                      : 'bg-[#f0f6f2] text-slate-700 hover:bg-[#d1fae5]/60'
+                      ? 'bg-leaf text-on-leaf'
+                      : 'bg-sunken text-ink-2 hover:bg-leaf-soft'
                   }`}
                 >
                   {tr('Sync Logs', 'সিঙ্ক লগ')} ({syncLogs.length})
@@ -301,8 +301,8 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                   onClick={() => setMonitorTab('queue')}
                   className={`px-3 py-1.5 rounded-lg font-bold transition ${
                     monitorTab === 'queue'
-                      ? 'bg-[#047857] text-white'
-                      : 'bg-[#f0f6f2] text-slate-700 hover:bg-[#d1fae5]/60'
+                      ? 'bg-leaf text-on-leaf'
+                      : 'bg-sunken text-ink-2 hover:bg-leaf-soft'
                   }`}
                 >
                   {tr('Offline Queue', 'অফলাইন কিউ')} ({queueItems.length})
@@ -312,10 +312,10 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                   onClick={() => setMonitorTab('conflicts')}
                   className={`px-3 py-1.5 rounded-lg font-bold transition inline-flex items-center gap-1 ${
                     monitorTab === 'conflicts'
-                      ? 'bg-[#047857] text-white'
+                      ? 'bg-leaf text-on-leaf'
                       : conflictCount > 0
-                      ? 'bg-red-50 text-red-700 border border-red-200'
-                      : 'bg-[#f0f6f2] text-slate-700 hover:bg-[#d1fae5]/60'
+                      ? 'bg-chili-soft text-chili border border-chili/35'
+                      : 'bg-sunken text-ink-2 hover:bg-leaf-soft'
                   }`}
                 >
                   <span>{tr('Conflicts', 'দ্বন্দ্ব')} ({conflictCount})</span>
@@ -329,7 +329,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                     simulateConflict();
                     setMonitorTab('conflicts');
                   }}
-                  className="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 font-semibold hover:bg-amber-100 transition inline-flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg border border-grain/35 bg-grain-soft text-grain font-semibold hover:bg-grain-soft transition inline-flex items-center gap-1"
                 >
                   <GitMerge className="w-3.5 h-3.5" />
                   <span>{tr('Simulate Conflict', 'কনফ্লিক্ট টেস্ট করুন')}</span>
@@ -338,7 +338,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                   <button
                     type="button"
                     onClick={clearCompletedQueue}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-slate-50 transition inline-flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-lg border border-line bg-surface text-ink-2 font-semibold hover:bg-sunken transition inline-flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{tr('Clear Completed', 'সম্পন্ন মুছুন')}</span>
@@ -348,42 +348,42 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
             </div>
 
             {/* Body */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-3 bg-[#f7faf8]">
+            <div className="p-6 overflow-y-auto flex-1 space-y-3 bg-canvas">
               {monitorTab === 'logs' && (
                 <div className="space-y-2">
                   {syncLogs.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500">
+                    <div className="text-center py-8 text-ink-3">
                       {tr('No sync events recorded yet.', 'কোনো সিঙ্ক লগ নেই।')}
                     </div>
                   ) : (
                     syncLogs.map((log) => (
                       <div
                         key={log.id}
-                        className="bg-white border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 flex items-start justify-between gap-3"
+                        className="bg-surface border border-line rounded-xl px-4 py-2.5 flex items-start justify-between gap-3"
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
                             <span
                               className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
                                 log.level === 'success'
-                                  ? 'bg-[#d1fae5] text-[#047857]'
+                                  ? 'bg-leaf-soft text-leaf'
                                   : log.level === 'warning'
-                                  ? 'bg-amber-100 text-amber-800'
+                                  ? 'bg-grain-soft text-grain'
                                   : log.level === 'error'
-                                  ? 'bg-red-100 text-red-700'
-                                  : 'bg-slate-100 text-slate-700'
+                                  ? 'bg-chili-soft text-chili'
+                                  : 'bg-sunken text-ink-2'
                               }`}
                             >
                               {log.action}
                             </span>
-                            <span className="text-[11px] font-mono text-slate-500">
+                            <span className="text-[11px] font-mono text-ink-3">
                               {log.entityType}
                               {log.entityId ? ` #${log.entityId}` : ''}
                             </span>
                           </div>
-                          <p className="text-slate-800 font-medium">{log.message}</p>
+                          <p className="text-ink font-medium">{log.message}</p>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        <span className="text-[10px] font-mono text-ink-3 shrink-0">
                           {new Date(log.timestamp).toLocaleTimeString()}
                         </span>
                       </div>
@@ -395,7 +395,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
               {monitorTab === 'queue' && (
                 <div className="space-y-2">
                   {queueItems.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500">
+                    <div className="text-center py-8 text-ink-3">
                       {tr(
                         'Offline queue is empty. Edit or create a record to observe local-first queuing.',
                         'অফলাইন কিউ খালি।'
@@ -405,31 +405,31 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                     queueItems.map((item) => (
                       <div
                         key={item.id}
-                        className="bg-white border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+                        className="bg-surface border border-line rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-[#f0f6f2] text-[#047857] border border-[#10b981]/25">
+                            <span className="font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-sunken text-leaf border border-leaf/25">
                               {item.operation} • {item.entityType}
                             </span>
-                            <span className="font-bold text-slate-900">{item.entityLabel}</span>
+                            <span className="font-bold text-ink">{item.entityLabel}</span>
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-ink-3">
                             Idempotency Key: {item.idempotencyKey}
                           </div>
                           {item.lastError && (
-                            <div className="text-[11px] text-red-600">{item.lastError}</div>
+                            <div className="text-[11px] text-chili">{item.lastError}</div>
                           )}
                         </div>
                         <span
                           className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg ${
                             item.status === 'completed'
-                              ? 'bg-[#d1fae5] text-[#047857]'
+                              ? 'bg-leaf-soft text-leaf'
                               : item.status === 'conflict'
-                              ? 'bg-red-100 text-red-700'
+                              ? 'bg-chili-soft text-chili'
                               : item.status === 'syncing'
-                              ? 'bg-sky-100 text-sky-800'
-                              : 'bg-amber-100 text-amber-800'
+                              ? 'bg-river-soft text-river'
+                              : 'bg-grain-soft text-grain'
                           }`}
                         >
                           {item.status}
@@ -443,12 +443,12 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
               {monitorTab === 'conflicts' && (
                 <div className="space-y-3">
                   {conflicts.length === 0 ? (
-                    <div className="bg-white border border-[var(--border-subtle)] rounded-xl p-8 text-center space-y-2">
-                      <Layers className="w-7 h-7 text-[#047857] mx-auto" strokeWidth={1.75} />
-                      <div className="font-bold text-slate-900">
+                    <div className="bg-surface border border-line rounded-xl p-8 text-center space-y-2">
+                      <Layers className="w-7 h-7 text-leaf mx-auto" strokeWidth={1.75} />
+                      <div className="font-bold text-ink">
                         {tr('No Unresolved Sync Conflicts', 'কোনো অনিষ্পন্ন দ্বন্দ্ব নেই')}
                       </div>
-                      <p className="text-slate-500 max-w-md mx-auto">
+                      <p className="text-ink-3 max-w-md mx-auto">
                         {tr(
                           'If a record is modified both locally offline and on the server, it appears here for manual resolution.',
                           'একই তথ্য অফলাইনে এবং সার্ভারে আলাদাভাবে পরিবর্তন হলে এখানে সমাধানের জন্য দেখা যাবে।'
@@ -467,37 +467,37 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                       return (
                         <div
                           key={c.id}
-                          className="bg-white border border-red-200 rounded-xl p-4 space-y-3"
+                          className="bg-surface border border-chili/35 rounded-xl p-4 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <AlertTriangle className="w-4 h-4 text-red-600" />
-                              <span className="font-bold text-slate-900 text-sm">
+                              <AlertTriangle className="w-4 h-4 text-chili" />
+                              <span className="font-bold text-ink text-sm">
                                 {c.entityLabel}
                               </span>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sunken text-ink-2">
                                 {c.entityType} #{c.entityId}
                               </span>
                             </div>
-                            <span className="text-[11px] font-mono text-slate-400">
+                            <span className="text-[11px] font-mono text-ink-3">
                               {new Date(c.detectedAt).toLocaleString()}
                             </span>
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-                              <div className="font-bold text-amber-900">
+                            <div className="p-3 rounded-xl bg-grain-soft border border-grain/35 space-y-1">
+                              <div className="font-bold text-grain">
                                 {tr('Local Offline Change', 'লোকাল অফলাইন পরিবর্তন')}
                               </div>
-                              <div className="font-mono text-[11px] text-slate-700">
+                              <div className="font-mono text-[11px] text-ink-2">
                                 Price: {String(localPrice)} | Qty: {String(localQty)}
                               </div>
                             </div>
-                            <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
-                              <div className="font-bold text-sky-900">
+                            <div className="p-3 rounded-xl bg-river-soft border border-river/35 space-y-1">
+                              <div className="font-bold text-river">
                                 {tr('Server Version', 'সার্ভার সংস্করণ')}
                               </div>
-                              <div className="font-mono text-[11px] text-slate-700">
+                              <div className="font-mono text-[11px] text-ink-2">
                                 Price: {String(serverPrice)} | Qty: {String(serverQty)}
                               </div>
                             </div>
@@ -506,7 +506,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                           {/* Optional custom merge values */}
                           <div className="grid grid-cols-2 gap-3 pt-1">
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              <label className="block text-[11px] font-semibold text-ink-2 mb-1">
                                 {tr('Merged Price (Optional)', 'মার্জ মূল্য')}
                               </label>
                               <input
@@ -520,7 +520,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                               />
                             </div>
                             <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              <label className="block text-[11px] font-semibold text-ink-2 mb-1">
                                 {tr('Merged Stock Qty (Optional)', 'মার্জ পরিমাণ')}
                               </label>
                               <input
@@ -535,12 +535,12 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line">
                             <button
                               type="button"
                               disabled={resolvingId === c.id}
                               onClick={() => handleResolve(c, 'server')}
-                              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition"
+                              className="px-3 py-1.5 rounded-lg border border-line bg-surface hover:bg-sunken text-ink-2 font-semibold transition"
                             >
                               {tr('Use Server Version', 'সার্ভার গ্রহণ করুন')}
                             </button>
@@ -548,7 +548,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                               type="button"
                               disabled={resolvingId === c.id}
                               onClick={() => handleResolve(c, 'local')}
-                              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg bg-grain hover:bg-grain text-on-leaf font-semibold transition inline-flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>{tr('Keep Local Edit', 'লোকাল রাখুন')}</span>
@@ -557,7 +557,7 @@ const OfflineSyncBar = React.memo(function OfflineSyncBar({
                               type="button"
                               disabled={resolvingId === c.id}
                               onClick={() => handleResolve(c, 'merge')}
-                              className="px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white font-semibold transition inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg bg-leaf hover:bg-leaf text-on-leaf font-semibold transition inline-flex items-center gap-1"
                             >
                               <GitMerge className="w-3.5 h-3.5" />
                               <span>{tr('Apply Merge', 'মার্জ করুন')}</span>

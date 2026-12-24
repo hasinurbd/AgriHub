@@ -1,31 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgriHub — Bangladesh's Trusted Agricultural Trade Network</title>
-    <meta name="description" content="AgriHub is Bangladesh's Trusted Agricultural Trade Network connecting verified farmers, quality-checked fresh produce, refrigerated transport, and nationwide buyers." />
-    <meta property="og:title" content="AgriHub — Bangladesh's Trusted Agricultural Trade Network" />
-    <meta property="og:description" content="Buy fresh agricultural produce directly from verified farmers across Bangladesh with quality assurance and reliable nationwide distribution." />
+    <meta name="theme-color" content="#0d140d" />
+    <title>AgriHub · Farm to buyer, on one record</title>
+    <meta name="description" content="AgriHub connects growers, cold-chain transport and wholesale buyers across Bangladesh. Every lot carries its farm, harvest date, temperature and price." />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AgriHub" />
+    <meta property="og:title" content="AgriHub · Farm to buyer, on one record" />
+    <meta property="og:description" content="Growers, cold-chain transport and wholesale buyers across Bangladesh, on one record." />
+    <meta property="og:url" content="https://agri-hub-alpha.vercel.app/" />
+    <meta property="og:image" content="https://agri-hub-alpha.vercel.app/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AgriHub over a map of Bangladesh drawn in grain" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="/agrihub-logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <script>
-      (function () {
-        try {
-          localStorage.removeItem('agrihub_theme');
-          document.documentElement.classList.remove('dark');
-          document.documentElement.style.colorScheme = 'light';
-        } catch (e) {}
-      })();
+      /* Set theme and language before the first paint. */
+      try {
+        var d = document.documentElement;
+        if (localStorage.getItem('agrihub_theme') === 'dark') d.dataset.theme = 'dark';
+        if (localStorage.getItem('agrihub_lang') === 'bn') d.lang = 'bn';
+      } catch (e) {}
     </script>
   </head>
-  <body class="antialiased selection:bg-[#d1fae5] selection:text-[#047857]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

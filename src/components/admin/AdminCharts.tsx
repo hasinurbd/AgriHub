@@ -95,10 +95,10 @@ export const CategoryDoughnutChart = React.memo(function CategoryDoughnutChart({
     <div className="relative w-44 h-44 mx-auto my-4">
       <Doughnut data={data} options={options} />
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xl font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+        <span className="text-xl font-bold text-ink font-mono tabular-nums">
           {totalProducts}
         </span>
-        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+        <span className="text-[10px] text-ink-3 font-medium">
           {centerLabel}
         </span>
       </div>

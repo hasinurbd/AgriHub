@@ -131,6 +131,34 @@ export class AgriHubOfflineDB extends Dexie {
 
 export const offlineDb = new AgriHubOfflineDB();
 
+/** Raise this when the sample records change shape or meaning. */
+const SEED_VERSION = '2';
+const SEED_VERSION_KEY = 'agrihub_seed_version';
+
+/* Browsers that hold an older sample get the new one. Records a person made or changed
+   (anything not marked synced) are kept, and a browser with a configured backend is left alone. */
+async function replaceOldSample(): Promise<boolean> {
+  let seen: string | null = SEED_VERSION;
+  try {
+    seen = localStorage.getItem(SEED_VERSION_KEY);
+    if (seen === SEED_VERSION) return false;
+    localStorage.setItem(SEED_VERSION_KEY, SEED_VERSION);
+    if (localStorage.getItem('agrihub_api_base')) return false;
+  } catch {
+    return false;
+  }
+  for (const table of [offlineDb.products, offlineDb.categories, offlineDb.users, offlineDb.orders, offlineDb.shipments, offlineDb.warehouses] as Table<any, number>[]) {
+    await table.filter((row) => row.syncStatus === 'synced').delete();
+  }
+  return true;
+}
+
+/** Adds sample rows without touching any row a person already has under the same id. */
+async function putMissing<T extends { id: number }>(table: Table<any, number>, rows: T[]): Promise<void> {
+  const taken = new Set(await table.toCollection().primaryKeys());
+  await table.bulkPut(rows.filter((row) => !taken.has(row.id)));
+}
+
 let seedingPromise: Promise<void> | null = null;
 
 export async function ensureOfflineDbSeeded(): Promise<void> {
@@ -138,6 +166,7 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
 
   seedingPromise = (async () => {
     try {
+      const refreshed = await replaceOldSample();
       const [productCount, categoryCount, logCount] = await Promise.all([
         offlineDb.products.count(),
         offlineDb.categories.count(),
@@ -146,8 +175,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
 
       const nowIso = new Date().toISOString();
 
-      if (categoryCount === 0) {
-        await offlineDb.categories.bulkPut(
+      if (refreshed || categoryCount === 0) {
+        await putMissing(offlineDb.categories,
           INITIAL_CATEGORIES.map((c) => ({
             ...c,
             syncStatus: 'synced' as const,
@@ -157,8 +186,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
         );
       }
 
-      if (productCount === 0) {
-        await offlineDb.products.bulkPut(
+      if (refreshed || productCount === 0) {
+        await putMissing(offlineDb.products,
           INITIAL_PRODUCTS.map((p) => ({
             ...p,
             syncStatus: 'synced' as const,
@@ -168,8 +197,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
         );
       }
 
-      if ((await offlineDb.users.count()) === 0) {
-        await offlineDb.users.bulkPut(
+      if (refreshed || (await offlineDb.users.count()) === 0) {
+        await putMissing(offlineDb.users,
           INITIAL_USERS.map((u) => ({
             ...u,
             syncStatus: 'synced' as const,
@@ -179,8 +208,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
         );
       }
 
-      if ((await offlineDb.orders.count()) === 0) {
-        await offlineDb.orders.bulkPut(
+      if (refreshed || (await offlineDb.orders.count()) === 0) {
+        await putMissing(offlineDb.orders,
           INITIAL_ORDERS.map((o) => ({
             ...o,
             syncStatus: 'synced' as const,
@@ -190,8 +219,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
         );
       }
 
-      if ((await offlineDb.shipments.count()) === 0) {
-        await offlineDb.shipments.bulkPut(
+      if (refreshed || (await offlineDb.shipments.count()) === 0) {
+        await putMissing(offlineDb.shipments,
           INITIAL_LOGISTICS.map((s) => ({
             ...s,
             syncStatus: 'synced' as const,
@@ -201,8 +230,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
         );
       }
 
-      if ((await offlineDb.warehouses.count()) === 0) {
-        await offlineDb.warehouses.bulkPut(
+      if (refreshed || (await offlineDb.warehouses.count()) === 0) {
+        await putMissing(offlineDb.warehouses,
           INITIAL_WAREHOUSES.map((w) => ({
             ...w,
             syncStatus: 'synced' as const,

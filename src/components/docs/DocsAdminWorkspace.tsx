@@ -272,10 +272,10 @@ export default function DocsAdminWorkspace({
   return (
     <div className="space-y-5">
       {/* Header Bar */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] font-mono">
-            <span className="font-bold text-[#047857] dark:text-[#34d399]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3 font-mono">
+            <span className="font-bold text-leaf ">
               /docs CMS &amp; ACCESS CONTROL
             </span>
             <span>·</span>
@@ -283,14 +283,14 @@ export default function DocsAdminWorkspace({
             <span>·</span>
             <span>{hasUnsavedDraft ? 'Unpublished Edits (Draft)' : 'Synced & Published'}</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight mt-1">
+          <h2 className="text-lg sm:text-xl display text-ink mt-1">
             AgriHub Pitch Deck &amp; Technical Documentation Studio
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {toastMsg && (
-            <span className="text-xs font-semibold text-[#047857] dark:text-[#34d399] inline-flex items-center gap-1 mr-2">
+            <span className="text-xs font-semibold text-leaf inline-flex items-center gap-1 mr-2">
               <Check className="w-3.5 h-3.5" />
               <span>{toastMsg}</span>
             </span>
@@ -345,7 +345,7 @@ export default function DocsAdminWorkspace({
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] pb-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-line pb-3">
         {(
           [
             ['access', 'Visibility & Schedule', CalendarClock],
@@ -360,8 +360,8 @@ export default function DocsAdminWorkspace({
             onClick={() => setStudioTab(key)}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 ${
               studioTab === key
-                ? 'bg-[#047857] text-white'
-                : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                ? 'bg-leaf text-on-leaf'
+                : 'bg-surface border border-line text-ink-2 hover:text-ink'
             }`}
           >
             <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -374,21 +374,21 @@ export default function DocsAdminWorkspace({
       {studioTab === 'access' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Master Switch & Modes */}
-          <div className="lg:col-span-7 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+          <div className="lg:col-span-7 rounded-2xl border border-line bg-surface p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
               <div>
-                <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-xs font-mono uppercase tracking-wider text-ink-3">
                   Public /docs Endpoint Gate
                 </div>
-                <div className="text-base font-bold text-[var(--text-primary)] mt-0.5 flex items-center gap-2">
+                <div className="text-base font-bold text-ink mt-0.5 flex items-center gap-2">
                   {accessEvaluation.allowed ? (
-                    <Unlock className="w-4 h-4 text-[#047857] dark:text-[#10b981]" />
+                    <Unlock className="w-4 h-4 text-leaf " />
                   ) : (
-                    <Lock className="w-4 h-4 text-amber-600" />
+                    <Lock className="w-4 h-4 text-grain" />
                   )}
                   <span>{accessEvaluation.statusLabel}</span>
                 </div>
-                <div className="text-xs text-[var(--text-secondary)] mt-1 tabular-nums">
+                <div className="text-xs text-ink-2 mt-1 tabular-nums">
                   Active rule: {accessEvaluation.windowSummary}
                 </div>
               </div>
@@ -413,8 +413,8 @@ export default function DocsAdminWorkspace({
                 }}
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition whitespace-nowrap shrink-0 ${
                   docsState.access.visibilityEnabled
-                    ? 'bg-[#047857] text-white hover:bg-[#065f46]'
-                    : 'bg-red-600 text-white hover:bg-red-700'
+                    ? 'bg-leaf text-on-leaf hover:bg-leaf'
+                    : 'bg-chili text-on-leaf hover:bg-chili'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -426,7 +426,7 @@ export default function DocsAdminWorkspace({
 
             {/* Mode Selector */}
             <div>
-              <label className="block text-xs font-bold text-[var(--text-primary)] mb-2">
+              <label className="block text-xs font-bold text-ink mb-2">
                 Publishing Mode &amp; Override Control
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -462,15 +462,15 @@ export default function DocsAdminWorkspace({
                       onClick={() => handleModeChange(modeKey)}
                       className={`p-3.5 rounded-xl border text-left transition ${
                         active
-                          ? 'border-[#047857] bg-[#d1fae5]/35 dark:bg-[#14251c]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] hover:border-[#10b981]/50'
+                          ? 'border-leaf bg-leaf-soft '
+                          : 'border-line bg-sunken hover:border-leaf/50'
                       }`}
                     >
-                      <div className="text-xs font-bold text-[var(--text-primary)] flex items-center justify-between">
+                      <div className="text-xs font-bold text-ink flex items-center justify-between">
                         <span>{title}</span>
-                        {active && <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#34d399]" />}
+                        {active && <Check className="w-3.5 h-3.5 text-leaf " />}
                       </div>
-                      <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
+                      <p className="text-[11px] text-ink-2 mt-1 leading-relaxed">
                         {desc}
                       </p>
                     </button>
@@ -480,9 +480,9 @@ export default function DocsAdminWorkspace({
             </div>
 
             {/* Schedule Start/End Window */}
-            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-3">
+            <div className="p-4 rounded-xl border border-line bg-sunken space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--text-primary)]">
+                <span className="text-xs font-bold text-ink">
                   Scheduled Availability Window
                 </span>
                 <button
@@ -491,7 +491,7 @@ export default function DocsAdminWorkspace({
                     await resetToDefaultJuneWindow();
                     notify('Restored default June 10 (00:00) → June 14 (23:59) schedule.');
                   }}
-                  className="text-[11px] font-semibold text-[#047857] dark:text-[#34d399] hover:underline inline-flex items-center gap-1"
+                  className="text-[11px] font-semibold text-leaf hover:underline inline-flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Reset Default: June 10 (00:00) → June 14 (23:59)</span>
@@ -500,7 +500,7 @@ export default function DocsAdminWorkspace({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                  <label className="block font-semibold text-ink-2 mb-1">
                     Start Date &amp; Time
                   </label>
                   <input
@@ -517,7 +517,7 @@ export default function DocsAdminWorkspace({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                  <label className="block font-semibold text-ink-2 mb-1">
                     End Date &amp; Time
                   </label>
                   <input
@@ -537,9 +537,9 @@ export default function DocsAdminWorkspace({
             </div>
 
             {/* Duration-based publishing */}
-            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-3">
+            <div className="p-4 rounded-xl border border-line bg-sunken space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--text-primary)]">
+                <span className="text-xs font-bold text-ink">
                   Duration-Based Publishing (Quick Showcase Window)
                 </span>
                 <button
@@ -574,15 +574,15 @@ export default function DocsAdminWorkspace({
                     className={`px-3 py-1.5 rounded-lg border font-mono font-semibold tabular-nums transition ${
                       docsState.access.durationHours === hrs &&
                       docsState.access.accessMode === 'duration'
-                        ? 'bg-[#047857] text-white border-[#047857]'
-                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#10b981]'
+                        ? 'bg-leaf text-on-leaf border-leaf'
+                        : 'bg-surface border-line text-ink-2 hover:border-leaf'
                     }`}
                   >
                     {hrs}h
                   </button>
                 ))}
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <span className="text-[11px] text-[var(--text-muted)]">Custom hrs:</span>
+                  <span className="text-[11px] text-ink-3">Custom hrs:</span>
                   <input
                     type="number"
                     min={1}
@@ -601,17 +601,17 @@ export default function DocsAdminWorkspace({
           </div>
 
           {/* Right: Restricted Gate Copy & Audit Info */}
-          <div className="lg:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          <div className="lg:col-span-5 rounded-2xl border border-line bg-surface p-5 space-y-4">
+            <h3 className="text-sm font-bold text-ink">
               403 / Restricted Showcase Gate Copy
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               Displayed to non-admin visitors on <code className="font-mono">/docs</code> when visibility is OFF or outside the scheduled window. Signed-in Admins always bypass the lock with an Admin Preview banner.
             </p>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                <label className="block font-semibold text-ink-2 mb-1">
                   Restricted Headline
                 </label>
                 <input
@@ -625,7 +625,7 @@ export default function DocsAdminWorkspace({
               </div>
 
               <div>
-                <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                <label className="block font-semibold text-ink-2 mb-1">
                   Restricted Notice Message
                 </label>
                 <textarea
@@ -639,7 +639,7 @@ export default function DocsAdminWorkspace({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] space-y-1 font-mono tabular-nums">
+            <div className="pt-3 border-t border-line text-[11px] text-ink-3 space-y-1 font-mono tabular-nums">
               <div>Last updated by: {docsState.access.updatedBy}</div>
               <div>Updated at: {new Date(docsState.access.updatedAt).toLocaleString()}</div>
             </div>
@@ -651,13 +651,13 @@ export default function DocsAdminWorkspace({
       {studioTab === 'sections' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left: Drag-and-Drop Reorder List */}
-          <div className="lg:col-span-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+          <div className="lg:col-span-4 rounded-2xl border border-line bg-surface p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
                   Document Outline
                 </h3>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-[11px] text-ink-3">
                   Drag &amp; drop or use arrows to reorder
                 </p>
               </div>
@@ -674,9 +674,9 @@ export default function DocsAdminWorkspace({
             {showNewSectionForm && (
               <form
                 onSubmit={handleCreateSection}
-                className="p-3 rounded-xl border border-[#10b981]/40 bg-[var(--bg-surface-muted)] space-y-2.5 text-xs"
+                className="p-3 rounded-xl border border-leaf/40 bg-sunken space-y-2.5 text-xs"
               >
-                <div className="font-bold text-[var(--text-primary)]">New Documentation Section</div>
+                <div className="font-bold text-ink">New Documentation Section</div>
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     type="text"
@@ -715,7 +715,7 @@ export default function DocsAdminWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowNewSectionForm(false)}
-                    className="px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
+                    className="px-2.5 py-1.5 text-xs text-ink-2"
                   >
                     Cancel
                   </button>
@@ -738,26 +738,26 @@ export default function DocsAdminWorkspace({
                     onDrop={() => handleDropReorder(sec.id)}
                     className={`rounded-xl border p-2.5 transition cursor-grab active:cursor-grabbing ${
                       isSelected
-                        ? 'border-[#047857] bg-[#d1fae5]/35 dark:bg-[#14251c]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#10b981]/50'
+                        ? 'border-leaf bg-leaf-soft '
+                        : 'border-line bg-surface hover:border-leaf/50'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <GripVertical className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                      <GripVertical className="w-3.5 h-3.5 text-ink-3 shrink-0" />
                       <button
                         type="button"
                         onClick={() => setSelectedSectionId(sec.id)}
                         className="flex-1 text-left min-w-0"
                       >
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-muted)]">
-                          <span className="font-bold text-[#047857] dark:text-[#34d399]">
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
+                          <span className="font-bold text-leaf ">
                             {sec.code}
                           </span>
                           <span>·</span>
                           <span className="uppercase">{sec.group}</span>
                           {!sec.visible && <span>· HIDDEN</span>}
                         </div>
-                        <div className="text-xs font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                        <div className="text-xs font-semibold text-ink truncate mt-0.5">
                           {sec.title}
                         </div>
                       </button>
@@ -768,7 +768,7 @@ export default function DocsAdminWorkspace({
                           onClick={() => handleMoveStep(sec.id, -1)}
                           disabled={idx === 0}
                           aria-label="Move section up"
-                          className="p-1 text-[var(--text-muted)] hover:text-[#047857] disabled:opacity-30"
+                          className="p-1 text-ink-3 hover:text-leaf disabled:opacity-30"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -777,7 +777,7 @@ export default function DocsAdminWorkspace({
                           onClick={() => handleMoveStep(sec.id, 1)}
                           disabled={idx === sortedSections.length - 1}
                           aria-label="Move section down"
-                          className="p-1 text-[var(--text-muted)] hover:text-[#047857] disabled:opacity-30"
+                          className="p-1 text-ink-3 hover:text-leaf disabled:opacity-30"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -787,12 +787,12 @@ export default function DocsAdminWorkspace({
                             updateSection(sec.id, { visible: !sec.visible })
                           }
                           aria-label={sec.visible ? 'Hide section' : 'Show section'}
-                          className="p-1 text-[var(--text-muted)] hover:text-[#047857]"
+                          className="p-1 text-ink-3 hover:text-leaf"
                         >
                           {sec.visible ? (
                             <Eye className="w-3.5 h-3.5" />
                           ) : (
-                            <EyeOff className="w-3.5 h-3.5 text-amber-600" />
+                            <EyeOff className="w-3.5 h-3.5 text-grain" />
                           )}
                         </button>
                       </div>
@@ -805,13 +805,13 @@ export default function DocsAdminWorkspace({
 
           {/* Right: WYSIWYG Section Editor */}
           {activeSection && (
-            <div className="lg:col-span-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+            <div className="lg:col-span-8 rounded-2xl border border-line bg-surface p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
                 <div>
-                  <div className="text-[11px] font-mono text-[#047857] dark:text-[#34d399]">
+                  <div className="text-[11px] font-mono text-leaf ">
                     EDITING SECTION {activeSection.code} · {activeSection.slug}
                   </div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)] mt-0.5">
+                  <h3 className="text-base font-bold text-ink mt-0.5">
                     {activeSection.title}
                   </h3>
                 </div>
@@ -834,7 +834,7 @@ export default function DocsAdminWorkspace({
                       if (fallback) setSelectedSectionId(fallback.id);
                       notify('Section deleted.');
                     }}
-                    className="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold inline-flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg border border-chili/35 text-chili hover:bg-chili-soft text-xs font-semibold inline-flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -843,11 +843,11 @@ export default function DocsAdminWorkspace({
               </div>
 
               {previewSplit ? (
-                <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-3">
-                  <div className="text-xs font-mono text-[var(--text-muted)]">
+                <div className="p-4 rounded-xl border border-line bg-sunken space-y-3">
+                  <div className="text-xs font-mono text-ink-3">
                     {activeSection.subtitle}
                   </div>
-                  <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
+                  <p className="text-sm font-medium text-ink leading-relaxed">
                     {activeSection.summary}
                   </p>
                   <DocsMarkdownRenderer markdown={activeSection.contentMarkdown} />
@@ -863,7 +863,7 @@ export default function DocsAdminWorkspace({
                 <div className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-6 gap-3">
                     <div>
-                      <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                      <label className="block font-semibold text-ink-2 mb-1">
                         Code
                       </label>
                       <input
@@ -876,7 +876,7 @@ export default function DocsAdminWorkspace({
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                      <label className="block font-semibold text-ink-2 mb-1">
                         Category Group
                       </label>
                       <select
@@ -894,7 +894,7 @@ export default function DocsAdminWorkspace({
                       </select>
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                      <label className="block font-semibold text-ink-2 mb-1">
                         Subtitle
                       </label>
                       <input
@@ -909,7 +909,7 @@ export default function DocsAdminWorkspace({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                    <label className="block font-semibold text-ink-2 mb-1">
                       Section Title
                     </label>
                     <input
@@ -923,7 +923,7 @@ export default function DocsAdminWorkspace({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                    <label className="block font-semibold text-ink-2 mb-1">
                       Executive Summary (Shown at top of section)
                     </label>
                     <textarea
@@ -939,15 +939,15 @@ export default function DocsAdminWorkspace({
                   {/* WYSIWYG Formatting Toolbar + Markdown Body */}
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                      <label className="font-semibold text-[var(--text-secondary)]">
+                      <label className="font-semibold text-ink-2">
                         Section Content (Rich Formatting &amp; Tables)
                       </label>
-                      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-1">
+                      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-line bg-sunken p-1">
                         <button
                           type="button"
                           onClick={() => insertMarkdownSnippet('\n### ', '', 'Heading Title')}
                           title="Insert Heading"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Heading3 className="w-3.5 h-3.5" />
                         </button>
@@ -955,7 +955,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => insertMarkdownSnippet('**', '**', 'bold text')}
                           title="Bold"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Bold className="w-3.5 h-3.5" />
                         </button>
@@ -963,7 +963,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => insertMarkdownSnippet('*', '*', 'italic text')}
                           title="Italic"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Italic className="w-3.5 h-3.5" />
                         </button>
@@ -971,7 +971,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => insertMarkdownSnippet('`', '`', 'code')}
                           title="Inline Code"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Code className="w-3.5 h-3.5" />
                         </button>
@@ -979,7 +979,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => insertMarkdownSnippet('\n- ', '', 'List bullet item')}
                           title="Bullet List"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <List className="w-3.5 h-3.5" />
                         </button>
@@ -993,7 +993,7 @@ export default function DocsAdminWorkspace({
                             )
                           }
                           title="Insert Table"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Table className="w-3.5 h-3.5" />
                         </button>
@@ -1001,7 +1001,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => insertMarkdownSnippet('[', '](/marketplace)', 'Link Label')}
                           title="Insert Link"
-                          className="p-1.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#047857]"
+                          className="p-1.5 rounded hover:bg-surface text-ink-2 hover:text-leaf"
                         >
                           <Link2 className="w-3.5 h-3.5" />
                         </button>
@@ -1023,7 +1023,7 @@ export default function DocsAdminWorkspace({
 
                   {/* Highlights */}
                   <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                    <label className="block font-semibold text-ink-2 mb-1">
                       Key Takeaways (One per line)
                     </label>
                     <textarea
@@ -1042,10 +1042,10 @@ export default function DocsAdminWorkspace({
                   </div>
 
                   {/* Editable Diagram Controls */}
-                  <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-3">
+                  <div className="p-3.5 rounded-xl border border-line bg-sunken space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                        <label className="block font-semibold text-ink-2 mb-1">
                           Embedded Diagram Type
                         </label>
                         <select
@@ -1071,7 +1071,7 @@ export default function DocsAdminWorkspace({
 
                     {activeSection.diagramType !== 'none' && (
                       <div>
-                        <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                        <label className="block font-semibold text-ink-2 mb-1">
                           Editable Mermaid Diagram Source
                         </label>
                         <textarea
@@ -1098,10 +1098,10 @@ export default function DocsAdminWorkspace({
       {/* ================= TAB 3: TEAM SHOWCASE EDITOR ================= */}
       {studioTab === 'team' && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+          <div className="rounded-2xl border border-line bg-surface p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-bold text-[var(--text-primary)] mb-1">
+                <label className="block font-bold text-ink mb-1">
                   Team Name (Optional)
                 </label>
                 <input
@@ -1114,7 +1114,7 @@ export default function DocsAdminWorkspace({
                 />
               </div>
               <div>
-                <label className="block font-bold text-[var(--text-primary)] mb-1">
+                <label className="block font-bold text-ink mb-1">
                   Team Tagline / Mission Statement
                 </label>
                 <input
@@ -1130,7 +1130,7 @@ export default function DocsAdminWorkspace({
 
             {/* Existing Team Members List */}
             <div className="space-y-3 pt-2">
-              <div className="text-xs font-bold text-[var(--text-primary)]">
+              <div className="text-xs font-bold text-ink">
                 Team Members (Uniform 1:1 Portrait Crop &amp; Auto-Resize)
               </div>
 
@@ -1138,10 +1138,10 @@ export default function DocsAdminWorkspace({
                 {docsState.team.members.map((member) => (
                   <div
                     key={member.id}
-                    className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex gap-3.5 items-start"
+                    className="p-3.5 rounded-xl border border-line bg-sunken flex gap-3.5 items-start"
                   >
                     <div className="w-20 shrink-0 space-y-2">
-                      <div className="aspect-square w-20 rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center">
+                      <div className="aspect-square w-20 rounded-xl overflow-hidden border border-line bg-surface flex items-center justify-center">
                         {member.avatarUrl ? (
                           <img
                             src={member.avatarUrl}
@@ -1150,12 +1150,12 @@ export default function DocsAdminWorkspace({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-sm font-bold text-[#047857] font-mono">
+                          <span className="text-sm font-bold text-leaf font-mono">
                             {member.fullName.slice(0, 2).toUpperCase()}
                           </span>
                         )}
                       </div>
-                      <label className="block text-center text-[11px] font-semibold text-[#047857] dark:text-[#34d399] cursor-pointer hover:underline">
+                      <label className="block text-center text-[11px] font-semibold text-leaf cursor-pointer hover:underline">
                         <input
                           type="file"
                           accept="image/*"
@@ -1183,7 +1183,7 @@ export default function DocsAdminWorkspace({
                           type="button"
                           onClick={() => handleRemoveTeamMember(member.id)}
                           aria-label={`Remove ${member.fullName}`}
-                          className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
+                          className="p-2 rounded-lg text-chili hover:bg-chili-soft shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1224,10 +1224,10 @@ export default function DocsAdminWorkspace({
             {/* Add New Team Member */}
             <form
               onSubmit={handleAddTeamMember}
-              className="p-4 rounded-xl border border-dashed border-[#10b981]/50 bg-[var(--bg-surface-muted)] space-y-3 text-xs"
+              className="p-4 rounded-xl border border-dashed border-leaf/50 bg-sunken space-y-3 text-xs"
             >
-              <div className="font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[#047857]" />
+              <div className="font-bold text-ink flex items-center gap-2">
+                <Plus className="w-4 h-4 text-leaf" />
                 <span>Add New Team Member</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1286,8 +1286,8 @@ export default function DocsAdminWorkspace({
           </div>
 
           {/* Live Preview of Team Grid */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
+          <div className="rounded-2xl border border-line bg-surface p-5">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-ink-3 mb-2">
               Live Public Grid Preview (Appears in Slide 11 &amp; Section N)
             </div>
             <TeamShowcaseGrid team={docsState.team} compact />
@@ -1298,15 +1298,15 @@ export default function DocsAdminWorkspace({
       {/* ================= TAB 4: PUBLISH & VERSION HISTORY ================= */}
       {studioTab === 'versions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          <div className="lg:col-span-5 rounded-2xl border border-line bg-surface p-5 space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-ink">
               Create Release Snapshot
             </h3>
-            <p className="text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-ink-2 leading-relaxed">
               Publishing commits all draft section edits, diagram updates, and team changes into an immutable snapshot for instant rollback.
             </p>
             <div>
-              <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+              <label className="block font-semibold text-ink-2 mb-1">
                 Snapshot Label
               </label>
               <input
@@ -1318,7 +1318,7 @@ export default function DocsAdminWorkspace({
               />
             </div>
             <div>
-              <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+              <label className="block font-semibold text-ink-2 mb-1">
                 Release Summary
               </label>
               <textarea
@@ -1359,11 +1359,11 @@ export default function DocsAdminWorkspace({
             </div>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          <div className="lg:col-span-7 rounded-2xl border border-line bg-surface p-5 space-y-3">
+            <h3 className="text-sm font-bold text-ink">
               Published Snapshots ({docsState.versions.length})
             </h3>
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-line">
               {docsState.versions.map((ver) => (
                 <div
                   key={ver.id}
@@ -1371,15 +1371,15 @@ export default function DocsAdminWorkspace({
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#047857] dark:text-[#34d399]">
+                      <span className="font-mono font-bold text-leaf ">
                         {ver.version}
                       </span>
-                      <span className="font-semibold text-[var(--text-primary)]">
+                      <span className="font-semibold text-ink">
                         {ver.label}
                       </span>
                     </div>
-                    <p className="text-[var(--text-secondary)] mt-0.5">{ver.summary}</p>
-                    <div className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5 tabular-nums">
+                    <p className="text-ink-2 mt-0.5">{ver.summary}</p>
+                    <div className="text-[11px] text-ink-3 font-mono mt-0.5 tabular-nums">
                       {ver.author} · {new Date(ver.publishedAt).toLocaleString()}
                     </div>
                   </div>

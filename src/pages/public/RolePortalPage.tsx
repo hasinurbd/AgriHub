@@ -160,9 +160,9 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
         : tr('Buyer Procurement Portal', 'ক্রেতা ক্রয় ও ট্র্যাকিং পোর্টাল');
 
     return (
-      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 bg-[#f7faf8]">
-        <div className="agri-card rounded-2xl max-w-md w-full p-7 shadow-lg bg-white text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#d1fae5]/75 border border-[#10b981]/30 text-[#047857] flex items-center justify-center mx-auto">
+      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 bg-canvas">
+        <div className="agri-card rounded-2xl max-w-md w-full p-7 shadow-lg bg-surface text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center mx-auto">
             {portalRole === 'farmer' ? (
               <Sprout className="w-6 h-6" strokeWidth={1.75} />
             ) : portalRole === 'supplier' ? (
@@ -171,8 +171,8 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
               <ShoppingBag className="w-6 h-6" strokeWidth={1.75} />
             )}
           </div>
-          <h1 className="text-lg font-bold text-slate-900">{roleLabel}</h1>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <h1 className="text-lg display text-ink">{roleLabel}</h1>
+          <p className="text-xs text-ink-2 leading-relaxed">
             {canInstantEnter
               ? tr(
                   'Open this workspace directly without a database or password, or sign in with your registered member account.',
@@ -217,15 +217,15 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
         : '/buyer';
 
     return (
-      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 bg-[#f7faf8]">
-        <div className="agri-card rounded-2xl max-w-md w-full p-7 shadow-lg bg-white text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+      <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 bg-canvas">
+        <div className="agri-card rounded-2xl max-w-md w-full p-7 shadow-lg bg-surface text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-grain-soft border border-grain/35 text-grain flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6" strokeWidth={1.75} />
           </div>
-          <h1 className="text-lg font-bold text-slate-900">
+          <h1 className="text-lg display text-ink">
             {tr('Portal Access Restricted', 'পোর্টাল প্রবেশাধিকার সীমিত')}
           </h1>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-ink-2 leading-relaxed">
             {tr(
               `Your account is registered as "${translateRole(currentUser.role, language)}". You do not have access to this workspace.`,
               `আপনার অ্যাকাউন্টটি "${translateRole(currentUser.role, language)}" হিসেবে নিবন্ধিত।`
@@ -419,9 +419,9 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header */}
-      <div className="agri-card bg-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="agri-card bg-surface p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#d1fae5]/75 border border-[#10b981]/30 text-[#047857] flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center shrink-0">
             {activeRole === 'farmer' ? (
               <Sprout className="w-6 h-6" strokeWidth={1.75} />
             ) : activeRole === 'supplier' ? (
@@ -432,18 +432,18 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+              <h1 className="text-lg sm:text-xl display text-ink">
                 {activeRole === 'farmer'
                   ? tr('Farmer Harvest Portal', 'কৃষক ফসল ও বিক্রয় পোর্টাল')
                   : activeRole === 'supplier'
                   ? tr('Transport & Cold-Chain Portal', 'পরিবহন ও কোল্ড-চেইন পোর্টাল')
                   : tr('Buyer Procurement Portal', 'ক্রেতা ক্রয় ও ট্র্যাকিং পোর্টাল')}
               </h1>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#d1fae5]/70 text-[#047857] border border-[#10b981]/30 capitalize">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-leaf-soft text-leaf border border-leaf/30 capitalize">
                 {translateRole(activeRole, language)}
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-ink-2 mt-0.5">
               {currentUser?.full_name} · {currentUser?.business_name || currentUser?.email}
             </p>
           </div>
@@ -457,7 +457,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             className="agri-btn agri-btn-secondary agri-btn-sm"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 text-[#047857] ${loading ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 text-leaf ${loading ? 'animate-spin' : ''}`}
               strokeWidth={1.75}
             />
             <span>{tr('Refresh', 'রিফ্রেশ')}</span>
@@ -488,22 +488,22 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
           role={notice.type === 'error' ? 'alert' : 'status'}
           className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
             notice.type === 'success'
-              ? 'bg-[#d1fae5]/60 border-[#10b981]/35 text-[#047857]'
-              : 'bg-red-50 border-red-200 text-red-900'
+              ? 'bg-leaf-soft border-leaf/35 text-leaf'
+              : 'bg-chili-soft border-chili/35 text-chili'
           }`}
         >
           {notice.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+            <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+            <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
           )}
           <span>{notice.text}</span>
         </div>
       )}
 
       {!backendConnected && (
-        <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 flex items-center gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+        <div className="p-4 rounded-xl bg-leaf-soft border border-leaf/35 text-xs text-leaf flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
           <span>
             {tr(
               'Instant local workspace active — all trade records and changes are saved cleanly in your browser.',
@@ -514,7 +514,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
       )}
 
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
+        <div role="alert" className="p-4 rounded-xl bg-chili-soft border border-chili/35 text-xs text-chili">
           {error}
         </div>
       )}
@@ -523,14 +523,14 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
       {activeRole === 'farmer' && showAddBatch && (
         <form
           onSubmit={handleCreateBatch}
-          className="agri-card bg-white border-[#10b981]/35 p-6 space-y-4 text-xs"
+          className="agri-card bg-surface border-leaf/35 p-6 space-y-4 text-xs"
         >
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="text-sm display text-ink">
             {tr('Register New Harvest Batch', 'নতুন ফসলের ব্যাচ নিবন্ধন করুন')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             <div>
-              <label htmlFor="portal-batch-title" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="portal-batch-title" className="block font-bold text-ink mb-1.5">
                 {tr('Produce Title', 'পণ্যের নাম')}
               </label>
               <input
@@ -545,7 +545,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </div>
 
             <div>
-              <label htmlFor="portal-batch-cat" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="portal-batch-cat" className="block font-bold text-ink mb-1.5">
                 {tr('Category', 'বিভাগ')}
               </label>
               <select
@@ -563,7 +563,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </div>
 
             <div>
-              <label htmlFor="portal-batch-qty" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="portal-batch-qty" className="block font-bold text-ink mb-1.5">
                 {tr('Quantity Available', 'মজুদ পরিমাণ')}
               </label>
               <div className="flex gap-2">
@@ -592,7 +592,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </div>
 
             <div>
-              <label htmlFor="portal-batch-price" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="portal-batch-price" className="block font-bold text-ink mb-1.5">
                 {tr('Unit Price (BDT)', 'একক মূল্য (৳)')}
               </label>
               <input
@@ -608,7 +608,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </div>
 
             <div>
-              <label htmlFor="portal-batch-temp" className="block font-bold text-slate-800 mb-1.5">
+              <label htmlFor="portal-batch-temp" className="block font-bold text-ink mb-1.5">
                 {tr('Storage Temp (°C)', 'সংরক্ষণ তাপমাত্রা (°C)')}
               </label>
               <input
@@ -622,12 +622,12 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </div>
 
             <div className="flex items-end pb-2">
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-semibold text-ink cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isOrganic}
                   onChange={(e) => setIsOrganic(e.target.checked)}
-                  className="rounded border-slate-300 text-[#047857] focus:ring-[#10b981]"
+                  className="rounded border-line text-leaf focus:ring-leaf"
                 />
                 <span>{tr('Certified Organic', 'অর্গানিক পণ্য')}</span>
               </label>
@@ -655,15 +655,15 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
 
       {/* Buyer Shipment Tracking Lookup */}
       {activeRole === 'buyer' && (
-        <div className="agri-card bg-white p-6 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+        <div className="agri-card bg-surface p-6 space-y-4">
+          <h2 className="text-sm display text-ink flex items-center gap-2">
+            <Truck className="w-4 h-4 text-leaf" strokeWidth={1.75} />
             <span>{tr('Track Delivery & Origin', 'ডেলিভারি ও উৎস ট্র্যাক করুন')}</span>
           </h2>
           <form onSubmit={handleTrackShipment} className="flex flex-col sm:flex-row gap-2.5 text-xs">
             <div className="relative flex-1">
               <Search
-                className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 strokeWidth={1.75}
               />
               <input
@@ -679,27 +679,27 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
             </button>
           </form>
 
-          {trackingError && <p className="text-xs text-red-600">{trackingError}</p>}
+          {trackingError && <p className="text-xs text-chili">{trackingError}</p>}
 
           {trackingResult && (
-            <div className="p-4 rounded-xl bg-[#d1fae5]/45 border border-[#10b981]/30 text-xs grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="p-4 rounded-xl bg-leaf-soft border border-leaf/30 text-xs grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
-                <span className="text-slate-600 block">{tr('Tracking Code', 'ট্র্যাকিং কোড')}</span>
-                <strong className="font-mono text-[#047857]">{trackingResult.tracking_code}</strong>
+                <span className="text-ink-2 block">{tr('Tracking Code', 'ট্র্যাকিং কোড')}</span>
+                <strong className="font-mono text-leaf">{trackingResult.tracking_code}</strong>
               </div>
               <div>
-                <span className="text-slate-600 block">{tr('Status', 'অবস্থা')}</span>
-                <strong className="capitalize text-slate-900">{String(trackingResult.status).replace('_', ' ')}</strong>
+                <span className="text-ink-2 block">{tr('Status', 'অবস্থা')}</span>
+                <strong className="capitalize text-ink">{String(trackingResult.status).replace('_', ' ')}</strong>
               </div>
               <div>
-                <span className="text-slate-600 block">{tr('Route', 'রুট')}</span>
-                <strong className="text-slate-900">
+                <span className="text-ink-2 block">{tr('Route', 'রুট')}</span>
+                <strong className="text-ink">
                   {trackingResult.origin_hub} → {trackingResult.destination_hub}
                 </strong>
               </div>
               <div>
-                <span className="text-slate-600 block">{tr('Storage Temp', 'তাপমাত্রা')}</span>
-                <strong className="font-mono text-[#047857]">{trackingResult.temperature_celsius ?? '—'}°C</strong>
+                <span className="text-ink-2 block">{tr('Storage Temp', 'তাপমাত্রা')}</span>
+                <strong className="font-mono text-leaf">{trackingResult.temperature_celsius ?? '—'}°C</strong>
               </div>
             </div>
           )}
@@ -709,20 +709,20 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
       {/* Main Role Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Orders Table */}
-        <div className="lg:col-span-7 agri-card bg-white overflow-hidden">
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <PackageCheck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+        <div className="lg:col-span-7 agri-card bg-surface overflow-hidden">
+          <div className="p-5 border-b border-line flex items-center justify-between">
+            <h2 className="text-sm display text-ink flex items-center gap-2">
+              <PackageCheck className="w-4 h-4 text-leaf" strokeWidth={1.75} />
               <span>{tr('Orders & Invoices', 'অর্ডার ও ইনভয়েস তালিকা')}</span>
             </h2>
-            <span className="text-xs font-mono font-semibold text-slate-600">
+            <span className="text-xs font-mono font-semibold text-ink-2">
               {formatNumber(mergedOrders.length, language)}
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#f7faf8] text-slate-600 uppercase text-[11px] border-b border-[#dce7e0]">
+              <thead className="bg-canvas text-ink-2 uppercase text-[11px] border-b border-line">
                 <tr>
                   <th className="py-3 px-4">{tr('Order', 'অর্ডার')}</th>
                   <th className="py-3 px-4">{tr('Total', 'মোট')}</th>
@@ -730,27 +730,27 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                   <th className="py-3 px-4 text-right">{tr('Invoice & Action', 'ইনভয়েস ও পদক্ষেপ')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {mergedOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-8 px-4 text-center text-slate-500">
+                    <td colSpan={4} className="py-8 px-4 text-center text-ink-3">
                       {tr('No orders found for your account yet.', 'আপনার অ্যাকাউন্টে এখনো কোনো অর্ডার নেই।')}
                     </td>
                   </tr>
                 ) : (
                   mergedOrders.map((o) => (
-                    <tr key={`${o.orderNumber}-${o.id}`} className="hover:bg-[#f7faf8]">
+                    <tr key={`${o.orderNumber}-${o.id}`} className="hover:bg-canvas">
                       <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-[#047857]">{o.orderNumber}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="font-mono font-bold text-leaf">{o.orderNumber}</div>
+                        <div className="text-[11px] text-ink-3">
                           {o.productTitle || tr('Agricultural Produce', 'কৃষিপণ্য')}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono tabular-nums font-bold text-ink whitespace-nowrap">
                         {formatCurrency(o.totalAmount, language)}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded bg-[#f7faf8] border border-[#dce7e0] text-slate-700">
+                        <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded bg-canvas border border-line text-ink-2">
                           {formatOrderStatusLabel(o.orderStatus, language)}
                         </span>
                       </td>
@@ -759,7 +759,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                           <button
                             type="button"
                             onClick={() => openInvoice(o)}
-                            className="px-2.5 py-1 rounded-lg bg-[#d1fae5]/75 hover:bg-[#d1fae5] text-[#047857] border border-[#10b981]/30 font-semibold inline-flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-leaf-soft hover:bg-leaf-soft text-leaf border border-leaf/30 font-semibold inline-flex items-center gap-1"
                             title={tr('View Branded Invoice', 'ইনভয়েস দেখুন')}
                           >
                             <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -768,7 +768,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                           <button
                             type="button"
                             onClick={() => handleDirectPdf(o, 'invoice')}
-                            className="p-1.5 rounded-lg bg-[#f7faf8] hover:bg-[#d1fae5]/60 text-[#047857] border border-[#dce7e0]"
+                            className="p-1.5 rounded-lg bg-canvas hover:bg-leaf-soft text-leaf border border-line"
                             title={tr('Download Invoice PDF', 'ইনভয়েস PDF ডাউনলোড')}
                           >
                             <FileDown className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -776,7 +776,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                           <button
                             type="button"
                             onClick={() => handleDirectPdf(o, 'summary')}
-                            className="p-1.5 rounded-lg bg-[#f7faf8] hover:bg-[#d1fae5]/60 text-[#047857] border border-[#dce7e0]"
+                            className="p-1.5 rounded-lg bg-canvas hover:bg-leaf-soft text-leaf border border-line"
                             title={tr('Download Order Summary PDF', 'অর্ডার সারাংশ PDF ডাউনলোড')}
                           >
                             <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -785,7 +785,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                             <button
                               type="button"
                               onClick={() => handleOrderStatus(o.id, 'cancelled')}
-                              className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold inline-flex items-center gap-1"
+                              className="px-2 py-1 rounded-lg bg-chili-soft hover:bg-chili-soft text-chili border border-chili/35 font-semibold inline-flex items-center gap-1"
                             >
                               <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>{tr('Cancel', 'বাতিল')}</span>
@@ -795,7 +795,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                             <button
                               type="button"
                               onClick={() => handleOrderStatus(o.id, 'confirmed')}
-                              className="px-2.5 py-1 rounded-lg bg-[#d1fae5]/75 hover:bg-[#d1fae5] text-[#047857] border border-[#10b981]/30 font-semibold"
+                              className="px-2.5 py-1 rounded-lg bg-leaf-soft hover:bg-leaf-soft text-leaf border border-leaf/30 font-semibold"
                             >
                               {tr('Confirm', 'নিশ্চিত করুন')}
                             </button>
@@ -804,7 +804,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                             <button
                               type="button"
                               onClick={() => handleOrderStatus(o.id, 'processing')}
-                              className="px-2.5 py-1 rounded-lg bg-[#d1fae5]/75 hover:bg-[#d1fae5] text-[#047857] border border-[#10b981]/30 font-semibold"
+                              className="px-2.5 py-1 rounded-lg bg-leaf-soft hover:bg-leaf-soft text-leaf border border-leaf/30 font-semibold"
                             >
                               {tr('Prepare Dispatch', 'প্রস্তুত করুন')}
                             </button>
@@ -822,29 +822,29 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
         {/* Right Side: Farmer Harvest Batches OR Shipments & Regional Hubs */}
         <div className="lg:col-span-5 space-y-6">
           {activeRole === 'farmer' && (
-            <div className="agri-card bg-white p-5 space-y-3">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Sprout className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+            <div className="agri-card bg-surface p-5 space-y-3">
+              <h2 className="text-sm display text-ink flex items-center gap-2">
+                <Sprout className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                 <span>{tr('My Harvest Batches', 'আমার ফসলের ব্যাচ')}</span>
               </h2>
               {products.length === 0 ? (
-                <p className="text-xs text-slate-500">{tr('No batches listed yet.', 'এখনো কোনো ব্যাচ যুক্ত করা হয়নি।')}</p>
+                <p className="text-xs text-ink-3">{tr('No batches listed yet.', 'এখনো কোনো ব্যাচ যুক্ত করা হয়নি।')}</p>
               ) : (
                 <div className="space-y-2.5">
                   {products.slice(0, 6).map((p) => (
                     <div
                       key={p.id}
-                      className="p-3 rounded-xl bg-[#f7faf8] border border-[#dce7e0] flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl bg-canvas border border-line flex items-center justify-between text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 truncate">{p.title}</div>
-                        <div className="font-mono text-[11px] text-[#047857]">{p.batch_number}</div>
+                        <div className="font-bold text-ink truncate">{p.title}</div>
+                        <div className="font-mono text-[11px] text-leaf">{p.batch_number}</div>
                       </div>
                       <div className="text-right font-mono shrink-0">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-ink">
                           {formatNumber(Number(p.quantity_available), language)} {p.unit_type}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-ink-3">
                           {formatCurrency(Number(p.unit_price), language)}
                         </div>
                       </div>
@@ -856,25 +856,25 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
           )}
 
           {activeRole === 'supplier' && (
-            <div className="agri-card bg-white p-5 space-y-3">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+            <div className="agri-card bg-surface p-5 space-y-3">
+              <h2 className="text-sm display text-ink flex items-center gap-2">
+                <Truck className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                 <span>{tr('Assigned Cold-Chain Shipments', 'নির্ধারিত কোল্ড-চেইন চালান')}</span>
               </h2>
               {shipments.length === 0 ? (
-                <p className="text-xs text-slate-500">{tr('No shipments assigned yet.', 'এখনো কোনো চালান নির্ধারিত হয়নি।')}</p>
+                <p className="text-xs text-ink-3">{tr('No shipments assigned yet.', 'এখনো কোনো চালান নির্ধারিত হয়নি।')}</p>
               ) : (
                 <div className="space-y-3">
                   {shipments.map((s) => (
-                    <div key={s.id} className="p-3.5 rounded-xl bg-[#f7faf8] border border-[#dce7e0] space-y-2 text-xs">
+                    <div key={s.id} className="p-3.5 rounded-xl bg-canvas border border-line space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[#047857]">{s.tracking_code}</span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[#047857] bg-[#d1fae5]/70 px-2 py-0.5 rounded border border-[#10b981]/30">
+                        <span className="font-mono font-bold text-leaf">{s.tracking_code}</span>
+                        <span className="inline-flex items-center gap-1 font-mono text-leaf bg-leaf-soft px-2 py-0.5 rounded border border-leaf/30">
                           <Thermometer className="w-3 h-3" strokeWidth={1.75} />
                           {s.temperature_celsius ?? 4.2}°C
                         </span>
                       </div>
-                      <div className="text-slate-600">
+                      <div className="text-ink-2">
                         {s.origin_hub} → {s.destination_hub}
                       </div>
                       {s.status !== 'delivered' && (
@@ -883,7 +883,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
                             <button
                               type="button"
                               onClick={() => handleShipmentUpdate(s.id, 'in_transit', Number(s.temperature_celsius ?? 4.2))}
-                              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                              className="px-2.5 py-1 rounded-lg bg-grain hover:bg-grain text-on-leaf font-semibold"
                             >
                               {tr('Mark In Transit', 'যাত্রাপথে')}
                             </button>
@@ -905,25 +905,25 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: 'farme
           )}
 
           {/* Regional Warehouses Reference */}
-          <div className="agri-card bg-white p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Warehouse className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+          <div className="agri-card bg-surface p-5 space-y-3">
+            <h2 className="text-sm display text-ink flex items-center gap-2">
+              <Warehouse className="w-4 h-4 text-leaf" strokeWidth={1.75} />
               <span>{tr('Regional Cold-Chain Hubs', 'আঞ্চলিক কোল্ড-চেইন হিমাগার')}</span>
             </h2>
             <div className="space-y-2 text-xs">
               {INITIAL_WAREHOUSES.map((w) => (
                 <div
                   key={w.id}
-                  className="p-3 rounded-xl bg-[#f7faf8] border border-[#dce7e0] flex items-center justify-between gap-2"
+                  className="p-3 rounded-xl bg-canvas border border-line flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-900 truncate">{w.name}</div>
-                    <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-[#047857] shrink-0" strokeWidth={1.75} />
+                    <div className="font-bold text-ink truncate">{w.name}</div>
+                    <div className="text-[11px] text-ink-3 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-leaf shrink-0" strokeWidth={1.75} />
                       <span className="truncate">{w.region}</span>
                     </div>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-[#047857] bg-[#d1fae5]/70 border border-[#10b981]/30 px-2 py-0.5 rounded shrink-0">
+                  <span className="font-mono text-[11px] font-semibold text-leaf bg-leaf-soft border border-leaf/30 px-2 py-0.5 rounded shrink-0">
                     {w.tempRangeCelsius}
                   </span>
                 </div>

@@ -698,9 +698,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 left-4 sm:left-6 z-40 bg-white border border-[#10b981]/35 rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-slate-800"
+          className="no-print fixed bottom-5 left-4 sm:left-6 z-40 bg-surface border border-leaf/35 rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-ink"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+          <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
           <span>{cartToast}</span>
           <button
             type="button"
@@ -708,7 +708,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               setCartToast(null);
               setDrawerOpen(true);
             }}
-            className="text-[#047857] font-bold hover:underline ml-1"
+            className="text-leaf font-bold hover:underline ml-1"
           >
             {tr('View Cart', 'কার্ট দেখুন')}
           </button>
@@ -721,20 +721,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="agrihub-checkout-title"
-          className="no-print fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex justify-end"
+          className="no-print fixed inset-0 z-50 bg-night/55 backdrop-blur-xs flex justify-end"
         >
-          <div className="bg-white w-full max-w-xl h-full shadow-2xl border-l border-[#dce7e0] flex flex-col justify-between">
+          <div className="bg-surface w-full max-w-xl h-full shadow-2xl border-l border-line flex flex-col justify-between">
             {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-[#dce7e0] flex items-center justify-between bg-[#f7faf8]">
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between bg-canvas">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#047857] text-white flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-leaf text-on-leaf flex items-center justify-center shrink-0">
                   <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h2 id="agrihub-checkout-title" className="font-bold text-slate-900 text-sm sm:text-base">
+                  <h2 id="agrihub-checkout-title" className="display text-ink text-sm sm:text-base">
                     {tr('Trade Cart & Checkout', 'ট্রেড কার্ট ও চেকআউট')}
                   </h2>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-[11px] text-ink-2">
                     {formatNumber(cartItems.length, language)}{' '}
                     {tr('harvest lots selected', 'টি ফসলের ব্যাচ নির্বাচিত')}
                   </p>
@@ -745,7 +745,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={tr('Close checkout drawer', 'চেকআউট বন্ধ করুন')}
-                className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-[#d1fae5]/60 transition"
+                className="p-2 rounded-lg text-ink-3 hover:text-ink hover:bg-leaf-soft transition"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -755,13 +755,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-xs">
               {cartItems.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-[#d1fae5]/75 text-[#047857] flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-full bg-leaf-soft text-leaf flex items-center justify-center mx-auto">
                     <ShoppingCart className="w-6 h-6" strokeWidth={1.75} />
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm">
+                  <h3 className="font-bold text-ink text-sm">
                     {tr('Your procurement cart is empty', 'আপনার কার্টটি এখনো খালি')}
                   </h3>
-                  <p className="text-xs text-slate-600 max-w-xs mx-auto">
+                  <p className="text-xs text-ink-2 max-w-xs mx-auto">
                     {tr(
                       'Add fresh harvest lots from the Marketplace to calculate delivery, tax, and generate an official invoice.',
                       'ডেলিভারি, ভ্যাট ও ইনভয়েস তৈরি করতে মার্কেটপ্লেস থেকে তাজা কৃষিপণ্য কার্টে যোগ করুন।'
@@ -773,9 +773,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   {checkoutError && (
                     <div
                       role="alert"
-                      className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center gap-2"
+                      className="p-3 rounded-xl bg-chili-soft border border-chili/35 text-chili flex items-center gap-2"
                     >
-                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+                      <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                       <span>{checkoutError}</span>
                     </div>
                   )}
@@ -783,13 +783,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   {/* Line Items */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                      <span className="font-bold text-ink uppercase tracking-wider text-[11px]">
                         {tr('Selected Harvest Lots', 'নির্বাচিত ফসলের ব্যাচ')}
                       </span>
                       <button
                         type="button"
                         onClick={clearCart}
-                        className="text-[11px] font-semibold text-red-600 hover:underline"
+                        className="text-[11px] font-semibold text-chili hover:underline"
                       >
                         {tr('Clear All', 'সব মুছুন')}
                       </button>
@@ -802,15 +802,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                       return (
                         <div
                           key={item.productId}
-                          className="p-3.5 rounded-xl bg-[#f7faf8] border border-[#dce7e0] space-y-2.5"
+                          className="p-3.5 rounded-xl bg-canvas border border-line space-y-2.5"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                              <div className="font-bold text-ink text-xs sm:text-sm truncate">
                                 {item.title}
                               </div>
-                              <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-2 mt-0.5">
-                                <span className="font-mono text-[#047857] font-semibold">
+                              <div className="text-[11px] text-ink-2 flex flex-wrap items-center gap-2 mt-0.5">
+                                <span className="font-mono text-leaf font-semibold">
                                   {item.batchNumber}
                                 </span>
                                 <span>·</span>
@@ -824,19 +824,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                               type="button"
                               onClick={() => removeFromCart(item.productId)}
                               aria-label={tr(`Remove ${item.title}`, `${item.title} সরান`)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition"
+                              className="p-1.5 text-ink-3 hover:text-chili rounded-lg transition"
                             >
                               <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                             </button>
                           </div>
 
                           <div className="flex items-center justify-between gap-3 pt-1">
-                            <div className="inline-flex items-center border border-[#dce7e0] bg-white rounded-lg overflow-hidden">
+                            <div className="inline-flex items-center border border-line bg-surface rounded-lg overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => updateCartItemQuantity(item.productId, item.quantity - 10)}
                                 aria-label={tr('Decrease quantity', 'পরিমাণ কমান')}
-                                className="px-2.5 py-1.5 text-[#047857] hover:bg-[#d1fae5]/60"
+                                className="px-2.5 py-1.5 text-leaf hover:bg-leaf-soft"
                               >
                                 <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
                               </button>
@@ -849,23 +849,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                                   updateCartItemQuantity(item.productId, Number(e.target.value))
                                 }
                                 aria-label={tr('Quantity', 'পরিমাণ')}
-                                className="w-16 text-center font-mono font-bold text-slate-900 bg-transparent py-1 focus:outline-none"
+                                className="w-16 text-center font-mono font-bold text-ink bg-transparent py-1 focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => updateCartItemQuantity(item.productId, item.quantity + 10)}
                                 aria-label={tr('Increase quantity', 'পরিমাণ বাড়ান')}
-                                className="px-2.5 py-1.5 text-[#047857] hover:bg-[#d1fae5]/60"
+                                className="px-2.5 py-1.5 text-leaf hover:bg-leaf-soft"
                               >
                                 <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                               </button>
                             </div>
 
                             <div className="text-right">
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-ink-3">
                                 {formatNumber(item.quantity, language)} {item.unitType}
                               </div>
-                              <div className="font-mono tabular-nums font-bold text-slate-900 text-sm">
+                              <div className="font-mono tabular-nums font-bold text-ink text-sm">
                                 {formatCurrency(lineTotal, language)}
                               </div>
                             </div>
@@ -878,9 +878,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   {/* Delivery Zone & Coupon */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-bold text-slate-800 mb-1.5">
+                      <label className="block font-bold text-ink mb-1.5">
                         <span className="inline-flex items-center gap-1.5">
-                          <Truck className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+                          <Truck className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                           {tr('Cold-Chain Delivery Zone', 'ডেলিভারি অঞ্চল')}
                         </span>
                       </label>
@@ -899,9 +899,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div>
-                      <label htmlFor="checkout-coupon" className="block font-bold text-slate-800 mb-1.5">
+                      <label htmlFor="checkout-coupon" className="block font-bold text-ink mb-1.5">
                         <span className="inline-flex items-center gap-1.5">
-                          <Tag className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+                          <Tag className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                           {tr('Promo / Trade Coupon', 'প্রোমো কুপন কোড')}
                         </span>
                       </label>
@@ -928,7 +928,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   {/* Quick Coupon Suggestions + Validation */}
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] font-semibold text-slate-500">
+                      <span className="text-[10px] font-semibold text-ink-3">
                         {tr('Quick codes:', 'কুপন:')}
                       </span>
                       {AVAILABLE_COUPONS.map((c) => (
@@ -939,8 +939,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                           title={language === 'bn' ? c.labelBn : c.labelEn}
                           className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border transition ${
                             breakdown.couponCode === c.code && breakdown.couponApplied
-                              ? 'bg-[#047857] text-white border-[#047857]'
-                              : 'bg-[#d1fae5]/65 text-[#047857] border-[#10b981]/30 hover:bg-[#d1fae5]'
+                              ? 'bg-leaf text-on-leaf border-leaf'
+                              : 'bg-leaf-soft text-leaf border-leaf/30 hover:bg-leaf-soft'
                           }`}
                         >
                           {c.code}
@@ -948,12 +948,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                       ))}
                     </div>
                     {(breakdown.couponErrorEn || breakdown.couponErrorBn) && (
-                      <p className="text-[11px] text-amber-700">
+                      <p className="text-[11px] text-grain">
                         {language === 'bn' ? breakdown.couponErrorBn : breakdown.couponErrorEn}
                       </p>
                     )}
                     {breakdown.subtotal > 0 && breakdown.subtotal < breakdown.freeShippingThreshold && (
-                      <p className="text-[11px] text-[#047857]">
+                      <p className="text-[11px] text-leaf">
                         {tr(
                           `Free shipping on orders ${formatCurrency(breakdown.freeShippingThreshold, 'en')}+`,
                           `${formatCurrency(breakdown.freeShippingThreshold, 'bn')}+ অর্ডারে ফ্রি ডেলিভারি`
@@ -964,7 +964,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
                   {/* Payment Method */}
                   <div>
-                    <span className="block font-bold text-slate-800 mb-2">
+                    <span className="block font-bold text-ink mb-2">
                       {tr('Payment Method', 'পেমেন্ট পদ্ধতি')}
                     </span>
                     <div className="grid grid-cols-3 gap-2">
@@ -972,17 +972,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                         {
                           id: 'bkash_nagad' as PaymentMethod,
                           label: tr('bKash / Nagad', 'বিকাশ / নগদ'),
-                          icon: <Smartphone className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+                          icon: <Smartphone className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                         },
                         {
                           id: 'bank_escrow' as PaymentMethod,
                           label: tr('Bank Transfer', 'ব্যাংক ট্রান্সফার'),
-                          icon: <CreditCard className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+                          icon: <CreditCard className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                         },
                         {
                           id: 'cod' as PaymentMethod,
                           label: tr('Cash on Delivery', 'ক্যাশ অন ডেলিভারি'),
-                          icon: <Banknote className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+                          icon: <Banknote className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                         }
                       ].map((opt) => (
                         <button
@@ -991,8 +991,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                           onClick={() => setPaymentMethod(opt.id)}
                           className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition font-semibold text-[11px] ${
                             paymentMethod === opt.id
-                              ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857] shadow-2xs'
-                              : 'bg-[#f7faf8] border-[#dce7e0] text-slate-700 hover:bg-[#d1fae5]/40'
+                              ? 'bg-leaf-soft border-leaf text-leaf shadow-2xs'
+                              : 'bg-canvas border-line text-ink-2 hover:bg-leaf-soft'
                           }`}
                         >
                           {opt.icon}
@@ -1003,10 +1003,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   </div>
 
                   {/* Buyer & Delivery Information */}
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="space-y-3 pt-2 border-t border-line">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label htmlFor="chk-name" className="block font-bold text-slate-800 mb-1.5">
+                        <label htmlFor="chk-name" className="block font-bold text-ink mb-1.5">
                           {tr('Buyer / Organization Name', 'ক্রেতা বা প্রতিষ্ঠানের নাম')}
                         </label>
                         <input
@@ -1020,7 +1020,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                         />
                       </div>
                       <div>
-                        <label htmlFor="chk-phone" className="block font-bold text-slate-800 mb-1.5">
+                        <label htmlFor="chk-phone" className="block font-bold text-ink mb-1.5">
                           {tr('Contact Phone', 'ফোন নম্বর')}
                         </label>
                         <input
@@ -1035,7 +1035,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div>
-                      <label htmlFor="chk-email" className="block font-bold text-slate-800 mb-1.5">
+                      <label htmlFor="chk-email" className="block font-bold text-ink mb-1.5">
                         {tr('Invoice Email Address', 'ইনভয়েস ইমেইল')}
                       </label>
                       <input
@@ -1050,7 +1050,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div>
-                      <label htmlFor="chk-address" className="block font-bold text-slate-800 mb-1.5">
+                      <label htmlFor="chk-address" className="block font-bold text-ink mb-1.5">
                         {tr('Delivery Hub / Store Address', 'ডেলিভারি ঠিকানা')}
                       </label>
                       <input
@@ -1064,7 +1064,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div>
-                      <label htmlFor="chk-notes" className="block font-bold text-slate-800 mb-1.5">
+                      <label htmlFor="chk-notes" className="block font-bold text-ink mb-1.5">
                         {tr('Handling Instructions', 'সংরক্ষণ ও পরিবহন নির্দেশনা')}
                       </label>
                       <input
@@ -1078,21 +1078,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   </div>
 
                   {/* Standardized Mathematical Order Summary */}
-                  <div className="p-4 rounded-2xl bg-[#d1fae5]/45 border border-[#10b981]/30 space-y-2">
-                    <div className="flex items-center justify-between text-slate-700">
+                  <div className="p-4 rounded-2xl bg-leaf-soft border border-leaf/30 space-y-2">
+                    <div className="flex items-center justify-between text-ink-2">
                       <span>{tr('Total Quantity:', 'মোট পরিমাণ:')}</span>
                       <span className="font-mono tabular-nums font-semibold">
                         {formatNumber(breakdown.totalUnits, language)}{' '}
                         {cartItems.length === 1 ? cartItems[0].unitType : tr('units', 'ইউনিট')}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700">
+                    <div className="flex items-center justify-between text-ink-2">
                       <span>{tr('Subtotal:', 'উপমোট (Subtotal):')}</span>
                       <span className="font-mono tabular-nums font-semibold">
                         {formatCurrency(breakdown.subtotal, language)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700">
+                    <div className="flex items-center justify-between text-ink-2">
                       <span>{tr('Shipping:', 'পরিবহন খরচ:')}</span>
                       <span className="font-mono tabular-nums font-semibold">
                         {breakdown.shipping === 0
@@ -1100,24 +1100,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                           : formatCurrency(breakdown.shipping, language)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700">
+                    <div className="flex items-center justify-between text-ink-2">
                       <span>
                         {tr('Discount:', 'ছাড়:')}
                         {breakdown.couponApplied ? ` (${breakdown.couponCode})` : ''}
                       </span>
-                      <span className="font-mono tabular-nums font-semibold text-[#047857]">
+                      <span className="font-mono tabular-nums font-semibold text-leaf">
                         -{formatCurrency(breakdown.discount, language)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-700">
+                    <div className="flex items-center justify-between text-ink-2">
                       <span>{tr('Tax / VAT (5%):', 'ভ্যাট ও কর (৫%):')}</span>
                       <span className="font-mono tabular-nums font-semibold">
                         {formatCurrency(breakdown.tax, language)}
                       </span>
                     </div>
-                    <div className="pt-2.5 border-t border-[#10b981]/30 flex items-center justify-between text-sm font-bold text-slate-900">
+                    <div className="pt-2.5 border-t border-leaf/30 flex items-center justify-between text-sm font-bold text-ink">
                       <span>{tr('Grand Total:', 'সর্বমোট মূল্য:')}</span>
-                      <span className="font-mono tabular-nums text-base text-[#047857]">
+                      <span className="font-mono tabular-nums text-base text-leaf">
                         {formatCurrency(breakdown.grandTotal, language)}
                       </span>
                     </div>
@@ -1128,13 +1128,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
             {/* Drawer Footer */}
             {cartItems.length > 0 && (
-              <div className="p-4 sm:p-5 border-t border-[#dce7e0] bg-[#f7faf8] space-y-2.5">
-                <div className="flex items-center justify-between text-xs text-slate-600">
-                  <span className="inline-flex items-center gap-1.5 text-[#047857] font-semibold">
+              <div className="p-4 sm:p-5 border-t border-line bg-canvas space-y-2.5">
+                <div className="flex items-center justify-between text-xs text-ink-2">
+                  <span className="inline-flex items-center gap-1.5 text-leaf font-semibold">
                     <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                     {tr('Protected payment & instant PDF invoice', 'সুরক্ষিত পেমেন্ট ও তাৎক্ষণিক PDF ইনভয়েস')}
                   </span>
-                  <span className="font-mono font-bold text-slate-900">
+                  <span className="font-mono font-bold text-ink">
                     {formatCurrency(breakdown.grandTotal, language)}
                   </span>
                 </div>

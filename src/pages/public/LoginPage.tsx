@@ -60,14 +60,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#d1fae5]/35 via-[#f7faf8] to-white">
+    <div className="min-h-[calc(100vh-120px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-leaf-soft via-canvas to-surface">
       <div className="agri-card rounded-3xl max-w-4xl w-full overflow-hidden shadow-lg grid grid-cols-1 md:grid-cols-2">
         {/* Left: Form & Member Sign-In Options */}
-        <div className="p-6 sm:p-10 flex flex-col justify-between bg-white">
+        <div className="p-6 sm:p-10 flex flex-col justify-between bg-surface">
           <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]"
+              className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
             >
               <img
                 src="/agrihub-logo.png"
@@ -78,10 +78,10 @@ export default function LoginPage() {
             </Link>
 
             <div className="mt-7 sm:mt-8">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-xl sm:text-2xl display text-ink">
                 {tr('Sign In to AgriHub', 'অ্যাগ্রিহাবে সাইন ইন করুন')}
               </h1>
-              <p className="text-xs text-slate-600 mt-1">
+              <p className="text-xs text-ink-2 mt-1">
                 {tr(
                   "Access Bangladesh's Trusted Agricultural Trade Network",
                   'বাংলাদেশের বিশ্বস্ত কৃষি বাণিজ্য নেটওয়ার্কে প্রবেশ করুন'
@@ -92,21 +92,21 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2"
+                className="mt-4 p-3 bg-chili-soft border border-chili/35 text-chili rounded-xl text-xs flex items-center gap-2"
               >
-                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+                <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                 <span>{error}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4 text-xs">
               <div>
-                <label htmlFor="login-email" className="block text-slate-800 font-bold mb-1.5">
+                <label htmlFor="login-email" className="block text-ink font-bold mb-1.5">
                   {tr('Email Address', 'ইমেইল ঠিকানা')}
                 </label>
                 <div className="relative">
                   <Mail
-                    className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -123,12 +123,12 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="block text-slate-800 font-bold mb-1.5">
+                <label htmlFor="login-password" className="block text-ink font-bold mb-1.5">
                   {tr('Password', 'পাসওয়ার্ড')}
                 </label>
                 <div className="relative">
                   <Lock
-                    className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -145,7 +145,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" strokeWidth={1.75} />
@@ -157,15 +157,15 @@ export default function LoginPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1">
-                <label className="flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-ink-2 cursor-pointer">
                   <input
                     type="checkbox"
                     defaultChecked
-                    className="rounded border-slate-300 text-[#047857] focus:ring-[#10b981]"
+                    className="rounded border-line text-leaf focus:ring-leaf"
                   />
                   <span>{tr('Keep me signed in', 'লগইন ধরে রাখুন')}</span>
                 </label>
-                <Link to="/forgot-password" className="text-[#047857] font-semibold hover:underline">
+                <Link to="/forgot-password" className="text-leaf font-semibold hover:underline">
                   {tr('Need help signing in?', 'পাসওয়ার্ড ভুলে গেছেন?')}
                 </Link>
               </div>
@@ -182,8 +182,8 @@ export default function LoginPage() {
           </div>
 
           {/* Quick Member Selection (Public Roles Only) */}
-          <div className="mt-8 pt-4 border-t border-slate-100 text-xs">
-            <span className="text-[11px] font-bold text-slate-500 block mb-2.5 uppercase tracking-wider">
+          <div className="mt-8 pt-4 border-t border-line text-xs">
+            <span className="text-[11px] font-bold text-ink-3 block mb-2.5 uppercase tracking-wider">
               {tr('Quick Member Access', 'সদস্য অ্যাকাউন্ট নির্বাচন')}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
@@ -192,11 +192,11 @@ export default function LoginPage() {
                 onClick={() => setPreset('farmer@agrihub.local')}
                 className={`p-2.5 rounded-xl border text-left font-semibold transition flex items-center gap-2 ${
                   email === 'farmer@agrihub.local'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857]'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/45 border-[#dce7e0] text-slate-800'
+                    ? 'bg-leaf-soft border-leaf text-leaf'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink'
                 }`}
               >
-                <Sprout className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <Sprout className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{tr('Farmer', 'কৃষক')}</span>
               </button>
 
@@ -205,11 +205,11 @@ export default function LoginPage() {
                 onClick={() => setPreset('supplier@agrihub.local')}
                 className={`p-2.5 rounded-xl border text-left font-semibold transition flex items-center gap-2 ${
                   email === 'supplier@agrihub.local'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857]'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/45 border-[#dce7e0] text-slate-800'
+                    ? 'bg-leaf-soft border-leaf text-leaf'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink'
                 }`}
               >
-                <Truck className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <Truck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{tr('Transport', 'পরিবহন')}</span>
               </button>
 
@@ -218,25 +218,25 @@ export default function LoginPage() {
                 onClick={() => setPreset('buyer@agrihub.local')}
                 className={`p-2.5 rounded-xl border text-left font-semibold transition flex items-center gap-2 ${
                   email === 'buyer@agrihub.local'
-                    ? 'bg-[#d1fae5]/75 border-[#10b981] text-[#047857]'
-                    : 'bg-[#f7faf8] hover:bg-[#d1fae5]/45 border-[#dce7e0] text-slate-800'
+                    ? 'bg-leaf-soft border-leaf text-leaf'
+                    : 'bg-canvas hover:bg-leaf-soft border-line text-ink'
                 }`}
               >
-                <ShoppingBag className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+                <ShoppingBag className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{tr('Buyer', 'ক্রেতা')}</span>
               </button>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-center">
               <div>
-                <span className="text-slate-500">{tr('New to AgriHub?', 'অ্যাগ্রিহাবে নতুন?')} </span>
-                <Link to="/register" className="text-[#047857] font-bold hover:underline">
+                <span className="text-ink-3">{tr('New to AgriHub?', 'অ্যাগ্রিহাবে নতুন?')} </span>
+                <Link to="/register" className="text-leaf font-bold hover:underline">
                   {tr('Create an Account', 'নতুন অ্যাকাউন্ট খুলুন')}
                 </Link>
               </div>
               <Link
                 to="/admin/dashboard"
-                className="text-[11px] font-bold text-[#047857] hover:underline inline-flex items-center gap-1"
+                className="text-[11px] font-bold text-leaf hover:underline inline-flex items-center gap-1"
               >
                 <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{tr('Admin Console', 'অ্যাডমিন কনসোল')}</span>
@@ -246,24 +246,24 @@ export default function LoginPage() {
         </div>
 
         {/* Right: Trade Network Showcase */}
-        <div className="hidden md:block relative bg-[#047857] overflow-hidden">
+        <div className="hidden md:block relative bg-leaf overflow-hidden">
           <img
             src={coldchainShowcaseImg}
             alt={tr('Fresh agricultural harvest storage and transport', 'তাজা কৃষিপণ্য সংরক্ষণ ও পরিবহন')}
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-90"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/25 to-transparent" />
 
-          <div className="absolute bottom-8 left-8 right-8 p-5 rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 shadow-xl space-y-2">
-            <div className="flex items-center gap-2 text-[#047857] text-xs font-bold uppercase tracking-wider">
+          <div className="absolute bottom-8 left-8 right-8 p-5 rounded-2xl bg-surface/95 backdrop-blur-md border border-surface/80 shadow-xl space-y-2">
+            <div className="flex items-center gap-2 text-leaf text-xs font-bold uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{tr('Verified Agricultural Trade', 'যাচাইকৃত কৃষি বাণিজ্য')}</span>
             </div>
-            <div className="text-base font-bold text-slate-900 leading-snug">
+            <div className="text-base font-bold text-ink leading-snug">
               {tr("Bangladesh's Trusted Agricultural Trade Network", 'বাংলাদেশের বিশ্বস্ত কৃষি বাণিজ্য নেটওয়ার্ক')}
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               {tr(
                 'Connecting vetted farmers, regional storage hubs, refrigerated carriers, and buyers with reliable nationwide delivery.',
                 'যাচাইকৃত কৃষক, আঞ্চলিক হিমাগার, কোল্ড-চেইন পরিবহন ও ক্রেতাদের নিরাপদ ডেলিভারির মাধ্যমে যুক্ত করছে।'

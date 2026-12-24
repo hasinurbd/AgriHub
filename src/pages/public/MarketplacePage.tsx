@@ -256,7 +256,7 @@ export default function MarketplacePage() {
   }, [filteredProducts, currentPage]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans transition-colors">
       {/* Toast */}
       {toast && (
         <div
@@ -264,15 +264,15 @@ export default function MarketplacePage() {
           aria-live="polite"
           className="fixed top-20 right-4 left-4 sm:left-auto z-50 agri-card flex items-center gap-3 px-4 py-3 shadow-lg text-sm font-medium max-w-md"
         >
-          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'info' && <RefreshCw className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />}
-          <span className="text-[var(--text-primary)] text-xs sm:text-sm">{toast.message}</span>
+          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
+          {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />}
+          {toast.type === 'info' && <RefreshCw className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
+          <span className="text-ink text-xs sm:text-sm">{toast.message}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
             aria-label={tr('Dismiss notification', 'বিজ্ঞপ্তি বন্ধ করুন')}
-            className="ml-auto text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded"
+            className="ml-auto text-ink-3 hover:text-ink p-1 rounded"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -280,18 +280,18 @@ export default function MarketplacePage() {
       )}
 
       {/* Marketplace Header & Category Cards */}
-      <div className="bg-gradient-to-b from-[#d1fae5]/45 to-[var(--bg-surface)] dark:from-[#0b2318] dark:to-[var(--bg-surface)] border-b border-[var(--border-subtle)] py-8 px-3 sm:px-6 lg:px-8">
+      <div className="bg-gradient-to-b from-leaf-soft to-surface border-b border-line py-8 px-3 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider mb-1">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-leaf uppercase tracking-wider mb-1">
                 <Store className="w-4 h-4" strokeWidth={1.75} />
                 <span>{tr("Bangladesh's Verified Agricultural Marketplace", 'বাংলাদেশের যাচাইকৃত কৃষি মার্কেটপ্লেস')}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl display text-ink">
                 {tr('Fresh Harvest Marketplace', 'তাজা কৃষিপণ্য মার্কেটপ্লেস')}
               </h1>
-              <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
+              <p className="text-xs sm:text-sm text-ink-2 mt-1 max-w-2xl">
                 {tr(
                   'Buy fresh fruits, grains, dairy, oils, and vegetables directly from verified Bangladeshi farmers with quality assurance and cold-chain protection.',
                   'মানের নিশ্চয়তা ও কোল্ড-চেইন সুরক্ষাসহ সরাসরি যাচাইকৃত বাংলাদেশি কৃষকদের কাছ থেকে তাজা ফল, চাল, দুগ্ধ, তেল ও সবজি সংগ্রহ করুন।'
@@ -306,7 +306,7 @@ export default function MarketplacePage() {
               className="agri-btn agri-btn-secondary self-start md:self-auto"
             >
               <RefreshCw
-                className={`w-4 h-4 text-[#047857] dark:text-[#10b981] ${loading ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 text-leaf ${loading ? 'animate-spin' : ''}`}
                 strokeWidth={1.75}
               />
               <span>{loading ? tr('Refreshing...', 'হালনাগাদ হচ্ছে...') : tr('Refresh Produce', 'পণ্য হালনাগাদ করুন')}</span>
@@ -318,25 +318,25 @@ export default function MarketplacePage() {
             <button
               type="button"
               onClick={() => updateCategoryFilter('all')}
-              className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981] ${
+              className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf ${
                 selectedCategory === 'all'
-                  ? 'bg-[#047857] dark:bg-[#10b981] text-white dark:text-[#042419] border-[#047857] dark:border-[#10b981] shadow-md'
-                  : 'agri-card agri-card-interactive text-[var(--text-primary)]'
+                  ? 'bg-leaf text-on-leaf border-leaf shadow-md'
+                  : 'agri-card agri-card-interactive text-ink'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                     selectedCategory === 'all'
-                      ? 'bg-white/15 dark:bg-[#042419]/15 text-white dark:text-[#042419]'
-                      : 'bg-[#d1fae5]/75 dark:bg-[#047857]/25 text-[#047857] dark:text-[#10b981]'
+                      ? 'bg-surface/15 text-on-leaf '
+                      : 'bg-leaf-soft text-leaf '
                   }`}
                 >
                   <Boxes className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <span
                   className={`text-[11px] font-mono font-bold ${
-                    selectedCategory === 'all' ? 'text-[#d1fae5] dark:text-[#042419]' : 'text-[var(--text-muted)]'
+                    selectedCategory === 'all' ? 'text-on-leaf ' : 'text-ink-3'
                   }`}
                 >
                   {formatNumber(products.length, language)}
@@ -346,7 +346,7 @@ export default function MarketplacePage() {
                 <div className="font-bold text-xs">{tr('All Produce', 'সব কৃষিপণ্য')}</div>
                 <div
                   className={`text-[10px] mt-0.5 ${
-                    selectedCategory === 'all' ? 'text-[#d1fae5] dark:text-[#042419]/80' : 'text-[var(--text-muted)]'
+                    selectedCategory === 'all' ? 'text-on-leaf ' : 'text-ink-3'
                   }`}
                 >
                   {tr('View full catalog', 'সকল ব্যাচ দেখুন')}
@@ -362,25 +362,25 @@ export default function MarketplacePage() {
                   key={cat.id}
                   type="button"
                   onClick={() => updateCategoryFilter(cat.name)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981] ${
+                  className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf ${
                     isSelected
-                      ? 'bg-[#047857] dark:bg-[#10b981] text-white dark:text-[#042419] border-[#047857] dark:border-[#10b981] shadow-md'
-                      : 'agri-card agri-card-interactive text-[var(--text-primary)]'
+                      ? 'bg-leaf text-on-leaf border-leaf shadow-md'
+                      : 'agri-card agri-card-interactive text-ink'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                         isSelected
-                          ? 'bg-white/15 dark:bg-[#042419]/15 text-white dark:text-[#042419]'
-                          : 'bg-[#d1fae5]/75 dark:bg-[#047857]/25 text-[#047857] dark:text-[#10b981]'
+                          ? 'bg-surface/15 text-on-leaf '
+                          : 'bg-leaf-soft text-leaf '
                       }`}
                     >
                       {renderCategoryIcon(cat.name, 'w-4 h-4')}
                     </div>
                     <span
                       className={`text-[11px] font-mono font-bold ${
-                        isSelected ? 'text-[#d1fae5] dark:text-[#042419]' : 'text-[var(--text-muted)]'
+                        isSelected ? 'text-on-leaf ' : 'text-ink-3'
                       }`}
                     >
                       {formatNumber(count, language)}
@@ -392,7 +392,7 @@ export default function MarketplacePage() {
                     </div>
                     <div
                       className={`text-[10px] mt-0.5 line-clamp-1 ${
-                        isSelected ? 'text-[#d1fae5] dark:text-[#042419]/80' : 'text-[var(--text-muted)]'
+                        isSelected ? 'text-on-leaf ' : 'text-ink-3'
                       }`}
                     >
                       {translateCategoryDescription(cat.name, cat.description, language)}
@@ -404,13 +404,13 @@ export default function MarketplacePage() {
           </div>
 
           {/* Search & Sort Controls */}
-          <div className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div className="pt-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-6 relative">
               <label htmlFor="market-search" className="sr-only">
                 {tr('Search produce', 'পণ্য খুঁজুন')}
               </label>
               <Search
-                className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+                className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -420,14 +420,14 @@ export default function MarketplacePage() {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder={tr('Search crop, farmer name, batch code, or district...', 'ফসলের নাম, কৃষক, ব্যাচ কোড বা জেলা খুঁজুন...')}
-                className="agri-input bg-[var(--bg-surface)] pl-9 pr-8"
+                className="agri-input bg-surface pl-9 pr-8"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={tr('Clear search', 'অনুসন্ধান মুছুন')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
                 >
                   <X className="w-4 h-4" strokeWidth={1.75} />
                 </button>
@@ -442,7 +442,7 @@ export default function MarketplacePage() {
                 id="market-sort"
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
-                className="agri-input bg-[var(--bg-surface)] font-medium"
+                className="agri-input bg-surface font-medium"
               >
                 <option value="newest">{tr('Newest Harvest First', 'সর্বশেষ সংগৃহীত ফসল')}</option>
                 <option value="price_asc">{tr('Price: Low to High', 'দাম: কম থেকে বেশি')}</option>
@@ -452,14 +452,14 @@ export default function MarketplacePage() {
             </div>
 
             <div className="md:col-span-3 flex items-center md:justify-end">
-              <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs text-[#047857] dark:text-[#d1fae5] bg-[#d1fae5]/55 dark:bg-[#047857]/25 border border-[#10b981]/30 px-3.5 py-2.5 rounded-xl w-full md:w-auto justify-center md:justify-start">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs text-leaf bg-leaf-soft border border-leaf/30 px-3.5 py-2.5 rounded-xl w-full md:w-auto justify-center md:justify-start">
                 <input
                   type="checkbox"
                   checked={organicOnly}
                   onChange={e => updateOrganicFilter(e.target.checked)}
-                  className="rounded border-[#10b981] text-[#047857] focus:ring-[#10b981]"
+                  className="rounded border-leaf text-leaf focus:ring-leaf"
                 />
-                <Leaf className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                <Leaf className="w-4 h-4 text-leaf " strokeWidth={1.75} />
                 <span>{tr('Certified Organic Only', 'শুধু অর্গানিক পণ্য')}</span>
               </label>
             </div>
@@ -469,13 +469,13 @@ export default function MarketplacePage() {
 
       {/* Main Product Grid */}
       <div className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] pb-3 border-b border-[var(--border-subtle)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2 pb-3 border-b border-line">
           <div>
             {tr('Showing', 'প্রদর্শিত হচ্ছে')}{' '}
-            <strong className="text-[var(--text-primary)] font-mono">{formatNumber(filteredProducts.length, language)}</strong>{' '}
+            <strong className="text-ink font-mono">{formatNumber(filteredProducts.length, language)}</strong>{' '}
             {tr('verified harvest lots ready for delivery', 'টি যাচাইকৃত ফসলের ব্যাচ ডেলিভারির জন্য প্রস্তুত')}
           </div>
-          <div className="flex items-center gap-1.5 text-[#047857] dark:text-[#10b981] font-semibold">
+          <div className="flex items-center gap-1.5 text-leaf font-semibold">
             <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>{tr('Quality checked & cold-chain protected', 'মান যাচাইকৃত ও কোল্ড-চেইন সুরক্ষিত')}</span>
           </div>
@@ -497,23 +497,23 @@ export default function MarketplacePage() {
                   >
                     <div>
                       {/* Clean Agricultural Top Strip (Zero Pill Clutter) */}
-                      <div className="px-5 py-3.5 bg-[#d1fae5]/35 dark:bg-[#047857]/20 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
-                          {renderCategoryIcon(product.category, 'w-4 h-4 text-[#047857] dark:text-[#10b981]')}
+                      <div className="px-5 py-3.5 bg-leaf-soft border-b border-line flex items-center justify-between gap-2 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-ink">
+                          {renderCategoryIcon(product.category, 'w-4 h-4 text-leaf ')}
                           <span>{translateCategoryName(product.category, language)}</span>
                         </span>
 
-                        <div className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] font-semibold">
+                        <div className="inline-flex items-center gap-1.5 text-ink-2 font-semibold">
                           {isFeatured && (
-                            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                              <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                            <span className="inline-flex items-center gap-1 text-grain ">
+                              <Star className="w-3 h-3 fill-grain text-grain" />
                               <span>{tr('Featured', 'নির্বাচিত')}</span>
                             </span>
                           )}
                           {isFeatured && (product.isOrganic || true) && <span aria-hidden="true">·</span>}
                           {product.isOrganic && (
                             <>
-                              <span className="inline-flex items-center gap-1 text-[#047857] dark:text-[#10b981]">
+                              <span className="inline-flex items-center gap-1 text-leaf ">
                                 <Leaf className="w-3.5 h-3.5" strokeWidth={1.75} />
                                 <span>{tr('Organic', 'অর্গানিক')}</span>
                               </span>
@@ -521,14 +521,14 @@ export default function MarketplacePage() {
                             </>
                           )}
                           <span className="inline-flex items-center gap-1 font-mono">
-                            <Thermometer className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                            <Thermometer className="w-3.5 h-3.5 text-leaf " strokeWidth={1.75} />
                             {product.storageTempCelsius}°C
                           </span>
                         </div>
                       </div>
 
                       {product.imageUrl && (
-                        <div className="aspect-[16/9] w-full bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] overflow-hidden">
+                        <div className="aspect-[16/9] w-full bg-sunken border-b border-line overflow-hidden">
                           <img
                             src={product.imageUrl}
                             alt={product.title}
@@ -540,51 +540,51 @@ export default function MarketplacePage() {
                       )}
 
                       <div className="p-5 space-y-3">
-                        <h3 className="font-bold text-[var(--text-primary)] text-base group-hover:text-[#047857] dark:group-hover:text-[#10b981] transition leading-snug">
+                        <h3 className="font-bold text-ink text-base group-hover:text-leaf transition leading-snug">
                           {product.title}
                         </h3>
 
                         {/* Clean Unboxed Metadata */}
-                        <div className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+                        <div className="space-y-1.5 text-xs text-ink-2">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                            <span className="inline-flex items-center gap-1 font-mono text-[#047857] dark:text-[#10b981] font-semibold">
+                            <span className="inline-flex items-center gap-1 font-mono text-leaf font-semibold">
                               <Tag className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>{product.batchNumber}</span>
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#047857] dark:text-[#10b981]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-leaf ">
                               <BadgeCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>{tr('Verified Farmer', 'যাচাইকৃত কৃষক')}</span>
                             </span>
                           </div>
 
                           <div className="flex items-center gap-2 pt-0.5">
-                            <MapPin className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                            <MapPin className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
                             <span className="truncate">{product.farmLocation}</span>
                           </div>
 
                           <div className="flex items-center gap-2 text-[11px]">
-                            <Sprout className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
-                            <span className="truncate font-semibold text-[var(--text-primary)]">
+                            <Sprout className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
+                            <span className="truncate font-semibold text-ink">
                               {product.farmerName}
                             </span>
                           </div>
                         </div>
 
                         {/* Harvest & Freshness Dates */}
-                        <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2 text-[11px] text-[var(--text-secondary)]">
+                        <div className="pt-3 border-t border-line grid grid-cols-2 gap-2 text-[11px] text-ink-2">
                           <div className="flex items-start gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)] mt-0.5 shrink-0" strokeWidth={1.75} />
+                            <Calendar className="w-3.5 h-3.5 text-ink-3 mt-0.5 shrink-0" strokeWidth={1.75} />
                             <div>
-                              <span className="block text-[var(--text-muted)]">{tr('Harvested', 'সংগ্রহের তারিখ')}</span>
-                              <span className="font-medium text-[var(--text-primary)]">{product.harvestDate}</span>
+                              <span className="block text-ink-3">{tr('Harvested', 'সংগ্রহের তারিখ')}</span>
+                              <span className="font-medium text-ink">{product.harvestDate}</span>
                             </div>
                           </div>
                           <div className="flex items-start gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-[var(--text-muted)] mt-0.5 shrink-0" strokeWidth={1.75} />
+                            <Clock className="w-3.5 h-3.5 text-ink-3 mt-0.5 shrink-0" strokeWidth={1.75} />
                             <div>
-                              <span className="block text-[var(--text-muted)]">{tr('Best Before', 'মেয়াদ সীমা')}</span>
-                              <span className="font-medium text-[var(--text-primary)]">{product.expiryDate}</span>
+                              <span className="block text-ink-3">{tr('Best Before', 'মেয়াদ সীমা')}</span>
+                              <span className="font-medium text-ink">{product.expiryDate}</span>
                             </div>
                           </div>
                         </div>
@@ -592,13 +592,13 @@ export default function MarketplacePage() {
                         {/* Stock Indicator */}
                         <div className="pt-1 space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[var(--text-secondary)] flex items-center gap-1.5">
+                            <span className="text-ink-2 flex items-center gap-1.5">
                               {isOutOfStock ? (
-                                <AlertTriangle className="w-3.5 h-3.5 text-red-500" strokeWidth={1.75} />
+                                <AlertTriangle className="w-3.5 h-3.5 text-chili" strokeWidth={1.75} />
                               ) : isLowStock ? (
-                                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" strokeWidth={1.75} />
+                                <Clock className="w-3.5 h-3.5 text-grain " strokeWidth={1.75} />
                               ) : (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#10b981]" strokeWidth={1.75} />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                               )}
                               <span>
                                 {isOutOfStock
@@ -608,16 +608,16 @@ export default function MarketplacePage() {
                                   : tr('In Stock', 'পর্যাপ্ত মজুত')}
                               </span>
                             </span>
-                            <span className="font-mono font-bold text-[var(--text-primary)]">
+                            <span className="font-mono font-bold text-ink">
                               {isOutOfStock
                                 ? formatNumber(0, language)
                                 : `${formatNumber(product.quantityAvailable, language)} ${product.unitType}`}
                             </span>
                           </div>
-                          <div className="w-full bg-[var(--bg-surface-muted)] rounded-full h-1.5 overflow-hidden">
+                          <div className="w-full bg-sunken rounded-full h-1.5 overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
-                                isOutOfStock ? 'bg-red-500' : isLowStock ? 'bg-amber-500' : 'bg-[#047857] dark:bg-[#10b981]'
+                                isOutOfStock ? 'bg-chili' : isLowStock ? 'bg-grain' : 'bg-leaf '
                               }`}
                               style={{ width: `${Math.max(5, stockPercentage)}%` }}
                             />
@@ -627,14 +627,14 @@ export default function MarketplacePage() {
                     </div>
 
                     {/* Pricing & Standardized Action Footer */}
-                    <div className="px-5 py-4 bg-[var(--bg-surface-muted)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-2.5">
+                    <div className="px-5 py-4 bg-sunken border-t border-line flex items-center justify-between gap-2.5">
                       <div className="min-w-0">
-                        <div className="text-[10px] text-[var(--text-muted)] uppercase font-bold tracking-wider">
+                        <div className="text-[10px] text-ink-3 uppercase font-bold tracking-wider">
                           {tr('Trade Price', 'নির্ধারিত দর')}
                         </div>
-                        <div className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] font-mono truncate">
+                        <div className="text-base sm:text-lg font-extrabold text-ink font-mono truncate">
                           {formatCurrency(product.unitPrice, language)}
-                          <span className="text-xs font-normal text-[var(--text-muted)] font-sans">/{product.unitType}</span>
+                          <span className="text-xs font-normal text-ink-3 font-sans">/{product.unitType}</span>
                         </div>
                       </div>
 
@@ -646,7 +646,7 @@ export default function MarketplacePage() {
                           className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
                           title={tr('Origin & Quality Card', 'উৎস ও মান সনদ')}
                         >
-                          <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                          <ShieldCheck className="w-4 h-4 text-leaf " strokeWidth={1.75} />
                         </button>
 
                         <button
@@ -657,7 +657,7 @@ export default function MarketplacePage() {
                           title={tr('Add to Trade Cart', 'কার্টে যোগ করুন')}
                           className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
                         >
-                          <ShoppingCart className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                          <ShoppingCart className="w-4 h-4 text-leaf " strokeWidth={1.75} />
                         </button>
 
                         <button
@@ -677,10 +677,10 @@ export default function MarketplacePage() {
             </div>
 
             {totalPages > 1 && (
-              <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] text-xs">
-                <span className="text-[var(--text-secondary)]">
-                  {tr('Page', 'পৃষ্ঠা')} <strong className="text-[var(--text-primary)] font-mono">{formatNumber(currentPage, language)}</strong>{' '}
-                  {tr('of', 'এর মধ্যে')} <strong className="text-[var(--text-primary)] font-mono">{formatNumber(totalPages, language)}</strong>
+              <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line text-xs">
+                <span className="text-ink-2">
+                  {tr('Page', 'পৃষ্ঠা')} <strong className="text-ink font-mono">{formatNumber(currentPage, language)}</strong>{' '}
+                  {tr('of', 'এর মধ্যে')} <strong className="text-ink font-mono">{formatNumber(totalPages, language)}</strong>
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
@@ -698,8 +698,8 @@ export default function MarketplacePage() {
                       onClick={() => setCurrentPage(page)}
                       className={`w-9 h-9 rounded-xl font-mono font-bold transition cursor-pointer ${
                         currentPage === page
-                          ? 'bg-[#047857] dark:bg-[#10b981] text-white dark:text-[#042419]'
-                          : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[#d1fae5]/45 dark:hover:bg-[#10b981]/15'
+                          ? 'bg-leaf text-on-leaf '
+                          : 'bg-surface border border-line text-ink hover:bg-leaf-soft '
                       }`}
                     >
                       {formatNumber(page, language)}
@@ -719,13 +719,13 @@ export default function MarketplacePage() {
           </>
         ) : (
           <div className="agri-card p-10 sm:p-12 text-center space-y-3">
-            <div className="w-12 h-12 bg-[#d1fae5] dark:bg-[#047857]/30 text-[#047857] dark:text-[#10b981] rounded-full flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 bg-leaf-soft text-leaf rounded-full flex items-center justify-center mx-auto">
               <Sprout className="w-6 h-6" strokeWidth={1.75} />
             </div>
-            <h3 className="font-bold text-[var(--text-primary)] text-base">
+            <h3 className="font-bold text-ink text-base">
               {tr('No Matching Harvest Lots', 'কোনো মিল পাওয়া যায়নি')}
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+            <p className="text-xs text-ink-2 max-w-sm mx-auto">
               {tr(
                 "We couldn't find produce matching your current search or category selection.",
                 'আপনার অনুসন্ধান বা নির্বাচিত বিভাগের সাথে কোনো ফসলের মিল পাওয়া যায়নি।'
@@ -752,56 +752,56 @@ export default function MarketplacePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="market-origin-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-night/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
         >
           <div className="agri-card max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#d1fae5] dark:bg-[#047857]/30 text-[#047857] dark:text-[#10b981] flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-leaf-soft text-leaf flex items-center justify-center font-bold">
                   <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h3 id="market-origin-modal-title" className="font-bold text-[var(--text-primary)] text-sm leading-tight">
+                  <h3 id="market-origin-modal-title" className="font-bold text-ink text-sm leading-tight">
                     {tr('Product Origin & Quality Card', 'পণ্যের উৎস ও মান সনদ')}
                   </h3>
-                  <div className="font-mono text-[11px] text-[#047857] dark:text-[#10b981]">{inspectLot.batchNumber}</div>
+                  <div className="font-mono text-[11px] text-leaf ">{inspectLot.batchNumber}</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectLot(null)}
                 aria-label={tr('Close origin details', 'তথ্য বন্ধ করুন')}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-lg hover:bg-[var(--bg-surface-muted)] transition"
+                className="text-ink-3 hover:text-ink p-1.5 rounded-lg hover:bg-sunken transition"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-subtle)] rounded-xl space-y-2">
+              <div className="p-3.5 bg-sunken border border-line rounded-xl space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Product Name:', 'পণ্যের নাম:')}</span>
-                  <span className="font-bold text-[var(--text-primary)] text-right">{inspectLot.title}</span>
+                  <span className="text-ink-3">{tr('Product Name:', 'পণ্যের নাম:')}</span>
+                  <span className="font-bold text-ink text-right">{inspectLot.title}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}</span>
-                  <span className="font-semibold text-[var(--text-primary)] text-right">{inspectLot.farmerName}</span>
+                  <span className="text-ink-3">{tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}</span>
+                  <span className="font-semibold text-ink text-right">{inspectLot.farmerName}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Farm Location:', 'খামারের অবস্থান:')}</span>
-                  <span className="text-[var(--text-secondary)] text-right">{inspectLot.farmLocation}</span>
+                  <span className="text-ink-3">{tr('Farm Location:', 'খামারের অবস্থান:')}</span>
+                  <span className="text-ink-2 text-right">{inspectLot.farmLocation}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Harvest Date:', 'সংগ্রহের তারিখ:')}</span>
-                  <span className="font-mono text-[var(--text-primary)]">{inspectLot.harvestDate}</span>
+                  <span className="text-ink-3">{tr('Harvest Date:', 'সংগ্রহের তারিখ:')}</span>
+                  <span className="font-mono text-ink">{inspectLot.harvestDate}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Storage Temp:', 'সংরক্ষণ তাপমাত্রা:')}</span>
-                  <span className="font-mono font-bold text-[#047857] dark:text-[#10b981]">{inspectLot.storageTempCelsius}°C</span>
+                  <span className="text-ink-3">{tr('Storage Temp:', 'সংরক্ষণ তাপমাত্রা:')}</span>
+                  <span className="font-mono font-bold text-leaf ">{inspectLot.storageTempCelsius}°C</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Growing Standard:', 'উৎপাদন মান:')}</span>
-                  <span className="font-semibold text-[#047857] dark:text-[#10b981]">
+                  <span className="text-ink-3">{tr('Growing Standard:', 'উৎপাদন মান:')}</span>
+                  <span className="font-semibold text-leaf ">
                     {inspectLot.isOrganic
                       ? tr('Certified Organic', 'সার্টিফাইড অর্গানিক')
                       : tr('Farm-Fresh Standard', 'স্বাভাবিক মানসম্মত')}
@@ -809,9 +809,9 @@ export default function MarketplacePage() {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-[#d1fae5]/45 dark:bg-[#047857]/20 border border-[#10b981]/30 rounded-xl text-[11px] text-[#047857] dark:text-[#d1fae5] space-y-1">
+              <div className="p-3.5 bg-leaf-soft border border-leaf/30 rounded-xl text-[11px] text-leaf space-y-1">
                 <div className="font-bold flex items-center gap-1.5">
-                  <BadgeCheck className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                  <BadgeCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Verified Quality Record', 'যাচাইকৃত মানের রেকর্ড')}</span>
                 </div>
                 <p className="opacity-90 leading-relaxed">

@@ -214,19 +214,19 @@ export default function AgriAssistantWidget() {
           role="dialog"
           aria-modal="false"
           aria-label={tr('AgriHub Agricultural Assistant', 'অ্যাগ্রিহাব কৃষি সহায়ক')}
-          className="mb-2.5 w-[calc(100vw-2rem)] sm:w-80 max-h-[410px] bg-white rounded-2xl shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+          className="mb-2.5 w-[calc(100vw-2rem)] sm:w-80 max-h-[410px] bg-surface rounded-2xl shadow-2xl border border-line flex flex-col overflow-hidden"
         >
           {/* Compact Header */}
-          <div className="bg-[#047857] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="bg-leaf text-on-leaf px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <Sprout className="w-3.5 h-3.5 text-[#d1fae5]" strokeWidth={1.75} />
+              <div className="w-7 h-7 rounded-lg bg-surface/15 border border-surface/20 flex items-center justify-center shrink-0">
+                <Sprout className="w-3.5 h-3.5 text-on-leaf" strokeWidth={1.75} />
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-extrabold truncate">
                   {tr('AgriHub Assistant', 'কৃষি সহায়ক')}
                 </div>
-                <div className="text-[10px] text-[#d1fae5] truncate">
+                <div className="text-[10px] text-on-leaf truncate">
                   {tr('Quick produce & trade help', 'পণ্য ও বাণিজ্য সহায়তা')}
                 </div>
               </div>
@@ -236,7 +236,7 @@ export default function AgriAssistantWidget() {
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold flex items-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="px-2 py-1 rounded-lg bg-surface/15 hover:bg-surface/25 text-[10px] font-bold flex items-center gap-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-surface"
                 title={tr('Switch to বাংলা', 'Switch to English')}
               >
                 <Globe className="w-3 h-3" strokeWidth={1.75} />
@@ -246,7 +246,7 @@ export default function AgriAssistantWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={tr('Close assistant', 'সহায়ক বন্ধ করুন')}
-                className="p-1 rounded-lg hover:bg-white/20 text-[#d1fae5] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="p-1 rounded-lg hover:bg-surface/20 text-on-leaf transition focus:outline-none focus-visible:ring-2 focus-visible:ring-surface"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -256,12 +256,12 @@ export default function AgriAssistantWidget() {
           {/* Messages */}
           <div
             ref={listRef}
-            className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#f7faf8] min-h-[160px] max-h-[240px]"
+            className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-canvas min-h-[160px] max-h-[240px]"
           >
             {messages.length === 0 ? (
               <div className="space-y-2.5">
-                <div className="bg-white border border-[var(--border-subtle)] rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed">
-                  <div className="font-bold text-[#047857] mb-0.5">
+                <div className="bg-surface border border-line rounded-xl p-3 text-[11px] text-ink-2 leading-relaxed">
+                  <div className="font-bold text-leaf mb-0.5">
                     {tr('Welcome to AgriHub Assistant', 'অ্যাগ্রিহাব কৃষি সহায়কে স্বাগতম')}
                   </div>
                   <p>
@@ -280,9 +280,9 @@ export default function AgriAssistantWidget() {
                         key={idx}
                         type="button"
                         onClick={() => sendMessage(q.prompt)}
-                        className="text-left p-2 rounded-xl bg-white hover:bg-[#d1fae5]/45 border border-[var(--border-subtle)] hover:border-[#10b981] text-[11px] font-semibold text-slate-700 hover:text-[#047857] transition flex items-center gap-1.5"
+                        className="text-left p-2 rounded-xl bg-surface hover:bg-leaf-soft border border-line hover:border-leaf text-[11px] font-semibold text-ink-2 hover:text-leaf transition flex items-center gap-1.5"
                       >
-                        <Icon className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
+                        <Icon className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
                         <span className="truncate">{q.label}</span>
                       </button>
                     );
@@ -300,14 +300,14 @@ export default function AgriAssistantWidget() {
                   <div
                     className={`max-w-[88%] rounded-xl px-3 py-2 text-[11px] leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-[#047857] text-white font-medium rounded-br-xs'
+                        ? 'bg-leaf text-on-leaf font-medium rounded-br-xs'
                         : msg.error
-                        ? 'bg-amber-50 border border-amber-200 text-amber-950 rounded-bl-xs'
-                        : 'bg-white border border-[var(--border-subtle)] text-slate-800 rounded-bl-xs'
+                        ? 'bg-grain-soft border border-grain/35 text-grain rounded-bl-xs'
+                        : 'bg-surface border border-line text-ink rounded-bl-xs'
                     }`}
                   >
                     {msg.error && (
-                      <div className="flex items-center gap-1 font-bold text-amber-800 mb-0.5">
+                      <div className="flex items-center gap-1 font-bold text-grain mb-0.5">
                         <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                         <span>{tr('Notice', 'বার্তা')}</span>
                       </div>
@@ -322,15 +322,15 @@ export default function AgriAssistantWidget() {
                           key={p.id}
                           to={`/marketplace?search=${encodeURIComponent(p.title.split(' ')[0])}`}
                           onClick={() => setOpen(false)}
-                          className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[var(--border-subtle)] hover:border-[#10b981] text-[11px] transition"
+                          className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface border border-line hover:border-leaf text-[11px] transition"
                         >
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900 truncate">{p.title}</div>
-                            <div className="text-slate-500">
+                            <div className="font-bold text-ink truncate">{p.title}</div>
+                            <div className="text-ink-3">
                               {formatCurrency(p.unitPrice, language)}/{p.unitType}
                             </div>
                           </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
+                          <ArrowRight className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
                         </Link>
                       ))}
                     </div>
@@ -340,8 +340,8 @@ export default function AgriAssistantWidget() {
             )}
 
             {loading && (
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-white border border-[var(--border-subtle)] rounded-xl px-2.5 py-1.5 w-fit">
-                <RefreshCw className="w-3.5 h-3.5 text-[#047857] animate-spin" strokeWidth={1.75} />
+              <div className="flex items-center gap-1.5 text-[11px] text-ink-2 bg-surface border border-line rounded-xl px-2.5 py-1.5 w-fit">
+                <RefreshCw className="w-3.5 h-3.5 text-leaf animate-spin" strokeWidth={1.75} />
                 <span>{tr('Thinking...', 'উত্তর তৈরি হচ্ছে...')}</span>
               </div>
             )}
@@ -350,7 +350,7 @@ export default function AgriAssistantWidget() {
               <button
                 type="button"
                 onClick={() => sendMessage(lastFailedPrompt)}
-                className="text-[11px] font-bold text-[#047857] hover:underline inline-flex items-center gap-1"
+                className="text-[11px] font-bold text-leaf hover:underline inline-flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" strokeWidth={1.75} />
                 <span>{tr('Retry', 'আবার চেষ্টা করুন')}</span>
@@ -359,22 +359,22 @@ export default function AgriAssistantWidget() {
           </div>
 
           {/* Compact Footer Quick Links & Input */}
-          <div className="border-t border-[var(--border-subtle)] bg-white p-2.5 space-y-2 shrink-0">
-            <div className="flex items-center justify-between text-[11px] text-slate-600 px-0.5">
+          <div className="border-t border-line bg-surface p-2.5 space-y-2 shrink-0">
+            <div className="flex items-center justify-between text-[11px] text-ink-2 px-0.5">
               <Link
                 to="/marketplace"
                 onClick={() => setOpen(false)}
-                className="hover:text-[#047857] font-semibold inline-flex items-center gap-1 transition"
+                className="hover:text-leaf font-semibold inline-flex items-center gap-1 transition"
               >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+                <ShoppingBag className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                 <span>{tr('Marketplace', 'মার্কেটপ্লেস')}</span>
               </Link>
               <Link
                 to="/contact"
                 onClick={() => setOpen(false)}
-                className="hover:text-[#047857] font-semibold inline-flex items-center gap-1 transition"
+                className="hover:text-leaf font-semibold inline-flex items-center gap-1 transition"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+                <HelpCircle className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                 <span>{tr('Trade Support', 'বাণিজ্য সহায়তা')}</span>
               </Link>
             </div>
@@ -408,7 +408,7 @@ export default function AgriAssistantWidget() {
         aria-expanded={open}
         aria-label={tr('Open AgriHub Assistant', 'অ্যাগ্রিহাব কৃষি সহায়ক খুলুন')}
         title={tr('AgriHub Assistant', 'কৃষি সহায়ক')}
-        className="ml-auto w-11 h-11 rounded-full bg-[#047857] hover:bg-[#065f46] text-white shadow-lg border border-[#10b981]/40 flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981] focus-visible:ring-offset-2"
+        className="ml-auto w-11 h-11 rounded-full bg-leaf hover:bg-leaf text-on-leaf shadow-lg border border-leaf/40 flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2"
       >
         {open ? (
           <X className="w-5 h-5" strokeWidth={1.75} />

@@ -1,6 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 
-export type Theme = 'light';
+export type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
   theme: Theme;
@@ -11,35 +11,32 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+/* index.html reads the same key before the first paint. */
 const THEME_STORAGE_KEY = 'agrihub_theme';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    try {
-      localStorage.removeItem(THEME_STORAGE_KEY);
-    } catch {
-      // Ignore storage failure
-    }
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      root.classList.remove('dark');
-      root.style.colorScheme = 'light';
-    }
-  }, []);
+  const [theme, setThemeState] = useState<Theme>(() =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+  );
 
-  const setTheme = useCallback(() => {}, []);
-  const toggleTheme = useCallback(() => {}, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Private browsing: the choice lasts for this visit only.
+    }
+  }, [theme]);
+
+  const setTheme = useCallback((next: Theme) => setThemeState(next), []);
+  const toggleTheme = useCallback(() => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')), []);
 
   const value = useMemo<ThemeContextType>(
-    () => ({ theme: 'light', isDark: false, setTheme, toggleTheme }),
-    [setTheme, toggleTheme]
+    () => ({ theme, isDark: theme === 'dark', setTheme, toggleTheme }),
+    [theme, setTheme, toggleTheme]
   );
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

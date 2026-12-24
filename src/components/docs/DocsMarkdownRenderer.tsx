@@ -28,7 +28,7 @@ function renderInlineText(
       c.toLowerCase() === q.toLowerCase() ? (
         <mark
           key={`${keyPrefix}-hl-${idx}-${j}`}
-          className="bg-amber-200/80 dark:bg-amber-500/30 text-slate-950 dark:text-amber-100 rounded-xs px-0.5"
+          className="bg-grain/80 text-ink rounded-xs px-0.5"
         >
           {c}
         </mark>
@@ -43,7 +43,7 @@ function renderInlineText(
       return (
         <code
           key={`${keyPrefix}-code-${idx}`}
-          className="font-mono text-[12px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-muted)] border border-[var(--border-subtle)] text-[#047857] dark:text-[#34d399]"
+          className="font-mono text-[12px] px-1.5 py-0.5 rounded bg-sunken border border-line text-leaf "
         >
           {part.slice(1, -1)}
         </code>
@@ -53,7 +53,7 @@ function renderInlineText(
       return (
         <strong
           key={`${keyPrefix}-b-${idx}`}
-          className="font-semibold text-[var(--text-primary)]"
+          className="font-semibold text-ink"
         >
           {applyHighlight(part.slice(2, -2), idx)}
         </strong>
@@ -76,7 +76,7 @@ function renderInlineText(
           href={href}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
-          className="text-[#047857] dark:text-[#34d399] font-semibold underline decoration-[#10b981]/50 underline-offset-2 hover:decoration-[#047857]"
+          className="text-leaf font-semibold underline decoration-leaf underline-offset-2 hover:decoration-leaf"
         >
           {linkMatch[1]}
         </a>
@@ -130,9 +130,9 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <div
           key={`pre-${i}`}
-          className="my-4 rounded-xl border border-[var(--border-subtle)] bg-slate-950 text-slate-100 overflow-hidden"
+          className="my-4 rounded-xl border border-line bg-night text-on-leaf overflow-hidden"
         >
-          <div className="px-3.5 py-1.5 border-b border-slate-800 text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+          <div className="px-3.5 py-1.5 border-b border-line text-[10px] font-mono uppercase tracking-wider text-ink-3 flex items-center justify-between">
             <span>{lang}</span>
             <span>spec</span>
           </div>
@@ -160,31 +160,31 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className="my-4 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          className="my-4 overflow-x-auto rounded-xl border border-line bg-surface"
         >
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
+              <tr className="border-b border-line bg-sunken">
                 {headers.map((h, hIdx) => (
                   <th
                     key={`th-${hIdx}`}
-                    className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap"
+                    className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2 whitespace-nowrap"
                   >
                     {renderInlineText(h, highlightQuery, `th-${i}-${hIdx}`)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] tabular-nums">
+            <tbody className="divide-y divide-line tabular-nums">
               {rows.map((row, rIdx) => (
                 <tr
                   key={`tr-${rIdx}`}
-                  className="hover:bg-[var(--bg-surface-muted)]/60 transition-colors"
+                  className="hover:bg-sunken transition-colors"
                 >
                   {headers.map((_, cIdx) => (
                     <td
                       key={`td-${cIdx}`}
-                      className="py-2.5 px-3.5 text-[var(--text-secondary)] align-top leading-relaxed"
+                      className="py-2.5 px-3.5 text-ink-2 align-top leading-relaxed"
                     >
                       {renderInlineText(
                         row[cIdx] || '',
@@ -207,7 +207,7 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <h4
           key={`h4-${i}`}
-          className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight mt-5 mb-2"
+          className="text-sm sm:text-base font-bold text-ink tracking-tight mt-5 mb-2"
         >
           {renderInlineText(line.slice(4), highlightQuery, `h4-${i}`)}
         </h4>
@@ -220,7 +220,7 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <h3
           key={`h3-${i}`}
-          className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight mt-6 mb-2.5"
+          className="text-base sm:text-lg font-bold text-ink tracking-tight mt-6 mb-2.5"
         >
           {renderInlineText(line.slice(3), highlightQuery, `h3-${i}`)}
         </h3>
@@ -239,7 +239,7 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="my-3.5 pl-4 py-1 border-l-2 border-[#047857] dark:border-[#10b981] text-sm text-[var(--text-secondary)] italic leading-relaxed"
+          className="my-3.5 pl-4 py-1 border-l-2 border-leaf text-sm text-ink-2 italic leading-relaxed"
         >
           {renderInlineText(quoteLines.join(' '), highlightQuery, `bq-${i}`)}
         </blockquote>
@@ -255,12 +255,12 @@ export default function DocsMarkdownRenderer({
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+        <ul key={`ul-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-ink-2">
           {items.map((item, idx) => (
             <li key={`li-${idx}`} className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className="mt-2 w-1.5 h-1.5 rounded-full bg-[#047857] dark:bg-[#10b981] shrink-0"
+                className="mt-2 w-1.5 h-1.5 rounded-full bg-leaf shrink-0"
               />
               <span>{renderInlineText(item, highlightQuery, `li-${i}-${idx}`)}</span>
             </li>
@@ -278,10 +278,10 @@ export default function DocsMarkdownRenderer({
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+        <ol key={`ol-${i}`} className="my-3 space-y-2 text-[13.5px] leading-relaxed text-ink-2">
           {items.map((item, idx) => (
             <li key={`oli-${idx}`} className="flex items-start gap-2.5">
-              <span className="font-mono text-xs font-semibold text-[#047857] dark:text-[#34d399] tabular-nums mt-0.5 shrink-0">
+              <span className="font-mono text-xs font-semibold text-leaf tabular-nums mt-0.5 shrink-0">
                 {String(idx + 1).padStart(2, '0')}.
               </span>
               <span>{renderInlineText(item, highlightQuery, `oli-${i}-${idx}`)}</span>
@@ -294,7 +294,7 @@ export default function DocsMarkdownRenderer({
 
     // Horizontal rule
     if (/^---+$/.test(line)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-5 border-[var(--border-subtle)]" />);
+      blocks.push(<hr key={`hr-${i}`} className="my-5 border-line" />);
       i++;
       continue;
     }
@@ -319,7 +319,7 @@ export default function DocsMarkdownRenderer({
       blocks.push(
         <p
           key={`p-${i}`}
-          className="my-3 text-[13.5px] sm:text-sm leading-[1.7] text-[var(--text-secondary)]"
+          className="my-3 text-[13.5px] sm:text-sm leading-[1.7] text-ink-2"
         >
           {renderInlineText(paraLines.join(' '), highlightQuery, `p-${i}`)}
         </p>

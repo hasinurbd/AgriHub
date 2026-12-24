@@ -77,10 +77,10 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7faf8] flex items-center justify-center p-4 transition-colors">
-      <div className="bg-white border border-[var(--border-subtle)] rounded-2xl max-w-md w-full p-5 sm:p-8 shadow-xl space-y-6">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4 transition-colors">
+      <div className="bg-surface border border-line rounded-2xl max-w-md w-full p-5 sm:p-8 shadow-xl space-y-6">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <Link to="/" className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf">
             <img
               src="/agrihub-logo.png"
               alt="AgriHub"
@@ -92,11 +92,11 @@ export default function AdminLoginPage() {
             <button
               type="button"
               onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-              className="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[#f0f6f2] text-[11px] font-bold text-slate-700 hover:text-[#047857] transition"
+              className="px-2.5 py-1 rounded-lg border border-line bg-sunken text-[11px] font-bold text-ink-2 hover:text-leaf transition"
             >
               {language === 'en' ? 'বাংলা' : 'EN'}
             </button>
-            <span className="text-[11px] font-bold text-[#047857] bg-[#d1fae5]/70 border border-[#10b981]/30 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
+            <span className="text-[11px] font-bold text-leaf bg-leaf-soft border border-leaf/30 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{tr('Admin Portal', 'অ্যাডমিন পোর্টাল')}</span>
             </span>
@@ -104,10 +104,10 @@ export default function AdminLoginPage() {
         </div>
 
         <div>
-          <h1 className="text-xl font-extrabold text-slate-950 tracking-tight">
+          <h1 className="text-xl display text-ink">
             {tr('Admin Console Access', 'অ্যাডমিন কনসোল প্রবেশ')}
           </h1>
-          <p className="text-xs text-slate-600 mt-1">
+          <p className="text-xs text-ink-2 mt-1">
             {canDirectOpen
               ? tr(
                   'No database or password is required right now. Open the Admin Panel directly or sign in below when connecting your server.',
@@ -121,7 +121,7 @@ export default function AdminLoginPage() {
         </div>
 
         {canDirectOpen && (
-          <div className="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-2.5">
+          <div className="p-4 rounded-xl bg-leaf-soft border border-leaf/35 space-y-2.5">
             <button
               type="button"
               onClick={handleInstantAdminEntry}
@@ -130,7 +130,7 @@ export default function AdminLoginPage() {
               <LayoutDashboard className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{tr('Open Admin Panel (No Password Needed)', 'পাসওয়ার্ড ছাড়াই অ্যাডমিন প্যানেল খুলুন')}</span>
             </button>
-            <p className="text-[11px] text-emerald-900/80 text-center">
+            <p className="text-[11px] text-leaf text-center">
               {tr(
                 'Works instantly on Vercel — export your SQL file anytime from the top bar.',
                 'ভার্চেলে তাৎক্ষণিকভাবে কাজ করে — যেকোনো সময় উপরের বার থেকে SQL ডাউনলোড করতে পারবেন।'
@@ -140,7 +140,7 @@ export default function AdminLoginPage() {
         )}
 
         {currentUser && !isAdmin && (
-          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2">
+          <div className="p-3.5 bg-grain-soft border border-grain/35 rounded-xl text-xs text-grain space-y-2">
             <div>
               {tr('Signed in as', 'বর্তমানে লগইন করা অ্যাকাউন্ট:')}{' '}
               <strong>{currentUser.full_name}</strong> ({currentUser.role}).
@@ -150,21 +150,21 @@ export default function AdminLoginPage() {
                 <button
                   type="button"
                   onClick={handleInstantAdminEntry}
-                  className="px-3 py-1.5 rounded-lg bg-[#047857] text-white font-semibold hover:bg-[#065f46]"
+                  className="px-3 py-1.5 rounded-lg bg-leaf text-on-leaf font-semibold hover:bg-leaf"
                 >
                   {tr('Switch to Local Admin', 'লোকাল অ্যাডমিনে যান')}
                 </button>
               )}
               <Link
                 to="/portal"
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 font-semibold text-amber-900 hover:bg-amber-100"
+                className="px-3 py-1.5 rounded-lg bg-surface border border-grain/35 font-semibold text-grain hover:bg-grain-soft"
               >
                 {tr('Go to My Portal', 'আমার পোর্টালে যান')}
               </Link>
               <button
                 type="button"
                 onClick={() => logout()}
-                className="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold hover:bg-amber-800"
+                className="px-3 py-1.5 rounded-lg bg-grain text-on-leaf font-semibold hover:bg-grain"
               >
                 {tr('Sign Out First', 'সাইন আউট করুন')}
               </button>
@@ -175,20 +175,20 @@ export default function AdminLoginPage() {
         {error && (
           <div
             role="alert"
-            className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center gap-2"
+            className="p-3 bg-chili-soft border border-chili/35 text-chili rounded-xl text-xs flex items-center gap-2"
           >
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+            <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label htmlFor="admin-email" className="block font-bold text-slate-800 mb-1.5">
+            <label htmlFor="admin-email" className="block font-bold text-ink mb-1.5">
               {tr('Administrator Email', 'অ্যাডমিন ইমেইল')}
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+              <Mail className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
               <input
                 id="admin-email"
                 type="email"
@@ -203,15 +203,15 @@ export default function AdminLoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="admin-password" className="font-bold text-slate-800">
+              <label htmlFor="admin-password" className="font-bold text-ink">
                 {tr('Password', 'পাসওয়ার্ড')}
               </label>
-              <Link to="/forgot-password" className="text-[#047857] font-semibold hover:underline">
+              <Link to="/forgot-password" className="text-leaf font-semibold hover:underline">
                 {tr('Reset password?', 'পাসওয়ার্ড ভুলে গেছেন?')}
               </Link>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#047857] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+              <Lock className="w-4 h-4 text-leaf absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
               <input
                 id="admin-password"
                 type={showPassword ? 'text' : 'password'}
@@ -225,7 +225,7 @@ export default function AdminLoginPage() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#047857] focus:outline-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-leaf focus:outline-none"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.75} />
@@ -243,7 +243,7 @@ export default function AdminLoginPage() {
                 setEmail('admin@agrihub.com');
                 setPassword('agraiagrihb#1');
               }}
-              className="text-[11px] font-semibold text-[#047857] hover:underline"
+              className="text-[11px] font-semibold text-leaf hover:underline"
             >
               {tr('Load Local Admin (admin@agrihub.com)', 'লোকাল অ্যাডমিন (admin@agrihub.com)')}
             </button>
@@ -253,7 +253,7 @@ export default function AdminLoginPage() {
                 setEmail('admin@agrihub.local');
                 setPassword('Password123!');
               }}
-              className="text-[11px] font-semibold text-slate-600 hover:text-[#047857] hover:underline"
+              className="text-[11px] font-semibold text-ink-2 hover:text-leaf hover:underline"
             >
               {tr('Load MySQL Admin (admin@agrihub.local)', 'MySQL অ্যাডমিন (admin@agrihub.local)')}
             </button>
@@ -269,12 +269,12 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-slate-500">
-          <Link to="/" className="inline-flex items-center gap-1.5 hover:text-[#047857] font-semibold">
-            <ArrowLeft className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.75} />
+        <div className="pt-4 border-t border-line flex items-center justify-between text-xs text-ink-3">
+          <Link to="/" className="inline-flex items-center gap-1.5 hover:text-leaf font-semibold">
+            <ArrowLeft className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
             <span>{tr('Back to Home', 'হোমে ফিরুন')}</span>
           </Link>
-          <Link to="/login" className="hover:text-[#047857] font-semibold">
+          <Link to="/login" className="hover:text-leaf font-semibold">
             {tr('Member Sign In', 'সদস্য সাইন ইন')}
           </Link>
         </div>

@@ -45,14 +45,14 @@ function LiveTelemetryStrip({
   return (
     <section
       aria-label="Live System Telemetry"
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
+      className="rounded-2xl border border-line bg-surface p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
-          <Activity className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-line">
+        <div className="flex items-center gap-2 text-xs font-bold text-ink uppercase tracking-wider">
+          <Activity className="w-4 h-4 text-leaf " strokeWidth={1.75} />
           <span>Live Application Telemetry (Auto-Synced from Store &amp; Offline DB)</span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+        <div className="flex items-center gap-3 text-[11px] font-mono text-ink-3 tabular-nums">
           <span>
             {metrics.backendReachable ? 'Backend Online' : 'Offline-First Active'} ·{' '}
             {metrics.pendingSyncCount} queued
@@ -61,7 +61,7 @@ function LiveTelemetryStrip({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="text-[#047857] dark:text-[#34d399] font-semibold inline-flex items-center gap-1 hover:underline"
+            className="text-leaf font-semibold inline-flex items-center gap-1 hover:underline"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -70,62 +70,62 @@ function LiveTelemetryStrip({
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Active Harvest Lots</div>
-          <div className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Active Harvest Lots</div>
+          <div className="text-lg font-extrabold text-ink mt-1">
             {metrics.activeProductsCount}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             {metrics.totalStockUnits.toLocaleString()} units stocked
           </div>
         </div>
 
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Catalog Value</div>
-          <div className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Catalog Value</div>
+          <div className="text-lg font-extrabold text-ink mt-1">
             {formatCurrency(metrics.totalInventoryValueBdt)}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             {metrics.categoriesCount} produce categories
           </div>
         </div>
 
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Network Members</div>
-          <div className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Network Members</div>
+          <div className="text-lg font-extrabold text-ink mt-1">
             {metrics.usersCount}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             {metrics.verifiedFarmersCount} verified farmers
           </div>
         </div>
 
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Trade Orders</div>
-          <div className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Trade Orders</div>
+          <div className="text-lg font-extrabold text-ink mt-1">
             {metrics.ordersCount}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             GMV {formatCurrency(metrics.totalGmvBdt)}
           </div>
         </div>
 
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Cold-Chain Trips</div>
-          <div className="text-lg font-extrabold text-[var(--text-primary)] mt-1">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Cold-Chain Trips</div>
+          <div className="text-lg font-extrabold text-ink mt-1">
             {metrics.activeShipmentsCount} / {metrics.shipmentsCount}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             {metrics.warehousesCount} regional depots
           </div>
         </div>
 
-        <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)] font-medium">Sync Engine</div>
-          <div className="text-lg font-extrabold text-[#047857] dark:text-[#34d399] mt-1 uppercase">
+        <div className="p-3 rounded-xl border border-line bg-sunken">
+          <div className="text-[11px] text-ink-3 font-medium">Sync Engine</div>
+          <div className="text-lg font-extrabold text-leaf mt-1 uppercase">
             {metrics.syncStatusLabel}
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+          <div className="text-[11px] text-ink-2 mt-0.5">
             IndexedDB Dexie v2
           </div>
         </div>
@@ -191,47 +191,47 @@ function LiveFeatureMatrixTable({
   ];
 
   return (
-    <div className="my-4 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div className="my-4 overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full text-left border-collapse text-xs">
         <thead>
-          <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <tr className="border-b border-line bg-sunken">
+            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
               Capability
             </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
               Module / Layer
             </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
               Status
             </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
               Live Verification
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--border-subtle)] tabular-nums">
+        <tbody className="divide-y divide-line tabular-nums">
           {rows.map((r) => (
-            <tr key={r.capability} className="hover:bg-[var(--bg-surface-muted)]/60">
-              <td className="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">
+            <tr key={r.capability} className="hover:bg-sunken">
+              <td className="py-2.5 px-3.5 font-semibold text-ink">
                 {r.capability}
               </td>
-              <td className="py-2.5 px-3.5 font-mono text-[11px] text-[var(--text-muted)]">
+              <td className="py-2.5 px-3.5 font-mono text-[11px] text-ink-3">
                 {r.module}
               </td>
               <td className="py-2.5 px-3.5 font-mono font-bold">
                 <span
                   className={
                     r.state === 'Live'
-                      ? 'text-[#047857] dark:text-[#34d399]'
+                      ? 'text-leaf '
                       : r.state === 'Upcoming'
-                      ? 'text-amber-700 dark:text-amber-400'
-                      : 'text-[var(--text-muted)]'
+                      ? 'text-grain '
+                      : 'text-ink-3'
                   }
                 >
                   {r.state}
                 </span>
               </td>
-              <td className="py-2.5 px-3.5 text-[var(--text-secondary)]">{r.detail}</td>
+              <td className="py-2.5 px-3.5 text-ink-2">{r.detail}</td>
             </tr>
           ))}
         </tbody>
@@ -348,8 +348,8 @@ function DocsPageContent() {
   if (docsLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 flex items-center gap-2.5 text-xs font-semibold text-[var(--text-secondary)]">
-          <RefreshCw className="w-4 h-4 text-[#047857] animate-spin" />
+        <div className="rounded-xl border border-line bg-surface px-5 py-3 flex items-center gap-2.5 text-xs font-semibold text-ink-2">
+          <RefreshCw className="w-4 h-4 text-leaf animate-spin" />
           <span>Loading Documentation &amp; Pitch Deck...</span>
         </div>
       </div>
@@ -360,20 +360,20 @@ function DocsPageContent() {
   if (!accessEvaluation.allowed && !isAdmin) {
     return (
       <div className="min-h-[76vh] flex items-center justify-center px-4 py-14">
-        <div className="max-w-lg w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 space-y-6">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-700 dark:text-amber-400">
+        <div className="max-w-lg w-full rounded-2xl border border-line bg-surface p-6 sm:p-10 space-y-6">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-line">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold text-grain ">
               <ShieldAlert className="w-4 h-4" />
               <span>HTTP 403 · ADMIN ONLY</span>
             </div>
-            <Lock className="w-4 h-4 text-[var(--text-muted)]" />
+            <Lock className="w-4 h-4 text-ink-3" />
           </div>
 
           <div className="space-y-2.5">
-            <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            <h1 className="text-2xl display text-ink">
               {docsState.access.restrictedTitle}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-sm text-ink-2 leading-relaxed">
               {docsState.access.restrictedMessage}
             </p>
           </div>
@@ -398,27 +398,27 @@ function DocsPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-16">
+    <div className="min-h-screen bg-canvas text-ink pb-16">
       {/* ================= ADMIN CONTROL STRIP ================= */}
       {isAdmin && (
-        <div className="border-b border-[var(--border-subtle)] bg-[#f0f6f2] dark:bg-[#0e1b14]">
+        <div className="border-b border-line bg-sunken ">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               {accessEvaluation.allowed ? (
-                <Unlock className="w-4 h-4 text-[#047857] dark:text-[#34d399]" />
+                <Unlock className="w-4 h-4 text-leaf " />
               ) : (
-                <Lock className="w-4 h-4 text-amber-600" />
+                <Lock className="w-4 h-4 text-grain" />
               )}
-              <span className="font-bold text-[var(--text-primary)]">
+              <span className="font-bold text-ink">
                 {accessEvaluation.allowed
                   ? 'Public Access: ACTIVE'
                   : 'Admin Preview Mode (Public Visitors See 403 Gate)'}
               </span>
-              <span className="text-[var(--text-muted)] font-mono tabular-nums hidden sm:inline">
+              <span className="text-ink-3 font-mono tabular-nums hidden sm:inline">
                 · {accessEvaluation.windowSummary}
               </span>
               {currentUser && (
-                <span className="text-[var(--text-muted)] hidden md:inline">
+                <span className="text-ink-3 hidden md:inline">
                   · Signed in as {currentUser.full_name}
                 </span>
               )}
@@ -450,7 +450,7 @@ function DocsPageContent() {
                   }
                   className="agri-btn agri-btn-secondary agri-btn-sm"
                 >
-                  <Lock className="w-3.5 h-3.5 text-amber-600" />
+                  <Lock className="w-3.5 h-3.5 text-grain" />
                   <span>Lock Public Access (403)</span>
                 </button>
               )}
@@ -487,11 +487,11 @@ function DocsPageContent() {
 
       {/* ================= INLINE ADMIN DOCS STUDIO ================= */}
       {isAdmin && studioOpen && (
-        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
+        <div className="border-b border-line bg-sunken">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Suspense
               fallback={
-                <div className="p-4 text-xs text-[var(--text-secondary)]">
+                <div className="p-4 text-xs text-ink-2">
                   Loading Docs Studio...
                 </div>
               }
@@ -506,28 +506,28 @@ function DocsPageContent() {
       )}
 
       {/* ================= EDITORIAL HEADER & EXPORT BAR ================= */}
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <header className="border-b border-line bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div className="space-y-2.5 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#047857] dark:text-[#34d399] font-semibold">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-leaf font-semibold">
                 <ShieldCheck className="w-4 h-4" />
                 <span>AGRIHUB LIVE DOCUMENTATION &amp; YC PITCH DECK</span>
-                <span className="text-[var(--text-muted)]">·</span>
-                <span className="text-[var(--text-secondary)] tabular-nums">
+                <span className="text-ink-3">·</span>
+                <span className="text-ink-2 tabular-nums">
                   {docsState.currentVersion}
                 </span>
-                <span className="text-[var(--text-muted)]">·</span>
-                <span className="text-[var(--text-secondary)] tabular-nums">
+                <span className="text-ink-3">·</span>
+                <span className="text-ink-2 tabular-nums">
                   Published {new Date(docsState.lastPublishedAt).toLocaleDateString()}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-[var(--text-primary)] tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-4xl display text-ink leading-tight">
                 Cold-Chain Agricultural Commerce &amp; Offline-First Trade Infrastructure
               </h1>
 
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
                 Combined investor pitch deck, full engineering whitepaper, editable system architecture diagrams, and real-time platform telemetry synced directly with AgriHub&apos;s IndexedDB &amp; API state.
               </p>
             </div>
@@ -541,7 +541,7 @@ function DocsPageContent() {
               >
                 {copiedLink ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#047857]" />
+                    <Check className="w-3.5 h-3.5 text-leaf" />
                     <span>Link Copied</span>
                   </>
                 ) : (
@@ -583,7 +583,7 @@ function DocsPageContent() {
           {/* Search & Group Filter Toolbar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchQuery}
@@ -596,7 +596,7 @@ function DocsPageContent() {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear documentation search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -618,8 +618,8 @@ function DocsPageContent() {
                   onClick={() => setGroupFilter(key)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                     groupFilter === key
-                      ? 'bg-[#047857] text-white'
-                      : 'bg-[var(--bg-surface-muted)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'bg-leaf text-on-leaf'
+                      : 'bg-sunken border border-line text-ink-2 hover:text-ink'
                   }`}
                 >
                   {label}
@@ -634,7 +634,7 @@ function DocsPageContent() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Sticky Table of Contents */}
         <aside className="hidden lg:block lg:col-span-3 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3">
+          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ink-3 mb-3">
             Contents Index ({visibleSections.length})
           </div>
           <nav aria-label="Documentation Sections" className="space-y-0.5">
@@ -647,8 +647,8 @@ function DocsPageContent() {
                   onClick={() => jumpToSection(sec.slug)}
                   className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-baseline gap-2 transition ${
                     isActive
-                      ? 'bg-[#d1fae5]/60 dark:bg-[#14251c] text-[#047857] dark:text-[#34d399] font-bold'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]'
+                      ? 'bg-leaf-soft text-leaf font-bold'
+                      : 'text-ink-2 hover:bg-sunken hover:text-ink'
                   }`}
                 >
                   <span className="font-mono text-[11px] tabular-nums shrink-0 opacity-80">
@@ -664,11 +664,11 @@ function DocsPageContent() {
         {/* Main Documentation Content Stream */}
         <div className="lg:col-span-9 space-y-6">
           {visibleSections.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-2">
-              <div className="text-sm font-bold text-[var(--text-primary)]">
+            <div className="rounded-2xl border border-line bg-surface p-10 text-center space-y-2">
+              <div className="text-sm font-bold text-ink">
                 No matching documentation sections
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-ink-2">
                 Try clearing your search filter or switching tabs.
               </p>
               <button
@@ -687,13 +687,13 @@ function DocsPageContent() {
               <section
                 key={sec.id}
                 id={sec.slug}
-                className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-4"
+                className="scroll-mt-24 rounded-2xl border border-line bg-surface p-5 sm:p-7 space-y-4"
               >
                 {/* Section Header */}
-                <div className="pb-3 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-2">
+                <div className="pb-3 border-b border-line flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
-                      <span className="font-bold text-[#047857] dark:text-[#34d399]">
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-ink-3 uppercase tracking-wider">
+                      <span className="font-bold text-leaf ">
                         SECTION {sec.code}
                       </span>
                       <span>·</span>
@@ -701,11 +701,11 @@ function DocsPageContent() {
                       {!sec.visible && isAdmin && (
                         <>
                           <span>·</span>
-                          <span className="text-amber-600 font-bold">HIDDEN FROM PUBLIC</span>
+                          <span className="text-grain font-bold">HIDDEN FROM PUBLIC</span>
                         </>
                       )}
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight mt-1">
+                    <h2 className="text-xl sm:text-2xl display text-ink mt-1">
                       {sec.title}
                     </h2>
                   </div>
@@ -716,14 +716,14 @@ function DocsPageContent() {
                       e.preventDefault();
                       jumpToSection(sec.slug);
                     }}
-                    className="text-[11px] font-mono text-[var(--text-muted)] hover:text-[#047857] dark:hover:text-[#34d399]"
+                    className="text-[11px] font-mono text-ink-3 hover:text-leaf "
                   >
                     #{sec.slug}
                   </a>
                 </div>
 
                 {/* Executive Summary */}
-                <p className="text-sm sm:text-[15px] font-medium text-[var(--text-primary)] leading-relaxed">
+                <p className="text-sm sm:text-[15px] font-medium text-ink leading-relaxed">
                   {sec.summary}
                 </p>
 
@@ -740,28 +740,28 @@ function DocsPageContent() {
 
                 {/* Dynamic Live Telemetry Summary inside Slide 07 & Section M */}
                 {(sec.slug === 'pitch-traction' || sec.slug === 'tech-analytics') && (
-                  <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+                  <div className="p-4 rounded-xl border border-line bg-sunken grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
                     <div>
-                      <div className="text-[var(--text-muted)]">Live Harvest Lots</div>
-                      <div className="text-base font-extrabold text-[var(--text-primary)] mt-0.5">
+                      <div className="text-ink-3">Live Harvest Lots</div>
+                      <div className="text-base font-extrabold text-ink mt-0.5">
                         {metrics.activeProductsCount}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[var(--text-muted)]">Verified Farmers</div>
-                      <div className="text-base font-extrabold text-[var(--text-primary)] mt-0.5">
+                      <div className="text-ink-3">Verified Farmers</div>
+                      <div className="text-base font-extrabold text-ink mt-0.5">
                         {metrics.verifiedFarmersCount} / {metrics.usersCount}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[var(--text-muted)]">Live GMV (BDT)</div>
-                      <div className="text-base font-extrabold text-[#047857] dark:text-[#34d399] mt-0.5">
+                      <div className="text-ink-3">Live GMV (BDT)</div>
+                      <div className="text-base font-extrabold text-leaf mt-0.5">
                         {formatCurrency(metrics.totalGmvBdt)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[var(--text-muted)]">Cold-Chain Trips</div>
-                      <div className="text-base font-extrabold text-[var(--text-primary)] mt-0.5">
+                      <div className="text-ink-3">Cold-Chain Trips</div>
+                      <div className="text-base font-extrabold text-ink mt-0.5">
                         {metrics.activeShipmentsCount} active ({metrics.shipmentsCount} total)
                       </div>
                     </div>
@@ -784,10 +784,10 @@ function DocsPageContent() {
 
                 {/* Key Highlights */}
                 {sec.highlights.length > 0 && (
-                  <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+                  <div className="pt-3 border-t border-line flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
                     {sec.highlights.map((h) => (
                       <div key={h} className="inline-flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-leaf shrink-0" />
                         <span>{h}</span>
                       </div>
                     ))}

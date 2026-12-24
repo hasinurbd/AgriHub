@@ -20,10 +20,10 @@ export default function DocsDiagrams({
   if (diagramType === 'none') return null;
 
   return (
-    <div className="my-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-          <Layers className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+    <div className="my-5 rounded-2xl border border-line bg-surface overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-line bg-sunken flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+          <Layers className="w-4 h-4 text-leaf " strokeWidth={1.75} />
           <span>
             {diagramType === 'architecture_svg'
               ? 'System Architecture Diagram (UI → API → Services → DB)'
@@ -33,15 +33,15 @@ export default function DocsDiagrams({
           </span>
         </div>
 
-        <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px] font-semibold">
+        <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 text-[11px] font-semibold">
           {diagramType !== 'mermaid' && (
             <button
               type="button"
               onClick={() => setViewMode('visual')}
               className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition whitespace-nowrap shrink-0 ${
                 viewMode === 'visual'
-                  ? 'bg-[#047857] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-leaf text-on-leaf'
+                  : 'text-ink-2 hover:text-ink'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -54,8 +54,8 @@ export default function DocsDiagrams({
               onClick={() => setViewMode('source')}
               className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition whitespace-nowrap shrink-0 ${
                 viewMode === 'source'
-                  ? 'bg-[#047857] text-white'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-leaf text-on-leaf'
+                  : 'text-ink-2 hover:text-ink'
               }`}
             >
               <Code2 className="w-3.5 h-3.5" />
@@ -66,7 +66,7 @@ export default function DocsDiagrams({
       </div>
 
       {viewMode === 'source' && diagramCode ? (
-        <div className="p-4 bg-slate-950 text-slate-100 overflow-x-auto">
+        <div className="p-4 bg-night text-on-leaf overflow-x-auto">
           <pre className="text-xs font-mono leading-relaxed">
             <code>{diagramCode}</code>
           </pre>
@@ -100,7 +100,7 @@ export default function DocsDiagrams({
                 height="236"
                 rx="14"
                 fill="currentColor"
-                className="text-emerald-50/70 dark:text-[#11241a]"
+                className="text-on-leaf "
                 stroke="#10b981"
                 strokeOpacity="0.45"
                 strokeWidth="1.25"
@@ -132,7 +132,7 @@ export default function DocsDiagrams({
                 height="236"
                 rx="14"
                 fill="currentColor"
-                className="text-slate-50 dark:text-[#101c16]"
+                className="text-on-leaf "
                 stroke="#94a3b8"
                 strokeOpacity="0.45"
                 strokeWidth="1.25"
@@ -163,7 +163,7 @@ export default function DocsDiagrams({
                 height="236"
                 rx="14"
                 fill="currentColor"
-                className="text-emerald-50/70 dark:text-[#11241a]"
+                className="text-on-leaf "
                 stroke="#10b981"
                 strokeOpacity="0.45"
                 strokeWidth="1.25"
@@ -195,7 +195,7 @@ export default function DocsDiagrams({
                 height="236"
                 rx="14"
                 fill="currentColor"
-                className="text-slate-50 dark:text-[#101c16]"
+                className="text-on-leaf "
                 stroke="#94a3b8"
                 strokeOpacity="0.45"
                 strokeWidth="1.25"
@@ -247,18 +247,18 @@ export default function DocsDiagrams({
               }
             ].map((stage, idx, arr) => (
               <div key={stage.step} className="relative flex items-stretch gap-2">
-                <div className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3.5 flex flex-col justify-between">
+                <div className="flex-1 rounded-xl border border-line bg-sunken p-3.5 flex flex-col justify-between">
                   <div>
-                    <div className="text-[10px] font-mono font-bold text-[#047857] dark:text-[#34d399] tracking-wider">
+                    <div className="text-[10px] font-mono font-bold text-leaf tracking-wider">
                       {stage.step}
                     </div>
-                    <div className="text-xs font-bold text-[var(--text-primary)] mt-1">
+                    <div className="text-xs font-bold text-ink mt-1">
                       {stage.title}
                     </div>
-                    <ul className="mt-2.5 space-y-1.5 text-[11px] text-[var(--text-secondary)]">
+                    <ul className="mt-2.5 space-y-1.5 text-[11px] text-ink-2">
                       {stage.items.map((item) => (
                         <li key={item} className="flex items-start gap-1.5">
-                          <span className="mt-1.5 w-1 h-1 rounded-full bg-[#10b981] shrink-0" />
+                          <span className="mt-1.5 w-1 h-1 rounded-full bg-leaf shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -266,7 +266,7 @@ export default function DocsDiagrams({
                   </div>
                 </div>
                 {idx < arr.length - 1 && (
-                  <div className="hidden md:flex items-center justify-center text-[#047857] dark:text-[#10b981] shrink-0">
+                  <div className="hidden md:flex items-center justify-center text-leaf shrink-0">
                     <ArrowRight className="w-4 h-4" />
                   </div>
                 )}

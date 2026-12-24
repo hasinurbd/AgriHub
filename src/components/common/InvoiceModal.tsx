@@ -34,11 +34,11 @@ function getPaymentBadgeClasses(status: string) {
   switch (status) {
     case 'paid':
     case 'escrow_held':
-      return 'bg-[#d1fae5]/75 text-[#047857] border-[#10b981]/35';
+      return 'bg-leaf-soft text-leaf border-leaf/35';
     case 'refunded':
-      return 'bg-red-50 text-red-800 border-red-200';
+      return 'bg-chili-soft text-chili border-chili/35';
     default:
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-grain-soft text-grain border-grain/35';
   }
 }
 
@@ -47,11 +47,11 @@ function getDeliveryBadgeClasses(status: string) {
     case 'delivered':
     case 'shipped':
     case 'confirmed':
-      return 'bg-[#d1fae5]/75 text-[#047857] border-[#10b981]/35';
+      return 'bg-leaf-soft text-leaf border-leaf/35';
     case 'cancelled':
-      return 'bg-red-50 text-red-800 border-red-200';
+      return 'bg-chili-soft text-chili border-chili/35';
     default:
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-grain-soft text-grain border-grain/35';
   }
 }
 
@@ -114,16 +114,16 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="agrihub-invoice-modal-title"
-      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-night/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
     >
-      <div className="bg-white border border-[#dce7e0] rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div className="bg-surface border border-line rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
         {/* Modal Action Toolbar (hidden when printing) */}
-        <div className="no-print px-4 sm:px-6 py-3.5 bg-[#f7faf8] border-b border-[#dce7e0] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="no-print px-4 sm:px-6 py-3.5 bg-canvas border-b border-line flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
-            <h2 id="agrihub-invoice-modal-title" className="font-bold text-slate-900 text-sm truncate">
+            <FileText className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
+            <h2 id="agrihub-invoice-modal-title" className="display text-ink text-sm truncate">
               {tr('Invoice & Trade Receipt', 'ইনভয়েস ও বাণিজ্য রসিদ')} ·{' '}
-              <span className="font-mono text-[#047857]">{invoice.invoiceNumber}</span>
+              <span className="font-mono text-leaf">{invoice.invoiceNumber}</span>
             </h2>
           </div>
 
@@ -148,7 +148,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
               onClick={() => handleDownload('summary')}
               className="agri-btn agri-btn-secondary agri-btn-sm"
             >
-              <FileText className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
+              <FileText className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
               <span>
                 {downloadingType === 'summary'
                   ? tr('Generating...', 'তৈরি হচ্ছে...')
@@ -161,7 +161,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
               onClick={handlePrint}
               className="agri-btn agri-btn-secondary agri-btn-sm"
             >
-              <Printer className="w-3.5 h-3.5 text-[#047857] shrink-0" strokeWidth={1.75} />
+              <Printer className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
               <span className="hidden sm:inline">{tr('Print', 'প্রিন্ট')}</span>
             </button>
 
@@ -169,7 +169,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
               type="button"
               onClick={onClose}
               aria-label={tr('Close invoice modal', 'ইনভয়েস বন্ধ করুন')}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-[#d1fae5]/60 transition"
+              className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-leaf-soft transition"
             >
               <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
@@ -177,8 +177,8 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
         </div>
 
         {pdfError && (
-          <div className="no-print mx-4 sm:mx-6 mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={1.75} />
+          <div className="no-print mx-4 sm:mx-6 mt-3 p-3 rounded-xl bg-chili-soft border border-chili/35 text-xs text-chili flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
             <span>{pdfError}</span>
           </div>
         )}
@@ -187,10 +187,10 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
         <div className="overflow-y-auto p-4 sm:p-6">
           <div
             id="agrihub-printable-invoice"
-            className="bg-white border border-[#dce7e0] rounded-2xl p-5 sm:p-8 space-y-6 text-slate-800"
+            className="bg-surface border border-line rounded-2xl p-5 sm:p-8 space-y-6 text-ink"
           >
             {/* 1. Brand Header */}
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-[#047857]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-leaf">
               <div className="flex items-center gap-3.5">
                 <img
                   src="/agrihub-logo.png"
@@ -198,13 +198,13 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
                   className="h-9 sm:h-10 w-auto object-contain shrink-0"
                 />
                 <div>
-                  <div className="font-bold text-[#047857] text-sm sm:text-base leading-tight">
+                  <div className="font-bold text-leaf text-sm sm:text-base leading-tight">
                     {tr(
                       'AgriHub — Bangladesh Agricultural Trade Network',
                       'অ্যাগ্রিহাব — বাংলাদেশের কৃষি বাণিজ্য নেটওয়ার্ক'
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-ink-3 mt-0.5">
                     {tr(
                       'Tejgaon Agricultural Trade Corridor, Dhaka 1215, Bangladesh',
                       'তেজগাঁও কৃষি বাণিজ্য কেন্দ্র, ঢাকা-১২১৫, বাংলাদেশ'
@@ -214,10 +214,10 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
               </div>
 
               <div className="sm:text-right">
-                <div className="text-lg sm:text-xl font-bold text-[#047857] tracking-wide">
+                <div className="text-lg sm:text-xl font-bold text-leaf tracking-wide">
                   {tr('TAX & TRADE INVOICE', 'ট্রেড ইনভয়েস')}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-ink-3">
                   {tr('Official Digital Receipt', 'অফিশিয়াল ডিজিটাল রসিদ')}
                 </div>
               </div>
@@ -225,49 +225,49 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
 
             {/* 2. Invoice Info + Customer Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="bg-[#f7faf8] border border-[#dce7e0] rounded-xl p-4 space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857] mb-2">
+              <div className="bg-canvas border border-line rounded-xl p-4 space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-leaf mb-2">
                   {tr('Invoice & Order Info', 'ইনভয়েস ও অর্ডার তথ্য')}
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">{tr('Invoice No.:', 'ইনভয়েস নং:')}</span>
-                  <span className="font-mono font-bold text-slate-900">{invoice.invoiceNumber}</span>
+                  <span className="text-ink-3">{tr('Invoice No.:', 'ইনভয়েস নং:')}</span>
+                  <span className="font-mono font-bold text-ink">{invoice.invoiceNumber}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">{tr('Order No.:', 'অর্ডার নং:')}</span>
-                  <span className="font-mono font-semibold text-[#047857]">{invoice.orderNumber}</span>
+                  <span className="text-ink-3">{tr('Order No.:', 'অর্ডার নং:')}</span>
+                  <span className="font-mono font-semibold text-leaf">{invoice.orderNumber}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">{tr('Issue Date:', 'তারিখ:')}</span>
-                  <span className="font-mono text-slate-800">{invoice.issueDate}</span>
+                  <span className="text-ink-3">{tr('Issue Date:', 'তারিখ:')}</span>
+                  <span className="font-mono text-ink">{invoice.issueDate}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">{tr('Payment Method:', 'পেমেন্ট মাধ্যম:')}</span>
-                  <span className="font-semibold text-slate-800 text-right">
+                  <span className="text-ink-3">{tr('Payment Method:', 'পেমেন্ট মাধ্যম:')}</span>
+                  <span className="font-semibold text-ink text-right">
                     {formatPaymentMethodLabel(invoice.paymentMethod, language)}
                   </span>
                 </div>
               </div>
 
-              <div className="bg-[#f7faf8] border border-[#dce7e0] rounded-xl p-4 space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857] mb-2">
+              <div className="bg-canvas border border-line rounded-xl p-4 space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-leaf mb-2">
                   {tr('Customer & Delivery Details', 'ক্রেতা ও ডেলিভারি তথ্য')}
                 </div>
                 <div className="flex items-start gap-2">
-                  <User className="w-3.5 h-3.5 text-[#047857] mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <span className="font-bold text-slate-900">{invoice.customer.name}</span>
+                  <User className="w-3.5 h-3.5 text-leaf mt-0.5 shrink-0" strokeWidth={1.75} />
+                  <span className="font-bold text-ink">{invoice.customer.name}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Mail className="w-3.5 h-3.5 text-[#047857] mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <span className="text-slate-600 break-all">{invoice.customer.email}</span>
+                  <Mail className="w-3.5 h-3.5 text-leaf mt-0.5 shrink-0" strokeWidth={1.75} />
+                  <span className="text-ink-2 break-all">{invoice.customer.email}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Phone className="w-3.5 h-3.5 text-[#047857] mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <span className="font-mono text-slate-600">{invoice.customer.phone}</span>
+                  <Phone className="w-3.5 h-3.5 text-leaf mt-0.5 shrink-0" strokeWidth={1.75} />
+                  <span className="font-mono text-ink-2">{invoice.customer.phone}</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-[#047857] mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <span className="text-slate-700">{invoice.customer.address}</span>
+                  <MapPin className="w-3.5 h-3.5 text-leaf mt-0.5 shrink-0" strokeWidth={1.75} />
+                  <span className="text-ink-2">{invoice.customer.address}</span>
                 </div>
               </div>
             </div>
@@ -306,9 +306,9 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             </div>
 
             {/* 4. Itemized Product Table */}
-            <div className="overflow-x-auto border border-[#dce7e0] rounded-xl">
+            <div className="overflow-x-auto border border-line rounded-xl">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#047857] text-white">
+                <thead className="bg-leaf text-on-leaf">
                   <tr>
                     <th className="py-2.5 px-3 text-center w-10">#</th>
                     <th className="py-2.5 px-3">{tr('Product Description & Batch', 'পণ্যের বিবরণ ও ব্যাচ')}</th>
@@ -317,23 +317,23 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
                     <th className="py-2.5 px-3 text-right">{tr('Amount', 'মোট')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-line">
                   {invoice.items.map((item, idx) => (
-                    <tr key={`${item.batchNumber}-${idx}`} className="bg-white even:bg-[#f7faf8]">
-                      <td className="py-3 px-3 text-center font-mono text-slate-500">
+                    <tr key={`${item.batchNumber}-${idx}`} className="bg-surface even:bg-canvas">
+                      <td className="py-3 px-3 text-center font-mono text-ink-3">
                         {formatNumber(idx + 1, language)}
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-bold text-slate-900">{item.title}</div>
-                        <div className="font-mono text-[11px] text-[#047857] mt-0.5">{item.batchNumber}</div>
+                        <div className="font-bold text-ink">{item.title}</div>
+                        <div className="font-mono text-[11px] text-leaf mt-0.5">{item.batchNumber}</div>
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-2 whitespace-nowrap">
                         {formatCurrency(item.unitPrice, language)}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-2 whitespace-nowrap">
                         {formatNumber(item.quantity, language)} {item.unitType}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-ink whitespace-nowrap">
                         {formatCurrency(item.lineTotal, language)}
                       </td>
                     </tr>
@@ -346,46 +346,46 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             <div className="flex flex-col md:flex-row justify-between gap-5 items-start">
               <div className="flex-1 text-xs">
                 {invoice.notes && (
-                  <div className="p-3.5 rounded-xl bg-[#d1fae5]/45 border border-[#10b981]/30 text-[#047857] space-y-1">
+                  <div className="p-3.5 rounded-xl bg-leaf-soft border border-leaf/30 text-leaf space-y-1">
                     <div className="font-bold">
                       {tr('Delivery & Cold-Chain Notes', 'পরিবহন ও কোল্ড-চেইন নির্দেশনা')}
                     </div>
-                    <p className="text-slate-700">{invoice.notes}</p>
+                    <p className="text-ink-2">{invoice.notes}</p>
                   </div>
                 )}
               </div>
 
-              <div className="w-full md:w-80 bg-[#f7faf8] border border-[#dce7e0] rounded-xl p-4 space-y-2 text-xs">
-                <div className="flex justify-between text-slate-600">
+              <div className="w-full md:w-80 bg-canvas border border-line rounded-xl p-4 space-y-2 text-xs">
+                <div className="flex justify-between text-ink-2">
                   <span>{tr('Subtotal', 'উপমোট')}</span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                  <span className="font-mono tabular-nums font-semibold text-ink">
                     {formatCurrency(invoice.subtotal, language)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-ink-2">
                   <span>{tr('Shipping', 'পরিবহন খরচ')}</span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                  <span className="font-mono tabular-nums font-semibold text-ink">
                     {invoice.shipping === 0
                       ? tr('Free', 'ফ্রি')
                       : formatCurrency(invoice.shipping, language)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-ink-2">
                   <span>
                     {tr('Discount', 'ছাড়')}
                     {invoice.couponCode ? ` (${invoice.couponCode})` : ''}
                   </span>
-                  <span className="font-mono tabular-nums font-semibold text-[#047857]">
+                  <span className="font-mono tabular-nums font-semibold text-leaf">
                     -{formatCurrency(invoice.discount, language)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-ink-2">
                   <span>{tr('Tax / VAT (5%)', 'ভ্যাট ও কর (৫%)')}</span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                  <span className="font-mono tabular-nums font-semibold text-ink">
                     {formatCurrency(invoice.tax, language)}
                   </span>
                 </div>
-                <div className="pt-2.5 border-t-2 border-[#047857] flex justify-between items-center text-sm font-bold text-[#047857]">
+                <div className="pt-2.5 border-t-2 border-leaf flex justify-between items-center text-sm font-bold text-leaf">
                   <span>{tr('Grand Total', 'সর্বমোট মূল্য')}</span>
                   <span className="font-mono tabular-nums text-base">
                     {formatCurrency(invoice.grandTotal, language)}
@@ -395,9 +395,9 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
             </div>
 
             {/* 6. Branded Footer */}
-            <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-[11px] text-slate-500">
+            <div className="pt-4 border-t border-line flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-[11px] text-ink-3">
               <div>
-                <div className="font-bold text-[#047857]">
+                <div className="font-bold text-leaf">
                   {tr(
                     'Thank you for sourcing directly from verified farmers with AgriHub!',
                     'অ্যাগ্রিহাবের মাধ্যমে সরাসরি কৃষকদের কাছ থেকে সংগ্রহ করার জন্য ধন্যবাদ!'
@@ -410,7 +410,7 @@ export default function InvoiceModal({ order, onClose }: InvoiceModalProps) {
                   )}
                 </div>
               </div>
-              <div className="sm:text-right font-mono text-[10px] text-slate-400">{originUrl}</div>
+              <div className="sm:text-right font-mono text-[10px] text-ink-3">{originUrl}</div>
             </div>
           </div>
         </div>

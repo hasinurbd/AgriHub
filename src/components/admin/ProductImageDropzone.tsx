@@ -75,13 +75,13 @@ export default function ProductImageDropzone({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-slate-700 dark:text-slate-300 font-semibold">
+        <label className="block text-ink-2 font-semibold">
           {label}
         </label>
         <button
           type="button"
           onClick={() => setShowUrlInput(!showUrlInput)}
-          className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+          className="text-[11px] font-semibold text-leaf hover:underline inline-flex items-center gap-1"
         >
           <Link2 className="w-3 h-3" />
           <span>{showUrlInput ? 'Hide URL input' : 'Or paste image URL'}</span>
@@ -116,8 +116,8 @@ export default function ProductImageDropzone({
         }}
         className={`relative rounded-xl border-2 border-dashed p-3.5 transition cursor-pointer ${
           dragging
-            ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/50'
-            : 'border-slate-300 dark:border-emerald-900/60 bg-slate-50 dark:bg-slate-800/60 hover:border-emerald-500'
+            ? 'border-leaf bg-leaf-soft '
+            : 'border-line bg-sunken hover:border-leaf/60'
         }`}
       >
         <input
@@ -130,7 +130,7 @@ export default function ProductImageDropzone({
 
         {value ? (
           <div className="flex items-center gap-3.5">
-            <div className="w-20 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shrink-0">
+            <div className="w-20 h-16 rounded-lg overflow-hidden border border-line bg-surface shrink-0">
               <img
                 src={value}
                 alt="Produce batch preview"
@@ -139,10 +139,10 @@ export default function ProductImageDropzone({
               />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
+              <div className="font-semibold text-ink text-xs">
                 {processing ? 'Optimizing image...' : 'Image ready'}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-ink-3 mt-0.5">
                 Drag a new image here or click to replace
               </div>
             </div>
@@ -153,7 +153,7 @@ export default function ProductImageDropzone({
                 onChange('');
               }}
               aria-label="Remove product image"
-              className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
+              className="p-2 rounded-lg text-chili hover:bg-chili-soft shrink-0"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -161,18 +161,18 @@ export default function ProductImageDropzone({
         ) : (
           <div className="py-3 flex flex-col items-center justify-center text-center gap-1.5">
             {dragging ? (
-              <UploadCloud className="w-6 h-6 text-emerald-600 animate-bounce" />
+              <UploadCloud className="w-6 h-6 text-leaf animate-bounce" />
             ) : (
-              <ImagePlus className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
+              <ImagePlus className="w-6 h-6 text-leaf " />
             )}
-            <div className="font-semibold text-slate-800 dark:text-slate-200 text-xs">
+            <div className="font-semibold text-ink text-xs">
               {processing
                 ? 'Compressing image...'
                 : dragging
                 ? 'Drop produce image here'
                 : 'Drag & drop produce photo here, or click to browse'}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-[11px] text-ink-3 ">
               Supports JPG, PNG, WebP · Auto-resized for fast offline storage
             </div>
           </div>
@@ -185,12 +185,12 @@ export default function ProductImageDropzone({
           value={value.startsWith('data:') ? '' : value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="https://example.com/harvest-photo.jpg"
-          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+          className="w-full bg-sunken border border-line rounded-lg px-3 py-2 text-ink placeholder-ink-3 focus:outline-none focus:border-leaf"
         />
       )}
 
       {errorMsg && (
-        <p className="text-[11px] text-red-600 dark:text-red-400 font-medium">{errorMsg}</p>
+        <p className="text-[11px] text-chili font-medium">{errorMsg}</p>
       )}
     </div>
   );

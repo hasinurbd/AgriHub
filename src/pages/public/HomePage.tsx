@@ -347,7 +347,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
   const activeStageObj = stages.find(s => s.id === activeStage) || stages[0];
 
   return (
-    <div className="space-y-24 pb-20 font-sans text-[var(--text-primary)] bg-[var(--bg-canvas)] transition-colors">
+    <div className="space-y-24 pb-20 font-sans text-ink bg-canvas transition-colors">
       {/* Toast Feedback */}
       {toast && (
         <div
@@ -355,15 +355,15 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           aria-live="polite"
           className="fixed top-20 right-4 z-50 agri-card flex items-center gap-3 px-4 py-3 shadow-lg text-sm font-medium max-w-md"
         >
-          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" strokeWidth={1.75} />}
-          {toast.type === 'info' && <RefreshCw className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />}
-          <span className="text-[var(--text-primary)]">{toast.message}</span>
+          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
+          {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />}
+          {toast.type === 'info' && <RefreshCw className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />}
+          <span className="text-ink">{toast.message}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
             aria-label={tr('Dismiss notification', 'বিজ্ঞপ্তি বন্ধ করুন')}
-            className="ml-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded"
+            className="ml-2 text-ink-3 hover:text-ink p-1 rounded"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -371,21 +371,21 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       )}
 
       {/* ================= 1. HERO SECTION ================= */}
-      <section className="relative overflow-hidden pt-10 sm:pt-16 pb-24 bg-gradient-to-b from-[#d1fae5]/55 via-[var(--bg-surface)] to-[var(--bg-canvas)] dark:from-[#0b2318] dark:via-[#091710] dark:to-[#07110c] border-b border-[var(--border-subtle)]">
+      <section className="relative overflow-hidden pt-10 sm:pt-16 pb-24 bg-gradient-to-b from-leaf-soft via-surface to-canvas border-b border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6">
 
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-[var(--text-primary)] tracking-tight leading-[1.12] [text-wrap:balance]">
+              <h1 className="text-3xl sm:text-5xl lg:text-[52px] display text-ink leading-[1.12] [text-wrap:balance]">
                 {tr('Buy Fresh Agricultural Produce Directly from ', 'যাচাইকৃত কৃষকদের কাছ থেকে সরাসরি ')}
-                <span className="text-[#047857] dark:text-[#10b981]">
+                <span className="text-leaf ">
                   {tr('Verified Farmers', 'তাজা কৃষিপণ্য সংগ্রহ করুন')}
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              <p className="text-sm sm:text-base text-ink-2 max-w-2xl leading-relaxed">
                 {tr(
                   'Connect directly with vetted growers, quality-checked collection hubs, and refrigerated transport across Bangladesh. Source fresh harvests securely with fair farm-gate pricing and nationwide distribution.',
                   'বাংলাদেশের যাচাইকৃত কৃষক, মানসম্মত সংগ্রহ কেন্দ্র এবং তাপমাত্রা-নিয়ন্ত্রিত পরিবহন নেটওয়ার্কের সাথে সরাসরি যুক্ত হোন। ন্যায্য দামে নিরাপদ ও তাজা কৃষিপণ্য পৌঁছে যাবে দেশের যেকোনো প্রান্তে।'
@@ -394,20 +394,20 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
 
               {/* Hero Key Benefits */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                  <Leaf className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  <Leaf className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Fresh Produce', 'তাজা কৃষিপণ্য')}</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                  <UserCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  <UserCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Verified Farmers', 'যাচাইকৃত কৃষক')}</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                  <Lock className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  <Lock className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Secure Sourcing', 'নিরাপদ সংগ্রহ')}</span>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                  <Truck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  <Truck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Nationwide Delivery', 'সারা দেশে ডেলিভারি')}</span>
                 </div>
               </div>
@@ -427,37 +427,37 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   to="/how-it-works"
                   className="agri-btn agri-btn-secondary agri-btn-lg"
                 >
-                  <Workflow className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
+                  <Workflow className="w-4 h-4 text-leaf" strokeWidth={1.75} />
                   <span>{tr('See How It Works', 'কার্যপ্রণালী দেখুন')}</span>
                 </Link>
               </div>
 
               {/* Unboxed Clean Trust Strip */}
-              <div className="pt-6 border-t border-[var(--border-subtle)] grid grid-cols-3 gap-4 text-xs">
+              <div className="pt-6 border-t border-line grid grid-cols-3 gap-4 text-xs">
                 <div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--text-primary)] text-base sm:text-lg">
-                    <BadgeCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                  <div className="flex items-center gap-1.5 font-extrabold text-ink text-base sm:text-lg">
+                    <BadgeCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                     <span>{formatNumber(100, language)}%</span>
                   </div>
-                  <div className="text-[var(--text-muted)] font-medium text-[11px] mt-0.5">
+                  <div className="text-ink-3 font-medium text-[11px] mt-0.5">
                     {tr('Verified Grower Network', 'যাচাইকৃত কৃষক নেটওয়ার্ক')}
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[#047857] dark:text-[#10b981] text-base sm:text-lg">
-                    <Thermometer className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                  <div className="flex items-center gap-1.5 font-extrabold text-leaf text-base sm:text-lg">
+                    <Thermometer className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                     <span>{formatNumber(64, language)} {tr('Districts', 'জেলা')}</span>
                   </div>
-                  <div className="text-[var(--text-muted)] font-medium text-[11px] mt-0.5">
+                  <div className="text-ink-3 font-medium text-[11px] mt-0.5">
                     {tr('Cold-Chain Reach', 'সারা দেশে কোল্ড-চেইন সেবা')}
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--text-primary)] text-base sm:text-lg">
-                    <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                  <div className="flex items-center gap-1.5 font-extrabold text-ink text-base sm:text-lg">
+                    <ShieldCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                     <span>{tr('Protected', 'নিরাপদ')}</span>
                   </div>
-                  <div className="text-[var(--text-muted)] font-medium text-[11px] mt-0.5">
+                  <div className="text-ink-3 font-medium text-[11px] mt-0.5">
                     {tr('Quality & Trade Guarantee', 'মান ও নিরাপদ লেনদেন')}
                   </div>
                 </div>
@@ -466,10 +466,10 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
 
             {/* Right Visual Photograph */}
             <div className="lg:col-span-5 relative">
-              <div className="relative rounded-3xl overflow-hidden shadow-xl border-4 border-white dark:border-[#1c3629] bg-[#047857] group">
+              <div className="relative rounded-3xl overflow-hidden shadow-xl border-4 border-surface bg-leaf group">
                 {heroImgError ? (
-                  <div className="w-full h-[380px] sm:h-[440px] bg-gradient-to-br from-[#047857] to-[#064e3b] flex flex-col items-center justify-center text-white p-8 text-center space-y-3">
-                    <Sprout className="w-12 h-12 text-[#d1fae5]" strokeWidth={1.75} />
+                  <div className="w-full h-[380px] sm:h-[440px] bg-gradient-to-br from-leaf to-night flex flex-col items-center justify-center text-on-leaf p-8 text-center space-y-3">
+                    <Sprout className="w-12 h-12 text-on-leaf" strokeWidth={1.75} />
                     <div className="font-bold text-lg">
                       {tr("Bangladesh's Trusted Agricultural Trade Network", 'বাংলাদেশের বিশ্বস্ত কৃষি বাণিজ্য নেটওয়ার্ক')}
                     </div>
@@ -488,7 +488,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                     className="w-full h-[380px] sm:h-[440px] object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-night/25 via-transparent to-transparent pointer-events-none" />
               </div>
             </div>
           </div>
@@ -500,17 +500,17 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
         <div className="agri-card p-6 sm:p-7 shadow-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Metric 1 */}
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="space-y-1 min-w-0">
-              <span className="text-xs text-[var(--text-muted)] font-semibold block">
+              <span className="text-xs text-ink-3 font-semibold block">
                 {tr('Listed Produce Value', 'তালিকাভুক্ত পণ্যের মূল্য')}
               </span>
-              <div className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] font-mono tabular-nums tracking-tight">
+              <div className="text-xl sm:text-2xl font-extrabold text-ink font-mono tabular-nums tracking-tight">
                 {formatCurrency(totalInventoryValue, language)}
               </div>
-              <div className="text-[11px] text-[#047857] dark:text-[#10b981] font-semibold">
+              <div className="text-[11px] text-leaf font-semibold">
                 {tr('Transparent direct farm pricing', 'স্বচ্ছ ও সরাসরি খামার দর')}
               </div>
             </div>
@@ -518,17 +518,17 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
 
           {/* Metric 2 */}
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center shrink-0">
               <Store className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="space-y-1 min-w-0">
-              <span className="text-xs text-[var(--text-muted)] font-semibold block">
+              <span className="text-xs text-ink-3 font-semibold block">
                 {tr('Fresh Harvest Lots', 'সক্রিয় ফসলের ব্যাচ')}
               </span>
-              <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono tabular-nums tracking-tight">
+              <div className="text-2xl font-extrabold text-ink font-mono tabular-nums tracking-tight">
                 {formatNumber(products.length, language)} {tr('Lots', 'টি লট')}
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)]">
+              <div className="text-[11px] text-ink-2">
                 {tr('Quality-sorted and ready to ship', 'বাছাইকৃত ও ডেলিভারির জন্য প্রস্তুত')}
               </div>
             </div>
@@ -536,17 +536,17 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
 
           {/* Metric 3 */}
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center shrink-0">
               <Truck className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="space-y-1 min-w-0">
-              <span className="text-xs text-[var(--text-muted)] font-semibold block">
+              <span className="text-xs text-ink-3 font-semibold block">
                 {tr('Active Cold Routes', 'চলমান পরিবহন রুট')}
               </span>
-              <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono tabular-nums tracking-tight">
+              <div className="text-2xl font-extrabold text-ink font-mono tabular-nums tracking-tight">
                 {formatNumber(INITIAL_LOGISTICS.length, language)} {tr('Routes', 'টি রুট')}
               </div>
-              <div className="text-[11px] text-[#047857] dark:text-[#10b981] font-semibold flex items-center gap-1">
+              <div className="text-[11px] text-leaf font-semibold flex items-center gap-1">
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                 {tr('Temperature-protected transit', 'তাপমাত্রা সুরক্ষিত পরিবহন')}
               </div>
@@ -555,17 +555,17 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
 
           {/* Metric 4 */}
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center shrink-0">
               <HeartHandshake className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="space-y-1 min-w-0">
-              <span className="text-xs text-[var(--text-muted)] font-semibold block">
+              <span className="text-xs text-ink-3 font-semibold block">
                 {tr('Farming Community', 'কৃষি কমিউনিটি')}
               </span>
-              <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono tabular-nums tracking-tight">
+              <div className="text-2xl font-extrabold text-ink font-mono tabular-nums tracking-tight">
                 {formatNumber(240, language)}+ {tr('Partners', 'টি সমবায়')}
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)]">
+              <div className="text-[11px] text-ink-2">
                 {tr('Verified growers across Bangladesh', 'সারা দেশের যাচাইকৃত কৃষক ও সমবায়')}
               </div>
             </div>
@@ -576,14 +576,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       {/* ================= 3. SECTION A: HOW AGRIHUB WORKS ================= */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 scroll-mt-20">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider">
             <Sprout className="w-4 h-4" strokeWidth={1.75} />
             <span>{tr('How AgriHub Works', 'অ্যাগ্রিহাব যেভাবে কাজ করে')}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight [text-wrap:balance]">
+          <h2 className="text-2xl sm:text-3xl display text-ink [text-wrap:balance]">
             {tr('From Bangladesh Farms to Your Doorstep in 4 Steps', 'বাংলাদেশের খামার থেকে আপনার প্রতিষ্ঠানে ৪টি সহজ ধাপে')}
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-sm text-ink-2">
             {tr(
               'Click any stage below to see how fresh produce moves safely from Farmer → Collection → Logistics → Buyer.',
               'কৃষক → সংগ্রহ কেন্দ্র → পরিবহন → ক্রেতা—প্রতিটি ধাপে পণ্য কীভাবে নিরাপদে পৌঁছায় তা দেখতে নিচের যেকোনো ধাপে ক্লিক করুন।'
@@ -606,14 +606,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   aria-pressed={isActive}
                   className={`w-full p-5 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
                     isActive
-                      ? 'bg-[#047857] dark:bg-[#10b981] text-white dark:text-[#042419] border-[#047857] dark:border-[#10b981] shadow-md'
-                      : 'agri-card agri-card-interactive text-[var(--text-primary)]'
+                      ? 'bg-leaf text-on-leaf border-leaf shadow-md'
+                      : 'agri-card agri-card-interactive text-ink'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span
                       className={`text-[11px] font-bold font-mono uppercase tracking-wider ${
-                        isActive ? 'text-[#d1fae5] dark:text-[#042419]/80' : 'text-[#047857] dark:text-[#10b981]'
+                        isActive ? 'text-on-leaf ' : 'text-leaf '
                       }`}
                     >
                       {stage.stepNum}
@@ -621,8 +621,8 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                         isActive
-                          ? 'bg-white/15 dark:bg-[#042419]/15 text-white dark:text-[#042419]'
-                          : 'bg-[#d1fae5]/75 dark:bg-[#047857]/25 text-[#047857] dark:text-[#10b981]'
+                          ? 'bg-surface/15 text-on-leaf '
+                          : 'bg-leaf-soft text-leaf '
                       }`}
                     >
                       {stage.icon}
@@ -632,7 +632,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                     <div className="font-extrabold text-base">{stage.title}</div>
                     <div
                       className={`text-xs mt-0.5 ${
-                        isActive ? 'text-[#d1fae5] dark:text-[#042419]/85 font-medium' : 'text-[var(--text-secondary)]'
+                        isActive ? 'text-on-leaf font-medium' : 'text-ink-2'
                       }`}
                     >
                       {stage.shortDesc}
@@ -641,7 +641,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 </button>
                 {idx < stages.length - 1 && (
                   <div
-                    className="hidden lg:flex items-center justify-center -mr-2.5 ml-1.5 z-10 text-[#10b981] shrink-0"
+                    className="hidden lg:flex items-center justify-center -mr-2.5 ml-1.5 z-10 text-leaf shrink-0"
                     aria-hidden="true"
                   >
                     <ArrowRight className="w-4 h-4" strokeWidth={2} />
@@ -655,25 +655,25 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
         {/* Interactive Stage Detail Panel */}
         <div className="agri-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/30 text-[#047857] dark:text-[#d1fae5] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-leaf-soft border border-leaf/30 text-leaf text-xs font-bold">
               {activeStageObj.icon}
               <span>
                 {activeStageObj.stepNum} · {activeStageObj.title}
               </span>
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] leading-snug">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-ink leading-snug">
               {activeStageObj.headline}
             </h3>
 
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">
               {activeStageObj.description}
             </p>
 
             <ul className="space-y-2.5 pt-2 text-xs">
               {activeStageObj.bullets.map((bullet, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-[var(--text-primary)] font-medium">
-                  <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" strokeWidth={1.75} />
+                <li key={i} className="flex items-start gap-2.5 text-ink font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-leaf shrink-0 mt-0.5" strokeWidth={1.75} />
                   <span>{bullet}</span>
                 </li>
               ))}
@@ -689,9 +689,9 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] shadow-md bg-[#047857]">
+            <div className="relative rounded-2xl overflow-hidden border border-line shadow-md bg-leaf">
               {stageImgError ? (
-                <div className="w-full h-72 sm:h-80 bg-gradient-to-br from-[#047857] to-[#064e3b] flex items-center justify-center text-[#d1fae5]">
+                <div className="w-full h-72 sm:h-80 bg-gradient-to-br from-leaf to-night flex items-center justify-center text-on-leaf">
                   <Warehouse className="w-12 h-12" strokeWidth={1.75} />
                 </div>
               ) : (
@@ -705,10 +705,10 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   className="w-full h-72 sm:h-80 object-cover"
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white text-xs font-semibold flex items-center justify-between gap-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-night/75 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 text-on-leaf text-xs font-semibold flex items-center justify-between gap-2">
                 <span>{activeStageObj.imageCaption}</span>
-                <span className="bg-[#047857]/90 border border-white/20 px-2.5 py-1 rounded-lg text-[11px] shrink-0">
+                <span className="bg-leaf/90 border border-surface/20 px-2.5 py-1 rounded-lg text-[11px] shrink-0">
                   {activeStageObj.stepNum}
                 </span>
               </div>
@@ -721,14 +721,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider mb-1">
               <Leaf className="w-4 h-4" strokeWidth={1.75} />
               <span>{tr('Produce Categories', 'কৃষিপণ্যের বিভাগসমূহ')}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl display text-ink">
               {tr('Browse Fresh Harvest Categories', 'বিভাগ অনুযায়ী তাজা কৃষিপণ্য')}
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+            <p className="text-xs sm:text-sm text-ink-2 mt-1">
               {tr(
                 'Sourced directly from regional farm clusters with dedicated storage standards',
                 'সারা দেশের কৃষি অঞ্চল থেকে মানসম্মত সংরক্ষণে সরাসরি সংগৃহীত পণ্য'
@@ -737,7 +737,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
           <Link
             to="/marketplace"
-            className="text-xs font-bold text-[#047857] dark:text-[#10b981] hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-bold text-leaf hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             <span>{tr('View All Categories', 'সব বিভাগ দেখুন')}</span>
             <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
@@ -756,24 +756,24 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 className="agri-card agri-card-interactive p-5 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center group-hover:bg-[#047857] group-hover:text-white dark:group-hover:bg-[#10b981] dark:group-hover:text-[#042419] transition">
+                  <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center group-hover:bg-leaf group-hover:text-on-leaf transition">
                     {renderCategoryIcon(cat.name, 'w-5 h-5')}
                   </div>
 
-                  <h3 className="mt-4 font-bold text-[var(--text-primary)] text-sm group-hover:text-[#047857] dark:group-hover:text-[#10b981] transition">
+                  <h3 className="mt-4 font-bold text-ink text-sm group-hover:text-leaf transition">
                     {translateCategoryName(cat.name, language)}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-ink-2 mt-1 line-clamp-2 leading-relaxed">
                     {translateCategoryDescription(cat.name, cat.description, language)}
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
-                  <span className="text-[var(--text-muted)] font-mono font-medium flex items-center gap-1">
-                    <Boxes className="w-3.5 h-3.5 text-[#10b981]" strokeWidth={1.75} />
+                <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-[11px]">
+                  <span className="text-ink-3 font-mono font-medium flex items-center gap-1">
+                    <Boxes className="w-3.5 h-3.5 text-leaf" strokeWidth={1.75} />
                     {formatNumber(catCount, language)} {tr('Lots', 'টি লট')}
                   </span>
-                  <span className="text-[#047857] dark:text-[#10b981] font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5">
+                  <span className="text-leaf font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5">
                     <span>{tr('Browse', 'দেখুন')}</span>
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </span>
@@ -788,14 +788,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider mb-1">
               <Store className="w-4 h-4" strokeWidth={1.75} />
               <span>{tr('Fresh Marketplace Highlights', 'আজকের সেরা তাজা ফসল')}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl display text-ink">
               {tr('Featured Harvest Lots Ready to Ship', 'সরবরাহের জন্য প্রস্তুত নির্বাচিত ফসল')}
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+            <p className="text-xs sm:text-sm text-ink-2 mt-1">
               {tr(
                 'Order directly from verified Bangladeshi growers with quality assurance',
                 'মানের নিশ্চয়তাসহ যাচাইকৃত কৃষকদের কাছ থেকে সরাসরি অর্ডার করুন'
@@ -804,7 +804,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
           <Link
             to="/marketplace"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf hover:underline whitespace-nowrap"
           >
             <span>
               {tr(
@@ -829,45 +829,45 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
               >
                 <div className="p-5 space-y-3.5">
                   {/* Unboxed Category + Clean Status Strip */}
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)] text-[11px]">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
-                      {renderCategoryIcon(product.category, 'w-4 h-4 text-[#047857] dark:text-[#10b981]')}
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-line text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-ink">
+                      {renderCategoryIcon(product.category, 'w-4 h-4 text-leaf ')}
                       <span>{translateCategoryName(product.category, language)}</span>
                     </span>
-                    <div className="inline-flex items-center gap-2 text-[var(--text-secondary)] font-semibold">
+                    <div className="inline-flex items-center gap-2 text-ink-2 font-semibold">
                       {product.isOrganic && (
-                        <span className="inline-flex items-center gap-1 text-[#047857] dark:text-[#10b981]">
+                        <span className="inline-flex items-center gap-1 text-leaf ">
                           <Leaf className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{tr('Organic', 'অর্গানিক')}</span>
                         </span>
                       )}
                       {product.isOrganic && <span aria-hidden="true">·</span>}
                       <span className="inline-flex items-center gap-1 font-mono">
-                        <Thermometer className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                        <Thermometer className="w-3.5 h-3.5 text-leaf " strokeWidth={1.75} />
                         {product.storageTempCelsius}°C
                       </span>
                     </div>
                   </div>
 
-                  <h3 className="font-bold text-[var(--text-primary)] text-base leading-snug group-hover:text-[#047857] dark:group-hover:text-[#10b981] transition">
+                  <h3 className="font-bold text-ink text-base leading-snug group-hover:text-leaf transition">
                     {product.title}
                   </h3>
 
                   {/* Unboxed Metadata */}
-                  <div className="space-y-1.5 text-xs text-[var(--text-secondary)]">
-                    <div className="flex items-center gap-2 font-mono text-[11px] text-[#047857] dark:text-[#10b981] font-semibold">
+                  <div className="space-y-1.5 text-xs text-ink-2">
+                    <div className="flex items-center gap-2 font-mono text-[11px] text-leaf font-semibold">
                       <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                       <span>{product.batchNumber}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <MapPin className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
                       <span className="truncate">{product.farmLocation}</span>
                     </div>
                     <div className="flex items-center gap-2 text-[11px]">
-                      <BadgeCheck className="w-3.5 h-3.5 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <BadgeCheck className="w-3.5 h-3.5 text-leaf shrink-0" strokeWidth={1.75} />
                       <span className="truncate">
                         {tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}{' '}
-                        <strong className="text-[var(--text-primary)]">{product.farmerName}</strong>
+                        <strong className="text-ink">{product.farmerName}</strong>
                       </span>
                     </div>
                   </div>
@@ -875,15 +875,15 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   {/* Stock indicator */}
                   <div className="pt-1 space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[var(--text-muted)] text-[11px] flex items-center gap-1.5">
+                      <span className="text-ink-3 text-[11px] flex items-center gap-1.5">
                         <Boxes className="w-3.5 h-3.5" strokeWidth={1.75} />
                         {tr('Available:', 'উপলব্ধ:')}
                       </span>
-                      <span className="font-mono font-bold text-[var(--text-primary)]">
+                      <span className="font-mono font-bold text-ink">
                         {isOutOfStock ? (
-                          <span className="text-red-600 dark:text-red-400">{tr('Out of Stock', 'মজুত শেষ')}</span>
+                          <span className="text-chili ">{tr('Out of Stock', 'মজুত শেষ')}</span>
                         ) : isLowStock ? (
-                          <span className="text-amber-700 dark:text-amber-400">
+                          <span className="text-grain ">
                             {formatNumber(product.quantityAvailable, language)} {product.unitType} ({tr('Low Stock', 'সীমিত')})
                           </span>
                         ) : (
@@ -891,10 +891,10 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                         )}
                       </span>
                     </div>
-                    <div className="w-full bg-[var(--bg-surface-muted)] rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-sunken rounded-full h-1.5 overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
-                          isOutOfStock ? 'bg-red-500' : isLowStock ? 'bg-amber-500' : 'bg-[#047857] dark:bg-[#10b981]'
+                          isOutOfStock ? 'bg-chili' : isLowStock ? 'bg-grain' : 'bg-leaf '
                         }`}
                         style={{ width: `${Math.max(6, stockPct)}%` }}
                       />
@@ -903,14 +903,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 </div>
 
                 {/* Card Action Footer */}
-                <div className="px-5 py-4 bg-[var(--bg-surface-muted)] border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <div className="px-5 py-4 bg-sunken border-t border-line flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[10px] text-[var(--text-muted)] uppercase font-bold tracking-wider">
+                    <div className="text-[10px] text-ink-3 uppercase font-bold tracking-wider">
                       {tr('Trade Price', 'নির্ধারিত দর')}
                     </div>
-                    <div className="text-lg font-extrabold text-[var(--text-primary)] font-mono tabular-nums truncate">
+                    <div className="text-lg font-extrabold text-ink font-mono tabular-nums truncate">
                       {formatCurrency(product.unitPrice, language)}
-                      <span className="text-xs font-normal text-[var(--text-muted)] font-sans">/{product.unitType}</span>
+                      <span className="text-xs font-normal text-ink-3 font-sans">/{product.unitType}</span>
                     </div>
                   </div>
 
@@ -922,7 +922,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
                       title={tr('Origin & Quality Details', 'উৎস ও মানের তথ্য')}
                     >
-                      <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                      <ShieldCheck className="w-4 h-4 text-leaf " strokeWidth={1.75} />
                     </button>
 
                     <button
@@ -933,7 +933,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       title={tr('Add to Trade Cart', 'কার্টে যোগ করুন')}
                       className="agri-btn agri-btn-secondary agri-btn-sm h-9 w-9 p-0"
                     >
-                      <ShoppingCart className="w-4 h-4 text-[#047857] dark:text-[#10b981]" strokeWidth={1.75} />
+                      <ShoppingCart className="w-4 h-4 text-leaf " strokeWidth={1.75} />
                     </button>
 
                     <button
@@ -956,22 +956,22 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       {/* ================= 6. SECTION B: TRUSTED NETWORK ================= */}
       <section
         id="trusted-network"
-        className="bg-[#d1fae5]/25 dark:bg-[#0a1911] py-16 border-y border-[var(--border-subtle)] scroll-mt-20"
+        className="bg-leaf-soft py-16 border-y border-line scroll-mt-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider mb-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider mb-1">
                 <Users className="w-4 h-4" strokeWidth={1.75} />
                 <span>{tr('Trusted Network', 'বিশ্বস্ত বাণিজ্য নেটওয়ার্ক')}</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+              <h2 className="text-2xl sm:text-3xl display text-ink">
                 {tr(
                   'Connecting Verified Farmers, Suppliers & Buyers Nationwide',
                   'সারা দেশের যাচাইকৃত কৃষক, সরবরাহকারী ও ক্রেতাদের এক নির্ভরযোগ্য মেলবন্ধন'
                 )}
               </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5">
+              <p className="text-xs sm:text-sm text-ink-2 mt-1.5">
                 {tr(
                   'Every member in the AgriHub community completes identity, farm, or trade license verification before participating.',
                   'অ্যাগ্রিহাব কমিউনিটির প্রতিটি কৃষক, পরিবহন পার্টনার এবং ক্রেতা পরিচয় ও কাগজপত্র যাচাইয়ের পর যুক্ত হন।'
@@ -991,20 +991,20 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
             <div className="agri-card agri-card-interactive p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-[#d1fae5]/80 dark:bg-[#047857]/30 border border-[#10b981]/30 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center shrink-0">
                     <Sprout className="w-6 h-6" strokeWidth={1.75} />
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] dark:text-[#10b981]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-leaf ">
                     <UserCheck className="w-4 h-4" strokeWidth={1.75} />
                     {tr('Verified Farmers', 'যাচাইকৃত কৃষক')}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-extrabold text-[var(--text-primary)] text-lg">
+                  <h3 className="font-extrabold text-ink text-lg">
                     {tr('Verified Farmers & Co-ops', 'যাচাইকৃত কৃষক ও সমবায়')}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-ink-2 mt-1.5 leading-relaxed">
                     {tr(
                       'Growers in Rajshahi, Dinajpur, Bogura, Rangpur, and Jessore sell fresh crops directly at fair prices without middlemen.',
                       'রাজশাহী, দিনাজপুর, বগুড়া, রংপুর ও যশোরের নিবন্ধিত কৃষকরা কোনো মধ্যস্বত্বভোগী ছাড়াই ন্যায্য দামে সরাসরি ফসল বিক্রি করেন।'
@@ -1012,24 +1012,24 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-xs text-[var(--text-primary)] pt-2 border-t border-[var(--border-subtle)]">
+                <ul className="space-y-2 text-xs text-ink pt-2 border-t border-line">
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Identity & farm location verified', 'পরিচয় ও খামারের অবস্থান যাচাইকৃত')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Direct harvest listing & fair payouts', 'সরাসরি মূল্য নির্ধারণ ও দ্রুত অর্থপ্রাপ্তি')}</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <div className="pt-3 border-t border-line flex items-center justify-between text-xs text-ink-2">
                 <span>
-                  <strong className="text-[var(--text-primary)]">{formatNumber(240, language)}+</strong> {tr('Active Co-ops', 'টি সমবায়')}
+                  <strong className="text-ink">{formatNumber(240, language)}+</strong> {tr('Active Co-ops', 'টি সমবায়')}
                 </span>
-                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {formatNumber(4.9, language)} / {formatNumber(5, language)}
+                <span className="flex items-center gap-1 text-grain font-bold">
+                  <Star className="w-3.5 h-3.5 fill-grain text-grain" /> {formatNumber(4.9, language)} / {formatNumber(5, language)}
                 </span>
               </div>
             </div>
@@ -1038,20 +1038,20 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
             <div className="agri-card agri-card-interactive p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-[#d1fae5]/80 dark:bg-[#047857]/30 border border-[#10b981]/30 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center shrink-0">
                     <Warehouse className="w-6 h-6" strokeWidth={1.75} />
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] dark:text-[#10b981]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-leaf ">
                     <Truck className="w-4 h-4" strokeWidth={1.75} />
                     {tr('Verified Suppliers', 'যাচাইকৃত সরবরাহকারী')}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-extrabold text-[var(--text-primary)] text-lg">
+                  <h3 className="font-extrabold text-ink text-lg">
                     {tr('Verified Storage & Transport', 'যাচাইকৃত হিমাগার ও পরিবহন')}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-ink-2 mt-1.5 leading-relaxed">
                     {tr(
                       'Regional packhouses, cold storages, and refrigerated truck fleets keep every perishable lot fresh along highway routes.',
                       'আঞ্চলিক সংগ্রহ কেন্দ্র, হিমাগার এবং শীতাতপ নিয়ন্ত্রিত ট্রাক বহর পরিবহনের প্রতিটি ধাপে ফসলের সতেজতা অক্ষুণ্ণ রাখে।'
@@ -1059,23 +1059,23 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-xs text-[var(--text-primary)] pt-2 border-t border-[var(--border-subtle)]">
+                <ul className="space-y-2 text-xs text-ink pt-2 border-t border-line">
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Temperature-controlled cold storage hubs', 'তাপমাত্রা-নিয়ন্ত্রিত আধুনিক হিমাগার')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Insured highway cold-chain fleet', 'নিরাপদ ও নির্ধারিত সময়ে পরিবহন')}</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <div className="pt-3 border-t border-line flex items-center justify-between text-xs text-ink-2">
                 <span>
-                  <strong className="text-[var(--text-primary)]">{formatNumber(48, language)}</strong> {tr('Cold Fleet Trucks', 'টি কোল্ড-চেইন ট্রাক')}
+                  <strong className="text-ink">{formatNumber(48, language)}</strong> {tr('Cold Fleet Trucks', 'টি কোল্ড-চেইন ট্রাক')}
                 </span>
-                <span className="flex items-center gap-1 text-[#047857] dark:text-[#10b981] font-bold">
+                <span className="flex items-center gap-1 text-leaf font-bold">
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> {formatNumber(99.4, language)}% {tr('On-Time', 'সময়মতো')}
                 </span>
               </div>
@@ -1085,20 +1085,20 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
             <div className="agri-card agri-card-interactive p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-[#d1fae5]/80 dark:bg-[#047857]/30 border border-[#10b981]/30 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-leaf-soft border border-leaf/30 text-leaf flex items-center justify-center shrink-0">
                     <Building2 className="w-6 h-6" strokeWidth={1.75} />
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] dark:text-[#10b981]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-leaf ">
                     <BadgeCheck className="w-4 h-4" strokeWidth={1.75} />
                     {tr('Verified Buyers', 'যাচাইকৃত ক্রেতা')}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-extrabold text-[var(--text-primary)] text-lg">
+                  <h3 className="font-extrabold text-ink text-lg">
                     {tr('Verified Buyers & Retailers', 'যাচাইকৃত ক্রেতা ও বাজার')}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-ink-2 mt-1.5 leading-relaxed">
                     {tr(
                       'Supermarkets, retail chains, restaurants, and food processors across Dhaka, Chattogram, and Sylhet source confidently.',
                       'ঢাকা, চট্টগ্রাম, সিলেটসহ সারা দেশের সুপারশপ, হোটেল, রেস্তোরাঁ ও খাদ্য প্রতিষ্ঠানগুলো নিশ্চিন্তে তাজা পণ্য সংগ্রহ করে।'
@@ -1106,23 +1106,23 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-xs text-[var(--text-primary)] pt-2 border-t border-[var(--border-subtle)]">
+                <ul className="space-y-2 text-xs text-ink pt-2 border-t border-line">
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Consistent grade & weight assurance', 'নির্ধারিত মান ও সঠিক ওজনের নিশ্চয়তা')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[#10b981] stroke-[2.25] shrink-0" />
+                    <Check className="w-4 h-4 text-leaf stroke-[2.25] shrink-0" />
                     <span>{tr('Direct recurring harvest scheduling', 'নিয়মিত সাপ্তাহিক বা মাসিক সংগ্রহ সুবিধা')}</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <div className="pt-3 border-t border-line flex items-center justify-between text-xs text-ink-2">
                 <span>
-                  <strong className="text-[var(--text-primary)]">{formatNumber(180, language)}+</strong> {tr('Trade Buyers', 'টি বাণিজ্যিক ক্রেতা')}
+                  <strong className="text-ink">{formatNumber(180, language)}+</strong> {tr('Trade Buyers', 'টি বাণিজ্যিক ক্রেতা')}
                 </span>
-                <span className="flex items-center gap-1 text-[#047857] dark:text-[#10b981] font-bold">
+                <span className="flex items-center gap-1 text-leaf font-bold">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} /> {tr('Trade Protected', 'সুরক্ষিত')}
                 </span>
               </div>
@@ -1134,17 +1134,17 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       {/* ================= 7. SECTION C: WHY CHOOSE AGRIHUB ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider">
             <BadgeCheck className="w-4 h-4" strokeWidth={1.75} />
             <span>{tr('Why Choose AgriHub', 'কেন অ্যাগ্রিহাব বেছে নেবেন')}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight [text-wrap:balance]">
+          <h2 className="text-2xl sm:text-3xl display text-ink [text-wrap:balance]">
             {tr(
               'Built for Trust, Freshness & Faster Agricultural Trade',
               'আস্থা, সতেজতা ও দ্রুত কৃষি বাণিজ্যের নির্ভরযোগ্য মাধ্যম'
             )}
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-sm text-ink-2">
             {tr(
               'Replace informal middlemen and uncertain quality with transparent sourcing across Bangladesh.',
               'অস্বচ্ছ মধ্যস্বত্বভোগী ও অনিশ্চিত মানের বদলে সরাসরি খামার থেকে নিরাপদ বাণিজ্য নিশ্চিত করুন।'
@@ -1155,13 +1155,13 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
         {/* 4 Core Value Pillars */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="agri-card agri-card-interactive p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center">
               <Lock className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="font-bold text-[var(--text-primary)] text-base">
+            <h3 className="font-bold text-ink text-base">
               {tr('Secure Transactions', 'নিরাপদ লেনদেন')}
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               {tr(
                 'Order stock is reserved immediately and payments remain protected until fresh produce is delivered and accepted.',
                 'অর্ডার করার সাথে সাথেই মজুত সংরক্ষিত হয় এবং পণ্য বুঝে পাওয়ার পরই নিরাপদে অর্থ পরিশোধ সম্পন্ন হয়।'
@@ -1170,13 +1170,13 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
 
           <div className="agri-card agri-card-interactive p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="font-bold text-[var(--text-primary)] text-base">
+            <h3 className="font-bold text-ink text-base">
               {tr('Traceable Products', 'পণ্যের পূর্ণ উৎস তথ্য')}
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               {tr(
                 'Every harvest batch carries its farm origin, harvest date, farmer verification, and cold-storage handling history.',
                 'প্রতিটি ফসলের ব্যাচে খামারের অবস্থান, সংগ্রহের তারিখ, কৃষকের পরিচয় ও সংরক্ষণের তথ্য স্পষ্টভাবে উল্লেখ থাকে।'
@@ -1185,13 +1185,13 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
 
           <div className="agri-card agri-card-interactive p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center">
               <BadgeCheck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="font-bold text-[var(--text-primary)] text-base">
+            <h3 className="font-bold text-ink text-base">
               {tr('Quality Assurance', 'গুণগত মানের নিশ্চয়তা')}
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               {tr(
                 'Dedicated hub inspection checks freshness, organic compliance, and continuous cooling below 5°C.',
                 'সংগ্রহ কেন্দ্রে সতেজতা, অর্গানিক মান এবং ৫°সে-এর নিচে তাপমাত্রা নিয়ন্ত্রণ নিয়মিত পরীক্ষা করা হয়।'
@@ -1200,13 +1200,13 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           </div>
 
           <div className="agri-card agri-card-interactive p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#d1fae5]/75 dark:bg-[#047857]/25 border border-[#10b981]/25 text-[#047857] dark:text-[#10b981] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-leaf-soft border border-leaf/25 text-leaf flex items-center justify-center">
               <TrendingUp className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="font-bold text-[var(--text-primary)] text-base">
+            <h3 className="font-bold text-ink text-base">
               {tr('Faster Procurement', 'দ্রুত ও সহজ সংগ্রহ')}
             </h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-2 leading-relaxed">
               {tr(
                 'Browse real-time availability, compare transparent farm prices, and schedule nationwide delivery in minutes.',
                 'তাৎক্ষণিক মজুত ও সরাসরি দাম দেখে কয়েক মিনিটের মধ্যেই সারা দেশে ডেলিভারির জন্য অর্ডার সম্পন্ন করুন।'
@@ -1219,82 +1219,82 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
         <div className="agri-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)] font-semibold text-[11px] uppercase tracking-wider">
+              <thead className="bg-sunken border-b border-line text-ink-2 font-semibold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="py-4 px-6">{tr('Trade Advantage', 'গুরুত্বপূর্ণ সুবিধা')}</th>
-                  <th className="py-4 px-6 bg-[#d1fae5]/55 dark:bg-[#047857]/30 text-[#047857] dark:text-[#d1fae5] font-bold">
+                  <th className="py-4 px-6 bg-leaf-soft text-leaf font-bold">
                     {tr('AgriHub Trade Network', 'অ্যাগ্রিহাব কৃষি বাণিজ্য নেটওয়ার্ক')}
                   </th>
-                  <th className="py-4 px-6 text-[var(--text-muted)]">
+                  <th className="py-4 px-6 text-ink-3">
                     {tr('Traditional Middlemen', 'প্রচলিত দালাল ও মধ্যস্বত্বভোগী ব্যবস্থা')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+              <tbody className="divide-y divide-line text-xs">
                 <tr>
-                  <td className="py-4 px-6 font-semibold text-[var(--text-primary)]">
+                  <td className="py-4 px-6 font-semibold text-ink">
                     {tr('Direct Farm Pricing', 'সরাসরি খামার মূল্য')}
                   </td>
-                  <td className="py-4 px-6 bg-[#d1fae5]/20 dark:bg-[#047857]/15 text-[#047857] dark:text-[#d1fae5] font-bold">
+                  <td className="py-4 px-6 bg-leaf-soft text-leaf font-bold">
                     <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                       {tr('0% hidden broker commission', '০% গোপন কমিশন, সরাসরি ন্যায্য দর')}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-[var(--text-secondary)]">
+                  <td className="py-4 px-6 text-ink-2">
                     <span className="inline-flex items-center gap-2">
-                      <X className="w-4 h-4 text-red-500 shrink-0" strokeWidth={1.75} />
+                      <X className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                       {tr('18% – 30% extra middleman markups', '১৮% – ৩০% বাড়তি মধ্যস্বত্বভোগী খরচ')}
                     </span>
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-4 px-6 font-semibold text-[var(--text-primary)]">
+                  <td className="py-4 px-6 font-semibold text-ink">
                     {tr('Freshness & Cold Storage', 'সতেজতা ও হিমাগার সুরক্ষা')}
                   </td>
-                  <td className="py-4 px-6 bg-[#d1fae5]/20 dark:bg-[#047857]/15 text-[#047857] dark:text-[#d1fae5] font-bold">
+                  <td className="py-4 px-6 bg-leaf-soft text-leaf font-bold">
                     <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                       {tr('Cold-chain protected delivery nationwide', 'তাপমাত্রা-নিয়ন্ত্রিত পরিবহনে তাজা পণ্য')}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-[var(--text-secondary)]">
+                  <td className="py-4 px-6 text-ink-2">
                     <span className="inline-flex items-center gap-2">
-                      <X className="w-4 h-4 text-red-500 shrink-0" strokeWidth={1.75} />
+                      <X className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                       {tr('High spoilage in open transit', 'খোলা পরিবহনে ফসল নষ্ট হওয়ার ঝুঁকি')}
                     </span>
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-4 px-6 font-semibold text-[var(--text-primary)]">
+                  <td className="py-4 px-6 font-semibold text-ink">
                     {tr('Verified Origin & Organic Grade', 'যাচাইকৃত উৎস ও অর্গানিক মান')}
                   </td>
-                  <td className="py-4 px-6 bg-[#d1fae5]/20 dark:bg-[#047857]/15 text-[#047857] dark:text-[#d1fae5] font-bold">
+                  <td className="py-4 px-6 bg-leaf-soft text-leaf font-bold">
                     <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                       {tr('Vetted farmers with clear harvest records', 'যাচাইকৃত কৃষক ও স্পষ্ট সংগ্রহের তারিখ')}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-[var(--text-secondary)]">
+                  <td className="py-4 px-6 text-ink-2">
                     <span className="inline-flex items-center gap-2">
-                      <X className="w-4 h-4 text-red-500 shrink-0" strokeWidth={1.75} />
+                      <X className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                       {tr('Mixed lots with no origin records', 'উৎসবিহীন ও মিশ্রিত পণ্যের ঝুঁকি')}
                     </span>
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-4 px-6 font-semibold text-[var(--text-primary)]">
+                  <td className="py-4 px-6 font-semibold text-ink">
                     {tr('Payment Protection', 'নিরাপদ অর্থ লেনদেন')}
                   </td>
-                  <td className="py-4 px-6 bg-[#d1fae5]/20 dark:bg-[#047857]/15 text-[#047857] dark:text-[#d1fae5] font-bold">
+                  <td className="py-4 px-6 bg-leaf-soft text-leaf font-bold">
                     <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                       {tr('Protected payment settled after delivery check', 'পণ্য যাচাইয়ের পর নিরাপদে অর্থ পরিশোধ')}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-[var(--text-secondary)]">
+                  <td className="py-4 px-6 text-ink-2">
                     <span className="inline-flex items-center gap-2">
-                      <X className="w-4 h-4 text-red-500 shrink-0" strokeWidth={1.75} />
+                      <X className="w-4 h-4 text-chili shrink-0" strokeWidth={1.75} />
                       {tr('Delayed payments and high credit risk', 'বকেয়া ও অনিশ্চিত লেনদেনের ঝুঁকি')}
                     </span>
                   </td>
@@ -1309,14 +1309,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
       <section id="contact" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
         <div className="agri-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 space-y-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] dark:text-[#10b981] uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-leaf uppercase tracking-wider">
               <Send className="w-4 h-4" strokeWidth={1.75} />
               <span>{tr('Partner With AgriHub', 'যোগাযোগ ও পার্টনারশিপ')}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl display text-ink">
               {tr('Connect Your Farm, Transport Fleet, or Store', 'আপনার খামার, পরিবহন বা ব্যবসা যুক্ত করুন')}
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">
               {tr(
                 'Whether you represent a farmer cooperative, cold storage facility, transport partner, or retail buyer across Bangladesh, our trade team is ready to help.',
                 'আপনি কৃষক সমবায়, হিমাগার, পরিবহন পার্টনার বা বাণিজ্যিক ক্রেতা যাই হোন না কেন—আমাদের দল আপনাকে সহায়তা করতে প্রস্তুত।'
@@ -1324,31 +1324,31 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
             </p>
 
             <div className="space-y-3 pt-3 text-xs">
-              <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
-                <Sprout className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+              <div className="flex items-center gap-2.5 text-ink">
+                <Sprout className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span>{tr('Direct onboarding for farmers & regional cooperatives', 'কৃষক ও আঞ্চলিক সমবায়ের জন্য সহজ নিবন্ধন')}</span>
               </div>
-              <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
-                <Truck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+              <div className="flex items-center gap-2.5 text-ink">
+                <Truck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span>{tr('Nationwide cold-chain transport coordination', 'সারা দেশে কোল্ড-চেইন পরিবহন সমন্বয়')}</span>
               </div>
-              <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
-                <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-[#10b981] shrink-0" strokeWidth={1.75} />
+              <div className="flex items-center gap-2.5 text-ink">
+                <ShieldCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                 <span>{tr('Dedicated quality & trade support team', 'নিবেদিত মান যাচাই ও বাণিজ্য সহায়তা দল')}</span>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-[#d1fae5]/25 dark:bg-[#0a1810] border border-[var(--border-subtle)] rounded-2xl p-6">
+          <div className="lg:col-span-7 bg-leaf-soft border border-line rounded-2xl p-6">
             {contactSubmitted ? (
               <div className="p-8 text-center space-y-3">
-                <div className="w-12 h-12 bg-[#d1fae5] dark:bg-[#047857]/40 text-[#047857] dark:text-[#10b981] rounded-full flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 bg-leaf-soft text-leaf rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6" strokeWidth={1.75} />
                 </div>
-                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                <h3 className="text-base font-bold text-ink">
                   {tr('Request Received Successfully', 'আপনার বার্তা সফলভাবে পাঠানো হয়েছে')}
                 </h3>
-                <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+                <p className="text-xs text-ink-2 max-w-sm mx-auto">
                   {tr(
                     'Thank you! An AgriHub trade coordinator will review your inquiry and contact you shortly.',
                     'ধন্যবাদ! অ্যাগ্রিহাবের একজন বাণিজ্য সমন্বয়কারী আপনার বার্তা দেখে দ্রুত যোগাযোগ করবেন।'
@@ -1357,7 +1357,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 <button
                   type="button"
                   onClick={() => setContactSubmitted(false)}
-                  className="agri-btn agri-btn-ghost text-[#047857] dark:text-[#10b981]"
+                  className="agri-btn agri-btn-ghost text-leaf "
                 >
                   {tr('Send another message', 'আরেকটি বার্তা পাঠান')}
                 </button>
@@ -1366,7 +1366,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
               <form onSubmit={handleContactSubmit} className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="contact-name" className="block text-[var(--text-primary)] font-bold mb-1">
+                    <label htmlFor="contact-name" className="block text-ink font-bold mb-1">
                       {tr('Full Name', 'আপনার পূর্ণ নাম')}
                     </label>
                     <input
@@ -1376,11 +1376,11 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       value={contactName}
                       onChange={e => setContactName(e.target.value)}
                       placeholder={tr('e.g. Farhan Chowdhury', 'যেমন: ফারহান চৌধুরী')}
-                      className="agri-input bg-[var(--bg-surface)]"
+                      className="agri-input bg-surface"
                     />
                   </div>
                   <div>
-                    <label htmlFor="contact-org" className="block text-[var(--text-primary)] font-bold mb-1">
+                    <label htmlFor="contact-org" className="block text-ink font-bold mb-1">
                       {tr('Farm / Organization', 'খামার বা প্রতিষ্ঠানের নাম')}
                     </label>
                     <input
@@ -1390,14 +1390,14 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       value={contactOrg}
                       onChange={e => setContactOrg(e.target.value)}
                       placeholder={tr('e.g. Bengal Fresh Ltd.', 'যেমন: বেঙ্গল ফ্রেশ লিমিটেড')}
-                      className="agri-input bg-[var(--bg-surface)]"
+                      className="agri-input bg-surface"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="contact-email" className="block text-[var(--text-primary)] font-bold mb-1">
+                    <label htmlFor="contact-email" className="block text-ink font-bold mb-1">
                       {tr('Email Address', 'ইমেইল ঠিকানা')}
                     </label>
                     <input
@@ -1407,18 +1407,18 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       value={contactEmail}
                       onChange={e => setContactEmail(e.target.value)}
                       placeholder="name@company.bd"
-                      className="agri-input bg-[var(--bg-surface)]"
+                      className="agri-input bg-surface"
                     />
                   </div>
                   <div>
-                    <label htmlFor="contact-role" className="block text-[var(--text-primary)] font-bold mb-1">
+                    <label htmlFor="contact-role" className="block text-ink font-bold mb-1">
                       {tr('Your Role', 'আপনার ভূমিকা')}
                     </label>
                     <select
                       id="contact-role"
                       value={contactRole}
                       onChange={e => setContactRole(e.target.value)}
-                      className="agri-input bg-[var(--bg-surface)]"
+                      className="agri-input bg-surface"
                     >
                       <option value="buyer">{tr('Verified Buyer / Store', 'ক্রেতা / ব্যবসায়ী')}</option>
                       <option value="farmer">{tr('Farmer / Cooperative', 'কৃষক / সমবায় সমিতি')}</option>
@@ -1428,7 +1428,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 </div>
 
                 <div>
-                  <label htmlFor="contact-message" className="block text-[var(--text-primary)] font-bold mb-1">
+                  <label htmlFor="contact-message" className="block text-ink font-bold mb-1">
                     {tr('Produce or Trade Requirements', 'পণ্য বা বাণিজ্যের বিবরণ')}
                   </label>
                   <textarea
@@ -1441,7 +1441,7 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                       'Share crop types, monthly quantities, or delivery regions...',
                       'ফসলের ধরন, প্রয়োজনীয় পরিমাণ বা ডেলিভারির জেলা উল্লেখ করুন...'
                     )}
-                    className="agri-input bg-[var(--bg-surface)]"
+                    className="agri-input bg-surface"
                   />
                 </div>
 
@@ -1461,66 +1461,66 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="home-origin-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-night/65 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div className="agri-card max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#d1fae5] dark:bg-[#047857]/30 text-[#047857] dark:text-[#10b981] flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-leaf-soft text-leaf flex items-center justify-center font-bold">
                   <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h3 id="home-origin-modal-title" className="font-bold text-[var(--text-primary)] text-sm leading-tight">
+                  <h3 id="home-origin-modal-title" className="font-bold text-ink text-sm leading-tight">
                     {tr('Product Origin & Quality Card', 'পণ্যের উৎস ও মান সনদ')}
                   </h3>
-                  <div className="font-mono text-[11px] text-[#047857] dark:text-[#10b981]">{inspectLot.batchNumber}</div>
+                  <div className="font-mono text-[11px] text-leaf ">{inspectLot.batchNumber}</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectLot(null)}
                 aria-label={tr('Close origin details', 'তথ্য বন্ধ করুন')}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-lg hover:bg-[var(--bg-surface-muted)] transition"
+                className="text-ink-3 hover:text-ink p-1.5 rounded-lg hover:bg-sunken transition"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 bg-[var(--bg-surface-muted)] border border-[var(--border-subtle)] rounded-xl space-y-2">
+              <div className="p-3.5 bg-sunken border border-line rounded-xl space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Product Name:', 'পণ্যের নাম:')}</span>
-                  <span className="font-bold text-[var(--text-primary)] text-right">{inspectLot.title}</span>
+                  <span className="text-ink-3">{tr('Product Name:', 'পণ্যের নাম:')}</span>
+                  <span className="font-bold text-ink text-right">{inspectLot.title}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}</span>
-                  <span className="font-semibold text-[var(--text-primary)] text-right">{inspectLot.farmerName}</span>
+                  <span className="text-ink-3">{tr('Verified Farmer:', 'যাচাইকৃত কৃষক:')}</span>
+                  <span className="font-semibold text-ink text-right">{inspectLot.farmerName}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Farm Location:', 'খামারের অবস্থান:')}</span>
-                  <span className="text-[var(--text-secondary)] text-right">{inspectLot.farmLocation}</span>
+                  <span className="text-ink-3">{tr('Farm Location:', 'খামারের অবস্থান:')}</span>
+                  <span className="text-ink-2 text-right">{inspectLot.farmLocation}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)] flex items-center gap-1.5">
+                  <span className="text-ink-3 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
                     {tr('Harvest Date:', 'সংগ্রহের তারিখ:')}
                   </span>
-                  <span className="font-mono text-[var(--text-primary)]">{inspectLot.harvestDate}</span>
+                  <span className="font-mono text-ink">{inspectLot.harvestDate}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)] flex items-center gap-1.5">
+                  <span className="text-ink-3 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
                     {tr('Best Before:', 'সংরক্ষণ মেয়াদ:')}
                   </span>
-                  <span className="font-mono text-[var(--text-primary)]">{inspectLot.expiryDate}</span>
+                  <span className="font-mono text-ink">{inspectLot.expiryDate}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Storage Temp:', 'সংরক্ষণ তাপমাত্রা:')}</span>
-                  <span className="font-mono font-bold text-[#047857] dark:text-[#10b981]">{inspectLot.storageTempCelsius}°C</span>
+                  <span className="text-ink-3">{tr('Storage Temp:', 'সংরক্ষণ তাপমাত্রা:')}</span>
+                  <span className="font-mono font-bold text-leaf ">{inspectLot.storageTempCelsius}°C</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">{tr('Growing Standard:', 'উৎপাদন মান:')}</span>
-                  <span className="font-semibold text-[#047857] dark:text-[#10b981]">
+                  <span className="text-ink-3">{tr('Growing Standard:', 'উৎপাদন মান:')}</span>
+                  <span className="font-semibold text-leaf ">
                     {inspectLot.isOrganic
                       ? tr('Certified Organic', 'সার্টিফাইড অর্গানিক')
                       : tr('Farm-Fresh Standard', 'স্বাভাবিক মানসম্মত')}
@@ -1528,9 +1528,9 @@ export default function HomePage({ targetSection }: HomePageProps = {}) {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-[#d1fae5]/45 dark:bg-[#047857]/20 border border-[#10b981]/30 rounded-xl text-[11px] text-[#047857] dark:text-[#d1fae5] space-y-1">
+              <div className="p-3.5 bg-leaf-soft border border-leaf/30 rounded-xl text-[11px] text-leaf space-y-1">
                 <div className="font-bold flex items-center gap-1.5">
-                  <BadgeCheck className="w-4 h-4 text-[#10b981] shrink-0" strokeWidth={1.75} />
+                  <BadgeCheck className="w-4 h-4 text-leaf shrink-0" strokeWidth={1.75} />
                   <span>{tr('Verified Quality Record', 'যাচাইকৃত মানের রেকর্ড')}</span>
                 </div>
                 <p className="opacity-90 leading-relaxed">

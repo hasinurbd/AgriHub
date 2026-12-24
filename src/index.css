@@ -1,293 +1,239 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------ *
+ * AgriHub design tokens
+ * Every colour is a variable declared per theme below, so any subtree
+ * can carry data-theme="dark" or "light" and everything inside follows.
+ * ------------------------------------------------------------------ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-on-leaf: var(--on-leaf);
+  --color-grain: var(--grain);
+  --color-grain-soft: var(--grain-soft);
+  --color-chili: var(--chili);
+  --color-chili-soft: var(--chili-soft);
+  --color-river: var(--river);
+  --color-river-soft: var(--river-soft);
+
+  --font-sans: "Anek Latin Variable", "Anek Bangla Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader Variable", "Tiro Bangla", "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "Anek Bangla Variable", ui-monospace, Menlo, monospace;
+}
 
 @theme {
-  --font-sans: 'Montserrat', 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Fixed in both themes: scrims, the story's night sections, text on photographs. */
+  --color-night: #0d140d;
+  --color-paper: #eff1e2;
+  --color-mustard: #e9b03c;
+
+  /* Ruled lines and square corners, like a ledger. Pills and dots keep rounded-full. */
+  --radius-xs: 1px;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
 }
 
-:root {
-  --color-primary: #10b981;
-  --color-primary-dark: #047857;
-  --color-primary-light: #d1fae5;
-  --color-accent: #22c55e;
-
-  --bg-canvas: #f7faf8;
-  --bg-surface: #ffffff;
-  --bg-surface-muted: #f0f6f2;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: #dce7e0;
-  --brand-primary: #047857;
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #eceedd;
+  --surface: #f7f8ee;
+  --sunken: #e2e6d0;
+  --line: #cdd3b8;
+  --ink: #12190f;
+  --ink-2: #3a4534;
+  --ink-3: #56614e;
+  --leaf: #1c6a3a;
+  --leaf-soft: #d6e6cb;
+  --on-leaf: #f7f8ee;
+  --grain: #8a5a06;
+  --grain-soft: #f3e4ba;
+  --chili: #a92c17;
+  --chili-soft: #f4d9cd;
+  --river: #245d73;
+  --river-soft: #d3e3e4;
+  --logo-bright: #12804a;
+  --grid: rgba(18, 25, 15, 0.05);
 }
 
-.dark {
-  --color-primary: #10b981;
-  --color-primary-dark: #047857;
-  --color-primary-light: #d1fae5;
-  --color-accent: #22c55e;
-
-  --bg-canvas: #07110c;
-  --bg-surface: #0e1b14;
-  --bg-surface-muted: #14251c;
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-subtle: #1c3629;
-  --brand-primary: #10b981;
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0d140d;
+  --surface: #141d14;
+  --sunken: #1b271b;
+  --line: #2d3b2c;
+  --ink: #eff1e2;
+  --ink-2: #c6cdb6;
+  --ink-3: #9aa58b;
+  --leaf: #86c26e;
+  --leaf-soft: #223821;
+  --on-leaf: #0d140d;
+  --grain: #e9b03c;
+  --grain-soft: #3a2f12;
+  --chili: #f07a5c;
+  --chili-soft: #43201a;
+  --river: #7fb9cc;
+  --river-soft: #1a323a;
+  --logo-bright: #58b26f;
+  --grid: rgba(239, 241, 226, 0.04);
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
+  html { background: var(--canvas); }
 
   body {
-    font-family: 'Montserrat', 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    overflow-x: hidden;
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--canvas);
+    color: var(--ink);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    text-rendering: optimizeLegibility;
   }
 
-  html[lang="bn"],
-  html[lang="bn"] body,
-  html[lang="bn"] .font-sans,
-  html[lang="bn"] h1,
-  html[lang="bn"] h2,
-  html[lang="bn"] h3,
-  html[lang="bn"] h4,
-  html[lang="bn"] button,
-  html[lang="bn"] input,
-  html[lang="bn"] select,
-  html[lang="bn"] textarea,
-  html[lang="bn"] th,
-  html[lang="bn"] td {
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  }
+  ::selection { background: var(--color-mustard); color: #12190f; }
 
-  code, kbd, samp, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-variant-numeric: tabular-nums;
-  }
+  :focus-visible { outline: 2px solid var(--grain); outline-offset: 2px; }
 
-  html[lang="bn"] .font-mono {
-    font-family: 'Hind Siliguri', 'JetBrains Mono', ui-monospace, sans-serif !important;
-    font-variant-numeric: tabular-nums;
-  }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+
+  code, kbd, samp, pre, .font-mono { font-variant-numeric: tabular-nums; }
+
+  /* Bangla letters are taller; give them room. */
+  html[lang="bn"] body { line-height: 1.6; }
 }
 
 @layer components {
-  .agri-card {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 1rem;
-    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.04);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    letter-spacing: -0.022em;
+    line-height: 1.02;
   }
+  html[lang="bn"] .display { letter-spacing: 0; line-height: 1.25; }
 
-  .agri-card-interactive:hover {
-    border-color: rgba(16, 185, 129, 0.55);
-    box-shadow: 0 12px 24px -10px rgba(4, 120, 87, 0.14);
-    transform: translateY(-2px);
+  /* Small instrument label. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
+  html[lang="bn"] .label { font-family: var(--font-sans); font-size: 13px; letter-spacing: 0; text-transform: none; }
+
+  .agri-card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .agri-card-interactive:hover { border-color: var(--ink-3); }
 
   .agri-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.625rem 1rem;
-    border-radius: 0.75rem;
-    font-size: 0.75rem;
-    line-height: 1.25;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-  }
-
-  .agri-btn:focus-visible {
-    outline: 2px solid #10b981;
-    outline-offset: 2px;
-  }
-
-  .agri-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .agri-btn-sm {
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.625rem;
-    gap: 0.375rem;
-  }
-
-  .agri-btn-lg {
-    padding: 0.875rem 1.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.125rem;
+    border-radius: 2px;
+    border: 1px solid transparent;
     font-size: 0.875rem;
-    border-radius: 0.75rem;
-    gap: 0.625rem;
+    line-height: 1.25;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
   }
+  .agri-btn:active:not(:disabled) { transform: translateY(1px); }
+  .agri-btn:disabled { opacity: 0.5; }
+  .agri-btn-sm { min-height: 2.25rem; padding: 0.375rem 0.75rem; gap: 0.375rem; font-size: 0.8125rem; }
+  .agri-btn-lg { min-height: 3.25rem; padding: 0.875rem 1.625rem; font-size: 1rem; }
 
-  .agri-btn-primary {
-    background-color: #047857;
-    color: #ffffff;
-    border: 1px solid transparent;
-    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.16);
-  }
-
-  .agri-btn-primary:hover:not(:disabled) {
-    background-color: #065f46;
-    box-shadow: 0 6px 14px -4px rgba(4, 120, 87, 0.28);
-  }
-
-  .dark .agri-btn-primary {
-    background-color: #10b981;
-    color: #042419;
-  }
-
-  .dark .agri-btn-primary:hover:not(:disabled) {
-    background-color: #22c55e;
-  }
-
-  .agri-btn-secondary {
-    background-color: var(--bg-surface);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .agri-btn-secondary:hover:not(:disabled) {
-    background-color: #d1fae5;
-    border-color: #10b981;
-    color: #047857;
-  }
-
-  .dark .agri-btn-secondary:hover:not(:disabled) {
-    background-color: rgba(16, 185, 129, 0.14);
-    border-color: #10b981;
-    color: #d1fae5;
-  }
-
-  .agri-btn-ghost {
-    background-color: transparent;
-    color: var(--text-secondary);
-    border: 1px solid transparent;
-  }
-
-  .agri-btn-ghost:hover:not(:disabled) {
-    background-color: rgba(209, 250, 229, 0.55);
-    color: #047857;
-  }
-
-  .dark .agri-btn-ghost:hover:not(:disabled) {
-    background-color: rgba(16, 185, 129, 0.14);
-    color: #d1fae5;
-  }
-
-  .agri-btn-success {
-    background-color: #10b981;
-    color: #042419;
-    border: 1px solid transparent;
-  }
-
-  .agri-btn-success:hover:not(:disabled) {
-    background-color: #22c55e;
-  }
-
-  .agri-btn-danger {
-    background-color: #dc2626;
-    color: #ffffff;
-    border: 1px solid transparent;
-  }
-
-  .agri-btn-danger:hover:not(:disabled) {
-    background-color: #b91c1c;
-  }
+  .agri-btn-primary { background-color: var(--leaf); color: var(--on-leaf); }
+  .agri-btn-primary:hover:not(:disabled) { background-color: var(--ink); color: var(--canvas); }
+  .agri-btn-success { background-color: var(--leaf); color: var(--on-leaf); }
+  .agri-btn-success:hover:not(:disabled) { background-color: var(--ink); color: var(--canvas); }
+  .agri-btn-accent { background-color: var(--color-mustard); color: #12190f; }
+  .agri-btn-accent:hover:not(:disabled) { background-color: var(--ink); color: var(--canvas); }
+  .agri-btn-secondary { background-color: transparent; color: var(--ink); border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+  .agri-btn-secondary:hover:not(:disabled) { background-color: var(--ink); color: var(--canvas); border-color: var(--ink); }
+  .agri-btn-secondary:hover:not(:disabled) svg { color: currentColor; }
+  .agri-btn-ghost { background-color: transparent; color: var(--ink-2); }
+  .agri-btn-ghost:hover:not(:disabled) { background-color: var(--sunken); color: var(--ink); }
+  .agri-btn-danger { background-color: var(--chili); color: var(--on-leaf); }
+  .agri-btn-danger:hover:not(:disabled) { background-color: var(--ink); color: var(--canvas); }
 
   .agri-input {
     width: 100%;
-    background-color: var(--bg-surface-muted);
-    border: 1px solid var(--border-subtle);
-    border-radius: 0.75rem;
-    padding: 0.625rem 0.875rem;
-    font-size: 0.75rem;
-    color: var(--text-primary);
-    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    min-height: 2.75rem;
+    background-color: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+    border-radius: 2px;
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    color: var(--ink);
+    transition: border-color 0.15s ease;
   }
-
-  .agri-input::placeholder {
-    color: var(--text-muted);
-  }
-
-  .agri-input:focus {
-    outline: none;
-    background-color: var(--bg-surface);
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
-  }
+  @media (min-width: 640px) { .agri-input { font-size: 0.9375rem; } }
+  .agri-input::placeholder { color: var(--ink-3); }
+  .agri-input:hover { border-color: var(--ink-3); }
+  .agri-input:focus { outline: 2px solid var(--grain); outline-offset: -1px; border-color: var(--grain); }
 }
 
-/* Custom subtle scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Field rows: the quiet texture behind story sections and page heads. */
+.furrows {
+  background-image: repeating-linear-gradient(100deg, var(--grid) 0 1px, transparent 1px 9px);
 }
-::-webkit-scrollbar-track {
-  background: var(--bg-surface-muted);
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: #224131;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #2f5944;
+
+@keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.7); } }
+.pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -24; } }
+.flow { stroke-dasharray: 3 9; animation: flow-dash 1.2s linear infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.caret { animation: blink 1s steps(1) infinite; }
+
+.skip-link { position: fixed; left: 16px; top: -64px; z-index: 200; padding: 12px 16px; background: var(--color-mustard); color: #12190f; font-weight: 600; transition: top 0.15s; }
+.skip-link:focus { top: 16px; }
+
+/* The circular wipe between the story and the product, and between themes (src/ui/wipe.ts). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 0; }
+::view-transition-new(root) { z-index: 1; }
+
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot, .flow, .caret { animation: none; }
+  *, ::before, ::after { scroll-behavior: auto !important; }
 }
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 12mm;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  #agrihub-printable-invoice,
-  #agrihub-printable-invoice * {
-    visibility: visible !important;
-  }
-
+  @page { size: A4 portrait; margin: 12mm; }
+  body { background: #ffffff !important; color: #12190f !important; }
+  body * { visibility: hidden !important; }
+  #agrihub-printable-invoice, #agrihub-printable-invoice * { visibility: visible !important; }
   #agrihub-printable-invoice {
-    position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
+    position: fixed !important; left: 0 !important; top: 0 !important;
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important;
+    box-shadow: none !important; border: none !important; background: #ffffff !important; color: #12190f !important;
   }
-
-  .no-print {
-    display: none !important;
-  }
+  .no-print { display: none !important; }
 }
