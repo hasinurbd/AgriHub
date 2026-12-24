@@ -103,10 +103,10 @@ export default function CountryMap({ focus, pad = 24, label, children, className
 }
 
 /** Text on the map, with a halo in the land colour so lines behind it do not cut through. */
-export function MapLabel({ x, y, dx = 0, dy = 0, anchor = 'start', size = 13, weight = 600, tone = 'var(--ink)', children }: { x: number; y: number; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end'; size?: number; weight?: number; tone?: string; children: ReactNode }) {
+export function MapLabel({ x, y, dx = 0, dy = 0, anchor = 'start', size = 13, weight = 600, tone = 'var(--ink)', hit = false, children }: { x: number; y: number; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end'; size?: number; weight?: number; tone?: string; hit?: boolean; children: ReactNode }) {
   const k = useScale();
   return (
-    <text x={x + dx * k} y={y + dy * k} textAnchor={anchor} fontSize={size * k} fontWeight={weight} fill={tone} stroke="var(--surface)" strokeWidth={4 * k} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} pointerEvents="none" className="select-none">
+    <text x={x + dx * k} y={y + dy * k} textAnchor={anchor} fontSize={size * k} fontWeight={weight} fill={tone} stroke="var(--surface)" strokeWidth={4 * k} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} pointerEvents={hit ? 'all' : 'none'} className="select-none">
       {children}
     </text>
   );

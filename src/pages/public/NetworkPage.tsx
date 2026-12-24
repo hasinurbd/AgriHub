@@ -5,7 +5,7 @@ import { lotTitle, placeText } from '../../components/market/names';
 import { districtName, districtOf, placeXY } from '../../components/market/places';
 import CountryMap, { MapLabel, Truck, useScale } from '../../components/network/CountryMap';
 import { along, at, dist, linePath, stopFor, type Pt } from '../../components/network/geo';
-import { etaText, progressOf, routeOf, RUN_STATUS, type Run } from '../../components/network/run';
+import { etaText, progressOf, routeOf, RUN_STATUS, goodsName, type Run } from '../../components/network/run';
 import { useRecords } from '../../components/portal/records';
 import { useLanguage } from '../../context/LanguageContext';
 import { offlineDb } from '../../lib/offlineDb';
@@ -158,7 +158,7 @@ function HubDetail({ hub, name, back }: { hub: Hub; name: string; back: () => vo
               <li key={r.trackingCode} className="border-b border-line">
                 <Link to={`/track/${r.trackingCode}`} className="group flex min-h-14 flex-wrap items-center justify-between gap-x-4 py-3">
                   <span>
-                    <span className="block font-semibold group-hover:text-mustard">{lotTitle(r.product.replace(/ \(.*/, ''), language)}</span>
+                    <span className="block font-semibold group-hover:text-mustard">{goodsName(r.product, language)}</span>
                     <span className="text-sm text-ink-3">{r.originHub === hub.name ? tr('To', 'যাচ্ছে') : tr('From', 'আসছে')} {placeText(r.originHub === hub.name ? r.destinationHub : r.originHub, language)}</span>
                   </span>
                   <span className={`text-sm ${isWarm(r) || r.status === 'delayed' ? 'text-chili' : 'text-ink-2'}`}>{tr(...RUN_STATUS[r.status])}, {etaText(r, language)}</span>
@@ -240,13 +240,13 @@ function HubMark({ hub, name, used, on, dim, onOver, onPick }: { hub: Hub; name:
   // On a phone the names of the northern hubs sit above and Rajshahi's below, so none of them touch.
   const place = small && hub.region !== 'Dhaka' && hub.region !== 'Chattogram' ? (hub.region === 'Rajshahi' ? { x: 0, y: r, dx: 0, dy: 16, anchor: 'middle' as const } : { x: 0, y: -r, dx: 0, dy: -7, anchor: 'middle' as const }) : { x: left ? -r : r, y: 0, dx: left ? -9 : 9, dy: small ? 5 : -1, anchor: left ? ('end' as const) : ('start' as const) };
   return (
-    <g transform={`translate(${x} ${y})`} opacity={dim ? 0.35 : 1} style={{ transition: 'opacity .4s' }} role="button" tabIndex={0} aria-label={`${name}, ${used}`} aria-pressed={on} className="cursor-pointer outline-none [&:focus-visible>circle:first-of-type]:stroke-mustard" onPointerEnter={() => onOver(hub.code)} onPointerLeave={() => onOver(null)} onFocus={() => onOver(hub.code)} onBlur={() => onOver(null)} onClick={onPick} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick())}>
+    <g transform={`translate(${x} ${y})`} opacity={dim ? 0.35 : 1} style={{ transition: 'opacity .4s' }} role="button" tabIndex={0} aria-label={`${name} ${used}`} aria-pressed={on} className="cursor-pointer outline-none [&:focus-visible>circle:first-of-type]:stroke-mustard" onPointerEnter={() => onOver(hub.code)} onPointerLeave={() => onOver(null)} onFocus={() => onOver(hub.code)} onBlur={() => onOver(null)} onClick={onPick} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick())}>
       <circle r={r + 9 * k} fill={on ? 'var(--color-mustard)' : 'transparent'} fillOpacity="0.16" stroke="transparent" strokeWidth={2 * k} />
       <circle r={r} fill="var(--canvas)" stroke={on ? 'var(--color-mustard)' : 'var(--ink)'} strokeWidth={1.8 * k} />
       <path d={`M${-half},${level}A${r},${r} 0 ${full > 0.5 ? 1 : 0} 0 ${half},${level}Z`} fill={full > 0.8 ? 'var(--chili)' : 'var(--color-mustard)'} opacity={on ? 1 : 0.85} />
       <circle r={Math.max(r, 22 * k)} fill="transparent" />
-      <MapLabel {...place} size={small ? 14 : 16} tone={on ? 'var(--color-mustard)' : 'var(--ink)'}>{name}</MapLabel>
-      {!small && <MapLabel {...place} dy={15} size={12} weight={400} tone="var(--ink-2)">{used}</MapLabel>}
+      <MapLabel hit {...place} size={small ? 14 : 16} tone={on ? 'var(--color-mustard)' : 'var(--ink)'}>{name}</MapLabel>
+      {!small && <MapLabel hit {...place} dy={15} size={12} weight={400} tone="var(--ink-2)">{used}</MapLabel>}
     </g>
   );
 }

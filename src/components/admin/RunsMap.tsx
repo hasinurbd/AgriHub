@@ -36,7 +36,7 @@ export function RunsMap({ shipments, warehouses, margin, onOpen }: { shipments: 
   });
 
   return (
-    <div className="grid min-w-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid h-full min-w-0 sm:grid-cols-2">
       <div className="furrows flex items-center justify-center border-b border-line p-3 sm:border-b-0 sm:border-r">
         <svg viewBox="-10 0 720 974" className="h-auto max-h-[25rem] w-full" role="img" aria-label={tr('Map of Bangladesh with the trucks now booked or on the road', 'বাংলাদেশের মানচিত্রে এখন ঠিক করা বা পথে থাকা ট্রাক')}>
           <path d={MAP_PATH} className="fill-sunken stroke-line" strokeWidth={2.5} />

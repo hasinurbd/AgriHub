@@ -190,7 +190,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<DeskValue>(() => {
     const base = records ?? EMPTY;
-    const sample = saveMode === 'device' ? INITIAL_AUDIT_LOGS.map((l) => ({ key: `m${l.id}`, action: l.action, actor: l.actor, role: l.role, target: l.target, at: l.created_at, details: l.details })) : [];
+    const sample = saveMode === 'device' ? INITIAL_AUDIT_LOGS.filter((l) => timeOf(l.created_at) <= Date.now()).map((l) => ({ key: `m${l.id}`, action: l.action, actor: l.actor, role: l.role, target: l.target, at: l.created_at, details: l.details })) : [];
     return {
       ...base,
       activity: [...base.activity, ...serverLog, ...sample].sort((a, b) => timeOf(b.at) - timeOf(a.at)),

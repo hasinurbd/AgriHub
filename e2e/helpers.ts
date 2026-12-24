@@ -35,3 +35,42 @@ export async function open(page: Page, path: string) {
 /** How far the page can be pushed sideways; anything over 0 is a layout fault. */
 export const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** Press the way a finger does: down, wait out the ring, up. */
+export async function hold(page: Page, name: RegExp) {
+  const button = page.getByRole('button', { name });
+  await button.scrollIntoViewIfNeeded();
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
+}
+
+export async function as(page: Page, who: 'farmer' | 'buyer' | 'carrier') {
+  await open(page, '/login');
+  await page.getByRole('button', { name: new RegExp(`Try it as a ${who}`) }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+}
+
+export async function admin(page: Page, path: string) {
+  await page.goto('/admin/login');
+  await page.getByRole('button', { name: /sample console|নমুনা কনসোল/i }).click();
+  await page.waitForURL(/\/admin(?!\/login)/);
+  await page.goto(path);
+}
+
+export async function buy(page: Page, batch: string, kilos: number, coupon?: string) {
+  await open(page, `/marketplace/${batch}`);
+  await page.getByRole('spinbutton').or(page.getByRole('textbox', { name: /quantity|how much/i })).first().fill(String(kilos));
+  await page.getByRole('button', { name: `Add ${kilos} kg to the cart` }).click();
+  const sheet = page.getByRole('dialog');
+  if (!(await sheet.isVisible())) await page.getByRole('button', { name: /^Open cart/ }).click();
+  if (coupon) {
+    await sheet.getByLabel('Coupon').fill(coupon);
+    await sheet.getByRole('button', { name: 'Apply' }).click();
+  }
+  await sheet.getByRole('button', { name: /Delivery and payment|Continue|Next/ }).click();
+  await hold(page, /Hold to place the order/);
+  await expect(sheet.getByText('Your order number', { exact: true })).toBeVisible();
+  return (await sheet.innerText()).match(/AGRI-ORD-\d{4}-\d+/)![0];
+}

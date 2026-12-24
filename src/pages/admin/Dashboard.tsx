@@ -100,7 +100,7 @@ export default function Dashboard() {
             data={stock.map(({ c, mine, value }) => ({ key: String(c.id), label: translateCategoryName(c.name, language), value, text: compact(value, language), more: [formatCurrency(Math.round(value), language), tr(`${mine.length} lots for sale`, `বিক্রির লট ${formatNumber(mine.length, 'bn')}টি`)], onClick: () => navigate(`/admin/products?category=${c.id}`) }))}
           />
         </Panel>
-        <Panel flush className="xl:col-span-6" title={tr('Activity', 'কার্যক্রম')} action={<button type="button" onClick={() => navigate('/admin/activity')} className="min-h-9 text-xs font-semibold text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">{tr('See all', 'সব দেখুন')}</button>}>
+        <Panel flush className="xl:col-span-6" title={tr('Activity', 'কার্যক্রম')} action={<button type="button" onClick={() => navigate('/admin/activity')} className="min-h-9 text-xs font-semibold text-ink-2 underline max-md:min-h-11 decoration-line underline-offset-4 hover:text-ink">{tr('See all', 'সব দেখুন')}</button>}>
           <ol className="divide-y divide-line">
             {activity.slice(0, 6).map((a) => (
               <li key={a.key} className="grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2.5 text-sm">

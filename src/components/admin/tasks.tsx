@@ -48,9 +48,12 @@ function BookTruck({ order: given, onClose }: { order?: OfflineOrder; onClose: (
   const preset = (o?: OfflineOrder) => {
     const lot = lotOf(o);
     const target = lot?.storageTempCelsius ?? 5;
+    const farm = lot?.farmLocation.split(',')[0] || warehouses[0]?.name || '';
+    const to = near(o?.deliveryAddress) ?? near('Dhaka') ?? '';
+    const hub = near(lot?.farmLocation) ?? farm;
     return {
-      from: near(lot?.farmLocation) ?? (lot?.farmLocation.split(',')[0] || warehouses[0]?.name || ''),
-      to: near(o?.deliveryAddress) ?? near('Dhaka') ?? '',
+      from: hub === to ? farm : hub, // within one district the truck starts at the farm
+      to,
       target: String(target),
       reading: String(target)
     };
@@ -227,7 +230,7 @@ function CancelOrder({ order, onClose }: { order: OfflineOrder; onClose: () => v
       <p>{tr(`${order.orderNumber} for ${order.buyerName}, ${formatCurrency(order.totalAmount)}.`, `${order.buyerName}-এর ${order.orderNumber}, ${formatCurrency(order.totalAmount, 'bn')}।`)}</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>{tr(`${formatQuantity(order.quantity, order.unitType)} of ${lotTitle(order.productTitle, 'en')} goes back into stock.`, `${lotTitle(order.productTitle, 'bn')} ${formatQuantity(order.quantity, order.unitType, 'bn')} মজুতে ফেরত যাবে।`)}</li>
-        <li>{tr('The payment is marked as refunded.', 'পেমেন্ট ফেরত হিসেবে চিহ্নিত হবে।')}</li>
+        <li>{tr('Anything already paid is marked as refunded.', 'টাকা দেওয়া হয়ে থাকলে ফেরত হিসেবে চিহ্নিত হবে।')}</li>
         {load?.status === 'assigned' && <li>{tr(`The booking for ${load.vehicleNumber} is released.`, `${load.vehicleNumber} ট্রাকের বুকিং বাতিল হবে।`)}</li>}
         <li>{tr('A cancelled order cannot be reopened.', 'বাতিল অর্ডার আবার খোলা যায় না।')}</li>
       </ul>
@@ -353,9 +356,9 @@ function ServerSignIn({ onClose }: { onClose: () => void }) {
     }
   );
   return (
-    <Dialog open onClose={onClose} title={tr('Sign in to the server', 'সার্ভারে সাইন ইন')} footer={<FormFoot form="server" busy={f.busy} save={tr('Sign in', 'সাইন ইন')} onClose={onClose} />}>
+    <Dialog open onClose={onClose} title={tr('Sign in to the server', 'সার্ভারে সাইন ইন')} footer={<FormFoot form="server-sign-in" busy={f.busy} save={tr('Sign in', 'সাইন ইন')} onClose={onClose} />}>
       <p className="mb-5 text-sm text-ink-2">{tr('Use an administrator account that exists on the server. Changes saved on this device are sent as soon as you are in.', 'সার্ভারে থাকা কোনো অ্যাডমিন অ্যাকাউন্ট ব্যবহার করুন। সাইন ইন হলেই এই ডিভাইসের পরিবর্তনগুলো পাঠানো হবে।')}</p>
-      <form id="server" ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
+      <form id="server-sign-in" ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
         <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email}>{(p) => <input {...p} {...f.text('email')} data-autofocus type="email" autoComplete="username" className="agri-input" />}</Field>
         <Field label={tr('Password', 'পাসওয়ার্ড')} error={f.errors.password}>{(p) => <PasswordInput {...p} {...f.text('password')} autoComplete="current-password" />}</Field>
         <FormError text={f.errors.form} />

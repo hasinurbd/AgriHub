@@ -13,7 +13,7 @@ import { buildInvoiceFromOrder, formatPaymentMethodLabel, formatPaymentStatusLab
 import { lotTitle } from '../market/names';
 import { isOwnOrder } from '../market/orderAccess';
 import RouteMap, { usePlayedProgress } from '../network/RouteMap';
-import { etaText, progressOf, routeOf, RUN_STATUS, type Run as Trip } from '../network/run';
+import { etaText, progressOf, routeOf, RUN_STATUS, goodsName, type Run as Trip } from '../network/run';
 import { useTemp } from '../network/TempTrace';
 import { Desk, useActions, type Run } from './kit';
 import ProfilePanel from './ProfilePanel';
@@ -109,7 +109,7 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
         title={tr('Cancel this order?', 'অর্ডারটি বাতিল করবেন?')}
         footer={<div className="flex flex-wrap gap-2"><button type="button" disabled={busy !== null} onClick={async () => { await run('cancel', () => saveOrderStatusOfflineFirst(cancelling!, 'cancelled'), tr('Order cancelled.', 'অর্ডার বাতিল হয়েছে।')); setCancelling(null); }} className="agri-btn agri-btn-danger">{tr('Cancel the order', 'অর্ডার বাতিল করুন')}</button><button type="button" onClick={() => setCancelling(null)} className="agri-btn agri-btn-secondary">{tr('Keep it', 'থাক')}</button></div>}
       >
-        {cancelling && <p className="leading-relaxed text-ink-2">{tr(`${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'en')}. The grower has not confirmed it yet, so you can still cancel. The payment is marked refunded and the goods go back on sale.`, `${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'bn')}। চাষি এখনো নিশ্চিত করেননি, তাই বাতিল করা যাবে। টাকা ফেরত হিসেবে চিহ্নিত হবে, পণ্য আবার বিক্রিতে যাবে।`)}</p>}
+        {cancelling && <p className="leading-relaxed text-ink-2">{tr(`${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'en')}. The grower has not confirmed it yet, so you can still cancel. Anything already paid is marked refunded, and the goods go back on sale.`, `${cancelling.orderNumber}, ${formatCurrency(cancelling.totalAmount, 'bn')}। চাষি এখনো নিশ্চিত করেননি, তাই বাতিল করা যাবে। টাকা দেওয়া হয়ে থাকলে ফেরত হিসেবে চিহ্নিত হবে, পণ্য আবার বিক্রিতে যাবে।`)}</p>}
       </Dialog>
       {note}
     </>
@@ -136,7 +136,7 @@ function OnTheRoad({ trips }: { trips: OfflineShipment[] }) {
       <div className="flex flex-col justify-between border-t border-line p-5 sm:p-7 lg:border-l lg:border-t-0">
         <div>
           {trips.length > 1 && <div className="mb-4 flex flex-wrap gap-2">{trips.map((q) => <button key={q.trackingCode} type="button" aria-pressed={q === trip} onClick={() => setCode(q.trackingCode)} className={`min-h-11 border px-3 font-mono text-sm ${q === trip ? 'border-mustard text-mustard' : 'border-line text-ink-2'}`}>{q.trackingCode.slice(-4)}</button>)}</div>}
-          <p className="display text-3xl">{lotTitle(trip.product.replace(/ \(.*/, ''), language)}</p>
+          <p className="display text-3xl">{goodsName(trip.product, language)}</p>
           <p className={`mt-1 ${warm || trip.status === 'delayed' ? 'text-chili' : 'text-ink-2'}`}>{tr(...RUN_STATUS[trip.status])}{warm && `, ${tr('warmer than it should be', 'যতটা থাকার কথা তার চেয়ে গরম')}`}</p>
         </div>
         <dl className="mt-6 grid grid-cols-2 border-y border-line">

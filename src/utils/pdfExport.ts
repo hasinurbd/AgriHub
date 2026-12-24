@@ -65,7 +65,7 @@ const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '-');
 
 async function saveInvoice(invoice: InvoiceData, language: Language, mode: InvoiceMode): Promise<void> {
   const sheets = (less: number) => {
-    const pages = paginate(invoice.items, 11 - less, 17 - less, 5);
+    const pages = paginate(invoice.items, Math.max(1, 9 - less), 14 - less, 4);
     let start = 0;
     return pages.map((items, i) => {
       const sheet = createElement(InvoiceSheet, { invoice, language, mode, items, start, last: i === pages.length - 1, of: { page: i + 1, pages: pages.length } });

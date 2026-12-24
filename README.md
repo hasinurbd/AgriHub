@@ -1,116 +1,112 @@
-# 🌾 AgriHub – Bangladesh Agricultural Trade Network
+<img src="public/agrihub-lockup.png" alt="AgriHub" width="280">
 
-<div align="center">
+# AgriHub
 
-![AgriHub](public/favicon.ico)
+A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts a harvest lot, a buyer orders it, a transport partner carries it cold, and an office watches over all of it. Everyone reads the same record, in English or Bangla.
 
-### Connecting Farmers, Buyers, Logistics, and Markets Across Bangladesh
+[Open the site](https://agri-hub-alpha.vercel.app/)
 
-A modern agriculture marketplace and supply chain platform that enables farmers, cooperatives, buyers, collection centers, and logistics providers to trade agricultural products efficiently through a trusted national network.
+## What it does
 
-[Live Demo](#) • [Documentation](#) • [Report Issues](../../issues)
+| Page | For | What happens there |
+| :--- | :--- | :--- |
+| `/` | Everyone | The story of one load of tomatoes, from Bogura to Dhaka |
+| `/marketplace` | Buyers | Search and filter lots, open a lot, fill the cart, order, get a PDF invoice |
+| `/track` | Anyone with a code | The route, each stop and its temperature |
+| `/network` | Everyone | Farmers, cold stores and routes on a map |
+| `/farmer`, `/buyer`, `/logistics` | Signed-in members | Their own lots, orders and loads |
+| `/admin` | The office | Orders, shipments, stock, members, enquiries, reports, history, docs |
+| `/docs` | Whoever the office allows | What AgriHub is and how it is built. Closed to visitors until the office opens it. |
 
-</div>
+An assistant on the public pages answers questions about lots, prices, delivery and tracking.
 
----
+The site starts with **sample records and sample accounts**. The sign-in page lists them. No payment company is connected: an order records how the buyer will pay, and the money moves outside the site.
 
-## 📖 Overview
+## Run it
 
-AgriHub is a digital agricultural marketplace designed for Bangladesh's farming ecosystem.
+You need Node 22.18 or newer. [Bun](https://bun.sh) works as well, and `bun.lock` is the lockfile.
 
-The platform connects:
+```bash
+npm install          # or: bun install
+npm run dev          # or: bun run dev      http://localhost:3000
+```
 
-- 👨‍🌾 Farmers
-- 🏢 Buyers
-- 🚚 Logistics Providers
-- 🏬 Collection Centers
-- 🌾 Agricultural Cooperatives
-- 📦 Warehouses
+```bash
+npm run build        # writes dist/
+npm start            # serves dist/ and the assistant endpoint
+```
 
-Through a unified marketplace, users can discover products, manage orders, track deliveries, communicate with stakeholders, and access agriculture-focused AI assistance.
+This runs on its own, with sample records kept in the browser. To use a PHP server on the same machine, put `VITE_API_BASE_URL=http://localhost/agrihub/api` in `.env`, or enter the address under Settings in the console.
 
----
+## Where records are kept
 
-## ✨ Key Features
+- **Without the PHP server** (how the public site runs): in the visitor's own browser, in IndexedDB. Two people do not see each other's changes, so this is for trying AgriHub, not for real trades.
+- **With the PHP server**: the same screens send their changes to MySQL and read the shared records back. Changes made without a connection wait on the device and are sent later. If a record changed on both sides, the office chooses.
 
-### 🛒 Smart Marketplace
+## Settings
 
-- Agricultural product listings
-- Category-based browsing
-- Product search and filtering
-- Verified farmer profiles
-- Product verification badges
-- Stock availability indicators
-- Product traceability information
+Copy `.env.example` to `.env`. Everything is optional.
 
-### 🌾 Farmer Network
+| Name | Used by | What it does |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Assistant endpoint | Lets the assistant answer open questions with a language model. Stays on the server. |
+| `GEMINI_MODEL` | Assistant endpoint | Uses another model than the default |
+| `VITE_API_BASE_URL` | Website, at build time | Address of the PHP `api` folder |
+| `VITE_CHAT_API_URL` | Website, at build time | Address of the assistant endpoint, if not `/api/chat` |
+| `VITE_ENABLE_DEMO_MODE` | Website, at build time | `false` switches the sample accounts off |
+| `PORT` | `npm run dev`, `npm start` | Port, 3000 by default |
+| `TRUST_PROXY` | Node and PHP | `true` only behind your own reverse proxy |
 
-- Verified farmer registration
-- Cooperative management
-- Product publishing
-- Inventory tracking
-- Buyer communication
+The PHP server also reads `APP_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (or one `DATABASE_URL`), `DB_SSL_CA`, `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL`.
 
-### 🚛 Cold-Chain Logistics
+## Deploy
 
-- Delivery route tracking
-- Logistics partner integration
-- Shipment monitoring
-- Transport coordination
-- Cold-chain support
+**Vercel.** Import the repository. `vercel.json` holds the build command, routes, security headers and cache rules. Add `GEMINI_API_KEY` if you want the language model. If you edit the inline script in `index.html`, run `npm test`: it prints the new hash for the content security policy.
 
-### 💰 Secure Transactions
+**Any Node host.** `npm run build`, then `npm start`.
 
-- Order management
-- Checkout system
-- Invoice generation
-- Payment tracking
-- Transaction records
+### The PHP server
 
-### 🤖 AI Agriculture Assistant
+Needs PHP 8 with PDO MySQL, and MySQL 8 or MariaDB 10.5.
 
-- Farming guidance
-- Marketplace support
-- Product recommendations
-- Order assistance
-- FAQ support
-- Bangla and English support
+1. Create a database (`agrihub_db` by default) and import `database/schema.sql`, and `database/seed_demo_data.sql` if you want the sample records.
+2. Set the database values and `CORS_ALLOWED_ORIGINS` to the exact address of the website.
+3. Create the first administrator: `php scripts/reset_admin_password.php --create --email=you@example.com --name="Your Name"`
+4. Check the connection: `php test_db.php`
+5. Build the website with `VITE_API_BASE_URL` pointing at the `api` folder.
 
-### 📊 Analytics & Insights
+The sample accounts in the seed file share a published password. Leave that file out of a real installation.
 
-- Marketplace metrics
-- Product performance
-- Order statistics
-- Network growth monitoring
-- Business insights
+### Publishing the docs
 
----
+Edits made under `/admin/docs` stay in that browser. To show them to every visitor, choose *Who can read*, download `docs.json`, put it in `public/` and deploy again.
 
-## 🌐 Multilingual Support
+## Checks
 
-### English
-Complete marketplace experience in English.
+```bash
+npm run lint         # types
+npm test             # prices, order rules, assistant, diagrams, security policy
+npm run build && npm run e2e      # browser tests (needs: npx playwright install chromium)
+npx tsx scripts/check-pricing.mjs # website and PHP work out the same prices (needs php)
+```
 
-### বাংলা
-বাংলাদেশি ব্যবহারকারীদের জন্য সম্পূর্ণ বাংলা ইন্টারফেস ও অভিজ্ঞতা।
+## Where things are
 
-Supported Features:
+```
+src/story/        the home page
+src/pages/        one file per page; admin/ is the office console
+src/components/   parts, grouped by the pages that use them
+src/lib/          order rules, saving and sending, the assistant, the docs
+src/ui/           shared controls
+api/              PHP endpoints, plus chat.ts and health.ts for Node and Vercel
+helpers/, config/ PHP rules, settings and database connection
+database/         MySQL tables and sample records
+scripts/          one-off tools
+e2e/              browser tests
+```
 
-- Interface translation
-- Product localization
-- Currency localization
-- AI assistant localization
-- Invoice localization
+React 19, TypeScript, Vite, Tailwind CSS, Motion and Dexie on the page; PHP and MySQL behind it.
 
----
+## Credits
 
-## 💱 Currency Standard
-
-AgriHub uses Bangladeshi Taka (BDT) as the default transaction currency.
-
-### English Mode
-
-```text
-BDT 1,250
-BDT 25,000
-BDT 150,000
+Map outline from [Natural Earth](https://www.naturalearthdata.com/), public domain. Typefaces: Newsreader, Anek Latin and Anek Bangla, Tiro Bangla, JetBrains Mono, all under the SIL Open Font License. Icons by [Lucide](https://lucide.dev), ISC licence.

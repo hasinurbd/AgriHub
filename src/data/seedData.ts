@@ -125,6 +125,13 @@ function stamp(daysAgo: number, time?: string): string {
   return time ? `${day} ${time}` : day;
 }
 
+/* Today's orders came in a little while ago, whatever the hour is. */
+function minutesAgo(n: number): string {
+  const d = new Date(Date.now() - n * 60_000);
+  const two = (v: number) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 export const SEED_FARMERS: UserItem[] = FARMER_NAMES.map(([name, org, region], i) => ({
   // The first grower is the demo farmer account, so that portal opens on its own lots.
   id: i === 0 ? 2 : 200 + i + 1,
@@ -199,6 +206,22 @@ const PRODUCT_TEMPLATES: ProductTemplate[] = [
   t('Khulna Refined Sunflower Oil', 4, 285, 'liter', 20, false, 13, 270)
 ];
 
+/* [product index, buyer index, quantity, status, payment method, coupon, days ago] */
+const ORDER_PLAN: Array<[number, number, number, OrderItem['orderStatus'], string, string, number]> = [
+  [4, 0, 650, 'shipped', 'bank_escrow', '', 1],
+  [1, 7, 2500, 'processing', 'bank_escrow', 'AGRI10', 2],
+  [2, 3, 150, 'delivered', 'bkash_nagad', '', 4],
+  [14, 5, 300, 'placed', 'cod', 'FRESH500', 0],
+  [0, 0, 420, 'delivered', 'bkash_nagad', '', 9],
+  [6, 11, 1800, 'shipped', 'bank_escrow', '', 2],
+  [7, 4, 260, 'confirmed', 'bkash_nagad', 'FREESHIP', 1],
+  [22, 9, 900, 'delivered', 'cod', '', 12],
+  [9, 7, 40, 'confirmed', 'bank_escrow', '', 1],
+  [10, 2, 220, 'cancelled', 'cod', '', 6],
+  [0, 6, 380, 'placed', 'bkash_nagad', '', 0],
+  [21, 12, 700, 'delivered', 'bank_escrow', 'AGRI10', 15]
+];
+
 export const SEED_PRODUCTS: ProductItem[] = Array.from({ length: 50 }, (_, idx) => {
   const tpl = PRODUCT_TEMPLATES[idx % PRODUCT_TEMPLATES.length];
   const farmer = SEED_FARMERS[tpl.farmer];
@@ -206,7 +229,9 @@ export const SEED_PRODUCTS: ProductItem[] = Array.from({ length: 50 }, (_, idx) 
   const qty = secondLot ? 900 + (idx % 12) * 350 : 1400 + (idx % 10) * 480;
   const status: ProductItem['status'] =
     idx === 49 ? 'out_of_stock' : idx > 0 && idx % 17 === 0 ? 'low_stock' : 'active';
-  const harvestedDaysAgo = tpl.shelfDays <= 21 ? 1 + (idx % 3) : 4 + (idx % 16);
+  // Nothing is sold before it is picked, so a lot is at least as old as its first order.
+  const firstOrder = Math.max(0, ...ORDER_PLAN.filter(([p]) => p === idx).map((o) => o[6]));
+  const harvestedDaysAgo = Math.max(firstOrder, tpl.shelfDays <= 21 ? 1 + (idx % 3) : 4 + (idx % 16));
 
   return {
     id: 1001 + idx,
@@ -228,22 +253,6 @@ export const SEED_PRODUCTS: ProductItem[] = Array.from({ length: 50 }, (_, idx) 
   };
 });
 
-/* [product index, buyer index, quantity, status, payment method, coupon, days ago] */
-const ORDER_PLAN: Array<[number, number, number, OrderItem['orderStatus'], string, string, number]> = [
-  [4, 0, 650, 'shipped', 'bank_escrow', '', 1],
-  [1, 7, 2500, 'processing', 'bank_escrow', 'AGRI10', 2],
-  [2, 3, 150, 'delivered', 'bkash_nagad', '', 4],
-  [14, 5, 300, 'placed', 'cod', 'FRESH500', 0],
-  [0, 0, 420, 'delivered', 'bkash_nagad', '', 9],
-  [6, 11, 1800, 'shipped', 'bank_escrow', '', 2],
-  [7, 4, 260, 'confirmed', 'bkash_nagad', 'FREESHIP', 1],
-  [22, 9, 900, 'delivered', 'cod', '', 12],
-  [9, 7, 40, 'confirmed', 'bank_escrow', '', 1],
-  [10, 2, 220, 'cancelled', 'cod', '', 6],
-  [0, 6, 380, 'placed', 'bkash_nagad', '', 0],
-  [21, 12, 700, 'delivered', 'bank_escrow', 'AGRI10', 15]
-];
-
 export const SEED_ORDERS: OrderItem[] = ORDER_PLAN.map(([p, b, quantity, orderStatus, paymentMethod, coupon, daysAgo], idx) => {
   const product = SEED_PRODUCTS[p];
   const buyer = SEED_BUYERS[b];
@@ -259,7 +268,7 @@ export const SEED_ORDERS: OrderItem[] = ORDER_PLAN.map(([p, b, quantity, orderSt
   const priced = calculateOrderBreakdown({ items: [line], couponCode: coupon, deliveryZone: zone });
   const paymentStatus: OrderItem['paymentStatus'] =
     orderStatus === 'delivered' ? 'paid'
-      : orderStatus === 'cancelled' ? 'refunded'
+      : orderStatus === 'cancelled' ? (paymentMethod === 'cod' ? 'pending' : 'refunded')
       : paymentMethod === 'cod' ? 'pending'
       : orderStatus === 'placed' ? 'pending'
       : 'escrow_held';
@@ -287,7 +296,7 @@ export const SEED_ORDERS: OrderItem[] = ORDER_PLAN.map(([p, b, quantity, orderSt
     orderStatus,
     deliveryAddress: `${buyer.business_name}, ${buyer.address}`,
     notes: `Keep at ${product.storageTempCelsius}°C in transit`,
-    createdAt: stamp(daysAgo, `${String(8 + (idx % 9)).padStart(2, '0')}:${String((idx * 13) % 60).padStart(2, '0')}`)
+    createdAt: daysAgo ? stamp(daysAgo, `${String(8 + (idx % 9)).padStart(2, '0')}:${String((idx * 13) % 60).padStart(2, '0')}`) : minutesAgo(20 + idx * 7)
   };
 });
 

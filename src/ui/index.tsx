@@ -112,8 +112,10 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start())}
-      onKeyUp={stop}
+      onKeyUp={(e) => { e.preventDefault(); stop(); }}
       onBlur={stop}
+      // A screen reader sends a bare click with nothing to hold; let it run the full second.
+      onClick={(e) => e.detail === 0 && start()}
       className={`relative min-h-12 select-none touch-none overflow-hidden border border-mustard px-5 py-3 text-left text-sm font-semibold ${className}`}
     >
       <span aria-hidden className="absolute inset-0 origin-left bg-mustard" style={{ transform: `scaleX(${p})` }} />

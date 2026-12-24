@@ -54,7 +54,7 @@ export function stockAfter(available: number, change: number): number {
 }
 
 export function paymentAfter(next: OrderStatus, current: OrderItem['paymentStatus']): OrderItem['paymentStatus'] {
-  return next === 'delivered' ? 'paid' : next === 'cancelled' ? 'refunded' : current;
+  return next === 'delivered' ? 'paid' : next === 'cancelled' && current !== 'pending' ? 'refunded' : current;
 }
 
 /** The order status a shipment's status implies, or null when the order should stay as it is. */

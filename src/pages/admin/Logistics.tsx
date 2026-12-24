@@ -20,7 +20,7 @@ type Group = 'all' | 'attention' | 'booked' | 'road' | 'done';
 
 export default function Logistics() {
   const { language, tr } = useLanguage();
-  const { shipments, warehouses, settings, start } = useDesk();
+  const { shipments, warehouses, settings, start, task } = useDesk();
   const [group, setGroup] = useParam('status', 'all');
   const [q, setQ] = useParam('q');
   const [openId, setOpen] = useOpen();
@@ -79,7 +79,7 @@ export default function Logistics() {
           empty={<EmptyState title={tr('No shipments here', 'এখানে কোনো চালান নেই')}>{tr('Book a truck for a confirmed order and it shows up on the map.', 'নিশ্চিত অর্ডারের জন্য ট্রাক ঠিক করলে তা মানচিত্রে দেখা যাবে।')}</EmptyState>}
         />
       </div>
-      {opened && <ShipmentSheet s={opened} onClose={() => setOpen(null)} />}
+      {opened && !task && <ShipmentSheet s={opened} onClose={() => setOpen(null)} />}
     </>
   );
 }

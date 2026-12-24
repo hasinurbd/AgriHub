@@ -9,10 +9,10 @@ import type { OfflineShipment } from '../../lib/offlineDb';
 import { canMoveShipment, isWarm, stopNow, type ShipmentStatus } from '../../lib/orderFlow';
 import { Dialog, EmptyState, Field, HoldButton } from '../../ui';
 import { formatNumber, localStamp, toBanglaDigits } from '../../utils/formatters';
-import { lotTitle, placeText } from '../market/names';
+import { placeText } from '../market/names';
 import { STOPS } from '../network/geo';
 import RouteMap, { usePlayedProgress } from '../network/RouteMap';
-import { etaLabel, etaText, progressOf, readingOf, routeOf, RUN_STATUS, shareOf, type Run as Trip } from '../network/run';
+import { etaLabel, etaText, progressOf, readingOf, routeOf, RUN_STATUS, shareOf, goodsName, goodsText, type Run as Trip } from '../network/run';
 import TempTrace, { useTemp } from '../network/TempTrace';
 import { Desk, useActions } from './kit';
 import { numberIn } from './LotForm';
@@ -55,7 +55,7 @@ export default function TransportDesk({ user, records }: { user: any; records: R
       <li key={t.trackingCode} className="border-b border-line">
         <button type="button" aria-pressed={t === trip} onClick={() => { setCode(t.trackingCode); if (window.innerWidth < 1024) setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} className={`relative block w-full px-4 py-3.5 text-left transition-colors ${t === trip ? 'bg-surface' : 'hover:bg-surface/60'}`}>
           {t === trip && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-mustard" />}
-          <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{lotTitle(t.product.replace(/ \(.*/, ''), language)}</span><span className="font-mono text-sm text-ink-3">{t.trackingCode.slice(-4)}</span></span>
+          <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{goodsName(t.product, language)}</span><span className="font-mono text-sm text-ink-3">{t.trackingCode.slice(-4)}</span></span>
           <span className={`mt-0.5 block text-sm ${bad ? 'text-chili' : 'text-ink-2'}`}>{tr(...RUN_STATUS[t.status])}{warm && `, ${tr('warm', 'গরম')}`}{t.status !== 'delivered' && `, ${etaText(t, language)}`}</span>
         </button>
       </li>
@@ -118,7 +118,7 @@ function OneRun({ trip, save, busy }: { trip: OfflineShipment; save: Save; busy:
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-4 sm:px-6">
         <div>
           <h2 className="display text-2xl sm:text-3xl">{placeText(trip.originHub, language)} <span className="text-ink-3">{tr('to', 'থেকে')}</span> {placeText(trip.destinationHub, language)}</h2>
-          <p className="mt-1 text-ink-2">{lotTitle(trip.product.replace(/ \(.*/, ''), language)}{/\((.*)\)/.test(trip.product) && `, ${digits(/\((.*)\)/.exec(trip.product)![1])}`}</p>
+          <p className="mt-1 text-ink-2">{goodsText(trip.product, language)}</p>
         </div>
         <Link to={`/track/${trip.trackingCode}`} className="inline-flex min-h-11 items-center font-mono text-sm text-mustard underline-offset-4 hover:underline">{trip.trackingCode}</Link>
       </div>

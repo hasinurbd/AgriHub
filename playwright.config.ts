@@ -11,10 +11,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   timeout: 30_000,
-  use: { baseURL: `http://localhost:${port}`, launchOptions: { executablePath }, screenshot: 'only-on-failure' },
+  use: { baseURL: `http://localhost:${port}`, launchOptions: { executablePath }, screenshot: 'only-on-failure', actionTimeout: 8_000 },
   webServer: { command: `npx vite preview --port ${port} --strictPort`, port, reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
+    { name: 'admin-phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, testMatch: /admin/, grep: /is clean/ },
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, testMatch: /pages|story/ }
   ]
 });

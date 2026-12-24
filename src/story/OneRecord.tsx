@@ -189,7 +189,7 @@ function Tall() {
         {stops.map((s, i) => {
           const sel = open === i;
           return (
-            <motion.li key={s.id} className="relative pl-10" initial={still ? false : { opacity: 0.15, x: 18 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '0px 0px -32% 0px' }} transition={{ duration: 0.5, ease: EASE }}>
+            <motion.li key={s.id} className="relative pl-10" initial={still ? false : { opacity: 0, x: 18 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '0px 0px -32% 0px' }} transition={{ duration: 0.5, ease: EASE }}>
               <span aria-hidden="true" className={`absolute left-0 top-5 size-5 rounded-full border-2 border-leaf ${sel ? 'bg-mustard' : 'bg-canvas'}`} />
               <button type="button" aria-expanded={sel} onClick={() => setOpen(sel ? null : i)} className="flex w-full items-end justify-between gap-4 border-b border-line py-4 text-left">
                 <span>

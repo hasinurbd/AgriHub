@@ -117,7 +117,7 @@ export default function RegisterPage() {
       <section className="px-4 py-10 sm:px-8 lg:px-16 lg:py-14">
         <div className="mx-auto max-w-2xl">
           <h1 className="sr-only">{tr('Open an account', 'অ্যাকাউন্ট খুলুন')}</h1>
-          <div role="radiogroup" aria-label={tr('What do you do?', 'আপনি কী করেন?')} className="flex flex-wrap gap-x-6 gap-y-1 sm:gap-x-12">
+          <div role="radiogroup" aria-label={tr('What do you do?', 'আপনি কী করেন?')} className="flex flex-wrap gap-x-5 gap-y-1 sm:gap-x-12">
             {roles.map((r, i) => (
               <button
                 key={r.id}
@@ -133,7 +133,7 @@ export default function RegisterPage() {
                   setRole(roles[(i + step) % 3].id);
                   (e.currentTarget.parentElement!.children[(i + step) % 3] as HTMLElement).focus();
                 }}
-                className={`display min-h-14 border-b-2 text-[clamp(1.6rem,6.6vw,3.5rem)] transition-colors ${role === r.id ? 'border-grain italic text-grain' : 'border-transparent text-ink-3 hover:text-ink'}`}
+                className={`display min-h-14 border-b-2 ${language === 'bn' ? 'text-[clamp(1.35rem,5.6vw,2.6rem)]' : 'text-[clamp(1.6rem,6.6vw,3.5rem)]'} transition-colors ${role === r.id ? 'border-grain italic text-grain' : 'border-transparent text-ink-3 hover:text-ink'}`}
               >
                 {r.verb}
               </button>

@@ -74,7 +74,7 @@ export function SyncMonitor() {
 
       <section className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="max-w-xl text-sm text-ink-3">{tr('When two people change the same record, you choose which version stays. Try it with a made-up clash on one lot.', 'দুজন একই তথ্য বদলালে কোনটি থাকবে তা আপনি বেছে নেন। একটি লটে বানানো উদাহরণ দিয়ে দেখুন।')}</p>
-        <button type="button" disabled={conflicts.length > 0} className="agri-btn agri-btn-ghost agri-btn-sm max-md:min-h-11" onClick={() => simulateConflict().then(() => { say(tr('A sample clash is ready to decide.', 'একটি নমুনা দ্বন্দ্ব তৈরি হয়েছে।')); document.getElementById('sync')?.scrollIntoView({ behavior: 'smooth' }); })}>{tr('Try a sample clash', 'নমুনা দিয়ে দেখুন')}</button>
+        <button type="button" disabled={conflicts.length > 0} className="agri-btn agri-btn-secondary agri-btn-sm max-md:min-h-11" onClick={() => simulateConflict().then(() => { say(tr('A sample clash is ready to decide.', 'একটি নমুনা দ্বন্দ্ব তৈরি হয়েছে।')); document.getElementById('sync')?.scrollIntoView({ behavior: 'smooth' }); })}>{tr('Try a sample clash', 'নমুনা দিয়ে দেখুন')}</button>
       </section>
 
       <section className="border-t border-line pt-2">

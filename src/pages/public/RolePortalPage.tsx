@@ -5,7 +5,7 @@ import BuyerDesk from '../../components/portal/BuyerDesk';
 import FarmerDesk from '../../components/portal/FarmerDesk';
 import { DeskLoading } from '../../components/portal/kit';
 import { useAllRecords } from '../../components/portal/records';
-import { pathOf, personText, sampleOf, type Role } from '../../components/portal/roles';
+import { isSample, pathOf, personText, sampleOf, type Role } from '../../components/portal/roles';
 import TransportDesk from '../../components/portal/TransportDesk';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -24,7 +24,7 @@ export default function RolePortalPage({ expectedRole }: { expectedRole?: Role }
   if (!expectedRole) return <Navigate to={currentUser ? pathOf(currentUser.role) : '/login'} replace />;
   if (!currentUser) return <SignedOut role={expectedRole} name={names[expectedRole]} />;
   if (currentUser.role !== expectedRole) return <OtherRole role={expectedRole} name={names[expectedRole]} />;
-  return <Workspace key={currentUser.email} user={currentUser} role={expectedRole} />;
+  return <Workspace key={`${currentUser.role}-${currentUser.id}`} user={currentUser} role={expectedRole} />;
 }
 
 function Workspace({ user, role }: { user: any; role: Role }) {
@@ -110,7 +110,7 @@ function OtherRole({ role, name }: { role: Role; name: string }) {
       </p>
       <div className="mt-8 flex flex-wrap gap-2">
         <Link to={admin ? adminPage : pathOf(currentUser.role)} className="agri-btn agri-btn-primary agri-btn-lg">{admin ? tr('Open in the console', 'কনসোলে খুলুন') : tr('Go to my workspace', 'আমার ওয়ার্কস্পেসে যান')}</Link>
-        {currentUser.is_demo && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg">{tr('Switch to this sample account', 'এই নমুনা অ্যাকাউন্টে যান')}</button>}
+        {isSample(currentUser) && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg">{tr('Switch to this sample account', 'এই নমুনা অ্যাকাউন্টে যান')}</button>}
       </div>
     </div>
   );

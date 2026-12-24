@@ -253,9 +253,10 @@ function Editable({ label, caption, value, show, min, step, onSave }: { label: s
   };
   if (text === null) {
     return (
-      <button type="button" aria-label={`${label}: ${show}. ${tr('Change', 'বদলান')}`} onClick={() => setText(String(value))} className="group min-h-11 justify-self-start text-left">
+      <button type="button" onClick={() => setText(String(value))} className="group min-h-11 justify-self-start text-left">
         <span className="block text-sm text-ink-3">{caption}</span>
         <span className="display border-b border-dashed border-ink-3 text-xl tabular-nums group-hover:border-solid group-hover:border-grain group-hover:text-grain">{show}</span>
+        <span className="sr-only">, {label}. {tr('Change', 'বদলান')}</span>
       </button>
     );
   }

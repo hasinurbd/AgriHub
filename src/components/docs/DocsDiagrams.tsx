@@ -81,7 +81,7 @@ export default function DocsDiagram({ source, title, still = false }: { source: 
                 ))}
               </svg>
               {links.filter((l) => l.e.text).map((l) => (
-                <span key={l.key} className={`absolute max-w-32 -translate-x-1/2 -translate-y-1/2 bg-surface px-1 text-center text-xs leading-tight ${l.lit ? 'font-semibold text-leaf' : 'text-ink-3'}`} style={{ left: l.tx, top: l.ty }}>{l.e.text}</span>
+                <span key={l.key} className={`absolute w-max max-w-40 -translate-x-1/2 -translate-y-1/2 bg-surface px-1 text-center text-xs leading-tight ${l.lit ? 'font-semibold text-leaf' : 'text-ink-3'}`} style={{ left: l.tx, top: l.ty }}>{l.e.text}</span>
               ))}
               {flow.nodes.map((n) => {
                 const on = !still && chosen?.id === n.id;

@@ -39,7 +39,7 @@ export function DocsProvider({ children }: { children: ReactNode }) {
   const [docs, setDocs] = useState<DocsDocumentState>(defaultDocsState);
   const [loading, setLoading] = useState(true);
   const [save, setSave] = useState<SaveState>('saved');
-  const [now, setNow] = useState(() => new Date());
+  const [tick, setTick] = useState(0);
   const latest = useRef(docs);
   const timer = useRef(0);
   const channel = useRef<BroadcastChannel | null>(null);
@@ -86,10 +86,10 @@ export function DocsProvider({ children }: { children: ReactNode }) {
   }, [write]);
 
   // Wake at the moment the page opens or closes, and at least every half minute for the countdown.
-  const access = useMemo(() => accessNow(docs.access, now), [docs.access, now]);
+  const access = useMemo(() => accessNow(docs.access), [docs.access, tick]);
   useEffect(() => {
     const next = [access.opens, access.closes].map((d) => (d ? d.getTime() - Date.now() : 0)).filter((ms) => ms > 0);
-    const id = window.setTimeout(() => setNow(new Date()), Math.min(30_000, ...next.map((ms) => ms + 50)));
+    const id = window.setTimeout(() => setTick((t) => t + 1), Math.min(30_000, ...next.map((ms) => ms + 50)));
     return () => window.clearTimeout(id);
   }, [access]);
 

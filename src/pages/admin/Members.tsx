@@ -85,7 +85,7 @@ function Members({ role }: { role?: Role }) {
       </Head>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} label={tr('Name, business, phone or e-mail', 'নাম, প্রতিষ্ঠান, ফোন বা ইমেইল')} />
-        <Choices label={tr('Filter members', 'সদস্য বাছুন')} value={show} onChange={setShow} items={[choice('all', tr('All', 'সব')), choice('check', tr('To check', 'যাচাই বাকি')), ...(role ? [] : roleWords.keys.filter((k) => k !== 'admin').concat('admin').map((k) => choice(k, roleWords.text(k, language))))]} />
+        <Choices label={tr('Filter members', 'সদস্য বাছুন')} value={show} onChange={setShow} items={[choice('all', tr('All', 'সব')), choice('check', tr('To check', 'যাচাই বাকি')), ...(role ? [] : (['farmer', 'buyer', 'supplier', 'admin'] as const).map((k) => choice(k, roleWords.text(k, language))))]} />
       </div>
       <DataTable
         caption={title}

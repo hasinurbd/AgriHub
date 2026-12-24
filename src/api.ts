@@ -31,12 +31,8 @@ function isBlockedLoopbackOnRemoteHost(url: string): boolean {
   );
 }
 
-const DEFAULT_API_BASE =
-  isLocalBrowserHost && envApiBase && !isBlockedLoopbackOnRemoteHost(envApiBase)
-    ? envApiBase
-    : isLocalBrowserHost && import.meta.env.DEV
-    ? 'http://localhost/agrihub/api'
-    : '';
+/** The server named at build time, or none: then every record stays on the device. */
+const DEFAULT_API_BASE = isBlockedLoopbackOnRemoteHost(envApiBase) ? '' : envApiBase;
 
 export function getDefaultApiBaseUrl(): string {
   return DEFAULT_API_BASE;

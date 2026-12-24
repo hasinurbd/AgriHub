@@ -340,6 +340,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   /* ---------- Placing the order ---------- */
 
   const busy = useRef(false);
+  // Trying the same order again after a dropped connection sends the same key, so it is not placed twice.
+  const attempt = useRef({ order: '', key: '' });
 
   const submitOrder = async () => {
     if (busy.current || cartItems.length === 0) return;
@@ -387,7 +389,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       let order: PlacedOrder;
       if (online) {
-        const res = await AgriHubApi.createOrder({
+        const request = {
           items: cartItems.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
           delivery_address: address,
           notes: local.notes,
@@ -396,7 +398,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           payment_method: paymentMethod,
           contact_name: local.buyerName,
           contact_phone: phone
-        });
+        };
+        const signature = JSON.stringify(request);
+        if (attempt.current.order !== signature) attempt.current = { order: signature, key: `order-${Date.now()}-${Math.random().toString(36).slice(2, 12)}` };
+        const res = await AgriHubApi.createOrder(request, attempt.current.key);
+        attempt.current = { order: '', key: '' };
         if (!res.success || !res.data?.order_number) throw new Error(res.message);
         const d = res.data;
         // The server's figures are the ones on record.

@@ -41,7 +41,7 @@ export function Kpi({ label, value, format, sub, tone = 'plain', onClick }: { la
 export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   const { tr } = useLanguage();
   return (
-    <div className="relative min-w-0 flex-1 sm:max-w-xs">
+    <div className="relative min-w-0 shrink grow basis-64 sm:max-w-xs">
       <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
       <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} className="agri-input pl-9 pr-10 [&::-webkit-search-cancel-button]:hidden" />
       {value && (

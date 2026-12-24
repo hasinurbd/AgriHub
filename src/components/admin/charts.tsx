@@ -40,7 +40,7 @@ export interface Day { key: string; label: string; short: string; value: number;
 const ceil = (v: number) => {
   if (v <= 0) return 1;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
-  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= v)!;
+  return [1, 1.5, 2, 3, 4, 6, 8, 10].map((m) => m * p).find((m) => m >= v)!;
 };
 
 /** Upright bars over time. Arrow keys walk through the days. */
@@ -58,7 +58,7 @@ export function Columns({ data, label, axis }: { data: Day[]; label: string; axi
     <div>
       <div className="mb-3 flex min-h-10 flex-wrap items-start justify-between gap-3 text-sm">
         <p aria-live="polite" className="text-ink-2">{on ? <><strong className="font-semibold text-ink">{on.label}</strong>: {on.text}<span className="block text-xs text-ink-3">{on.note}</span></> : <span className="text-ink-3">{label}</span>}</p>
-        <button type="button" onClick={() => setTable(!asTable)} aria-pressed={asTable} className="min-h-9 text-xs font-semibold text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">{asTable ? tr('Show chart', 'চার্ট দেখুন') : tr('Show table', 'টেবিল দেখুন')}</button>
+        <button type="button" onClick={() => setTable(!asTable)} aria-pressed={asTable} className="min-h-9 text-xs font-semibold text-ink-2 underline max-md:min-h-11 decoration-line underline-offset-4 hover:text-ink">{asTable ? tr('Show chart', 'চার্ট দেখুন') : tr('Show table', 'টেবিল দেখুন')}</button>
       </div>
       {asTable ? (
         <table className="w-full text-sm">
@@ -69,7 +69,7 @@ export function Columns({ data, label, axis }: { data: Day[]; label: string; axi
         </table>
       ) : (
         <div className="flex gap-2">
-          <div aria-hidden className="flex h-44 w-12 shrink-0 flex-col justify-between text-right font-mono text-[11.5px] leading-none text-ink-3">
+          <div aria-hidden className="flex h-56 w-12 shrink-0 flex-col justify-between text-right font-mono text-[11.5px] leading-none text-ink-3">
             {[1, 0.5, 0].map((f) => <span key={f}>{axis(max * f)}</span>)}
           </div>
           <div className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ export function Columns({ data, label, axis }: { data: Day[]; label: string; axi
               }}
               onBlur={() => setAt(null)}
               onPointerLeave={() => setAt(null)}
-              className="relative h-44"
+              className="relative h-56"
             >
               {[0, 0.5, 1].map((f) => <span key={f} aria-hidden className="absolute inset-x-0 border-t border-line" style={{ bottom: `${f * 100}%` }} />)}
               <div className="absolute inset-0 flex">

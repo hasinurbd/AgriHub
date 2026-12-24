@@ -150,8 +150,25 @@ export async function generateUpdatedSqlDump(): Promise<SqlExportResult> {
       target_temp_celsius: money(s.targetTempCelsius),
       origin_hub: s.originHub,
       destination_hub: s.destinationHub,
-      status: s.status
+      status: s.status,
+      estimated_delivery: stamp(s.etaAt)
     }];
+  });
+
+  // A sample stop has only a clock time: it counts from the day of the order, and an earlier hour means the next day.
+  const checkpointRows = shipments.flatMap((s) => {
+    const order = orders.find((o) => o.orderNumber === s.orderNumber);
+    if (!shipmentRows.some((r) => r.tracking_code === s.trackingCode)) return [];
+    let last = stamp(order?.createdAt) as string;
+    return s.checkpoints.map((c: { time: string; location: string; note: string; at?: string; temp?: number | null }) => {
+      if (c.at) last = stamp(c.at) as string;
+      else {
+        const day = new Date(`${last.slice(0, 10)}T12:00:00Z`);
+        if (c.time < last.slice(11, 16)) day.setUTCDate(day.getUTCDate() + 1);
+        last = `${day.toISOString().slice(0, 10)} ${/^\d\d:\d\d$/.test(c.time) ? c.time : '00:00'}:00`;
+      }
+      return { shipment_id: ids.shipment.get(s.id)!, recorded_at: last, location: c.location, note: text(c.note), temperature_celsius: c.temp === undefined || c.temp === null ? null : money(c.temp) };
+    });
   });
 
   const warehouseRows = warehouses.map((w) => ({
@@ -195,6 +212,7 @@ export async function generateUpdatedSqlDump(): Promise<SqlExportResult> {
     insert('orders', orderRows),
     insert('order_items', itemRows),
     insert('logistics_shipments', shipmentRows),
+    insert('shipment_checkpoints', checkpointRows),
     insert('warehouses', warehouseRows),
     insert('inquiries', inquiryRows)
   ].filter((part, i) => part || i < 6).join('\n');

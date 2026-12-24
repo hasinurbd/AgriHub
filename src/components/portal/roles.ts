@@ -9,6 +9,9 @@ export const pathOf = (role?: string) => (role === 'admin' ? '/admin/dashboard' 
 
 export const sampleOf = (role: Role) => INITIAL_USERS.find((u) => u.role === role)!;
 
+/** One of the ready-made people, not someone who registered in this browser. */
+export const isSample = (user: any) => Boolean(user?.is_demo) && INITIAL_USERS.some((u) => Number(user.id) === u.id && user.role === u.role);
+
 /** The sample people in Bangla. */
 const PEOPLE_BN: Record<string, string> = {
   'Tariq Rahman': 'তারিক রহমান', 'Rafiqul Islam': 'রফিকুল ইসলাম', 'David Chowdhury': 'ডেভিড চৌধুরী', 'Sohag Mia': 'সোহাগ মিয়া', 'Abdul Karim': 'আবদুল করিম',

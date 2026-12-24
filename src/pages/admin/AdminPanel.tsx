@@ -226,9 +226,11 @@ function Foot() {
   const { tr, language } = useLanguage();
   const { currentUser, logout } = useAuth();
   const { saveMode, pendingCount, syncStatus } = useOfflineSync();
+  const { needsSignIn } = useDesk();
   const navigate = useNavigate();
   const [text, Icon] =
     saveMode === 'device' ? [tr('Saved on this device', 'এই ডিভাইসে সংরক্ষিত'), HardDrive] as const
+      : saveMode === 'server' && needsSignIn ? [tr('Not signed in to the server', 'সার্ভারে সাইন ইন করা হয়নি'), Server] as const
       : syncStatus === 'syncing' ? [tr('Sending changes', 'পরিবর্তন পাঠানো হচ্ছে'), RefreshCw] as const
       : pendingCount ? [tr(`${pendingCount} waiting to be sent`, `${formatNumber(pendingCount, 'bn')}টি পাঠানো বাকি`), saveMode === 'server' ? Server : CloudOff] as const
       : saveMode === 'server' ? [tr('Up to date with the server', 'সার্ভারের সঙ্গে মিল আছে'), Server] as const

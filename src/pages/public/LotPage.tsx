@@ -302,7 +302,7 @@ function Trip({ run }: { run: Run }) {
         <h3 className="display text-[1.7rem]">{tr(...status)}</h3>
         <Link to={`/track/${encodeURIComponent(run.trackingCode)}`} className="inline-flex min-h-11 items-center font-mono text-sm font-semibold text-leaf underline underline-offset-4">{run.trackingCode}</Link>
       </div>
-      <p className="text-ink-2">{placeText(run.originHub, language)} {tr('to', 'থেকে')} {placeText(run.destinationHub, language)}{run.status !== 'delivered' && etaText(run, language) && <>. {tr('Due', 'পৌঁছাবে')} {etaText(run, language).replace(/^T/, 't')}</>}</p>
+      <p className="text-ink-2">{placeText(run.originHub, language)} {tr('to', 'থেকে')} {placeText(run.destinationHub, language)}{run.status !== 'delivered' && etaText(run, language) && <>{tr('. Due', '। পৌঁছাবে')} {etaText(run, language).replace(/^T/, 't')}</>}</p>
       <div ref={host} className="mt-4 border border-line bg-canvas"><RouteMap run={run} route={route} t={t} className="h-72 sm:h-[24rem]" /></div>
       <ol className="mt-4">
         {run.checkpoints.map((c, i) => (

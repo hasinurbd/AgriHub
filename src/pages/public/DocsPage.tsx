@@ -1,811 +1,283 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Activity,
-  ArrowLeft,
-  CalendarClock,
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Lock,
-  LogIn,
-  RefreshCw,
-  Search,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  Unlock,
-  X
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { motion, useScroll } from 'motion/react';
+import { Check, Link2, List, Search, X } from 'lucide-react';
+import DocsDiagram from '../../components/docs/DocsDiagrams';
+import DocsMarkdown, { Marked } from '../../components/docs/DocsMarkdownRenderer';
+import Figures from '../../components/docs/Figures';
+import TeamList from '../../components/docs/TeamShowcaseGrid';
+import { accessText, figureRows, GROUPS, groupName, when } from '../../components/docs/words';
 import { useAuth } from '../../context/AuthContext';
 import { DocsProvider, useDocs } from '../../context/DocsContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useLiveDocsMetrics } from '../../hooks/useLiveDocsMetrics';
-import { exportDocsToMarkdown, exportDocsToPdf } from '../../lib/docsStore';
-import { formatCurrency } from '../../utils/formatters';
-import type { DocSectionGroup, DocSectionItem } from '../../types/docs';
-import DocsMarkdownRenderer from '../../components/docs/DocsMarkdownRenderer';
-import DocsDiagrams from '../../components/docs/DocsDiagrams';
-import TeamShowcaseGrid from '../../components/docs/TeamShowcaseGrid';
+import { docsMarkdown, plainText, wordsOf } from '../../lib/docsStore';
+import type { DocSection, DocsContent } from '../../types/docs';
+import { Dialog, EmptyState } from '../../ui';
+import { usePageTitle } from '../../ui/hooks';
+import { downloadFile } from '../../utils/download';
+import { formatNumber } from '../../utils/formatters';
 
-const DocsAdminWorkspace = lazy(() => import('../../components/docs/DocsAdminWorkspace'));
+const WRAP = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
+type Sight = 'published' | 'draft' | 'closed';
 
-type GroupFilter = 'all' | DocSectionGroup | 'live';
+export default function DocsPage() {
+  return <DocsProvider><Docs /></DocsProvider>;
+}
 
-function LiveTelemetryStrip({
-  metrics,
-  onRefresh,
-  loading
-}: {
-  metrics: ReturnType<typeof useLiveDocsMetrics>['metrics'];
-  onRefresh: () => void;
-  loading: boolean;
-}) {
+function Docs() {
+  const { docs, loading, access, changed } = useDocs();
+  const { currentUser } = useAuth();
+  const { tr } = useLanguage();
+  const admin = currentUser?.role === 'admin';
+  const [sight, setSight] = useState<Sight>('published');
+  usePageTitle(tr('Docs', 'ডকুমেন্টেশন'));
+
+  if (loading) return <div className={`${WRAP} min-h-[70vh] py-16`} role="status"><span className="sr-only">{tr('Loading the docs', 'ডকুমেন্টেশন আসছে')}</span><div className="h-14 w-2/3 animate-pulse bg-sunken" /><div className="mt-6 h-24 max-w-xl animate-pulse bg-sunken" /></div>;
+  const closed = admin ? sight === 'closed' : !access.open;
   return (
-    <section
-      aria-label="Live System Telemetry"
-      className="rounded-2xl border border-line bg-surface p-4 sm:p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-line">
-        <div className="flex items-center gap-2 text-xs font-bold text-ink uppercase tracking-wider">
-          <Activity className="w-4 h-4 text-leaf " strokeWidth={1.75} />
-          <span>Live Application Telemetry (Auto-Synced from Store &amp; Offline DB)</span>
+    <>
+      {admin && <AdminBar sight={sight} setSight={setSight} />}
+      {closed ? <Closed /> : <Reader content={admin && sight === 'draft' && changed.any ? docs.draft : docs.published} />}
+    </>
+  );
+}
+
+function AdminBar({ sight, setSight }: { sight: Sight; setSight: (s: Sight) => void }) {
+  const { access, changed, setAccess } = useDocs();
+  const { language, tr } = useLanguage();
+  const views: [Sight, string][] = [
+    ['published', tr('Published', 'প্রকাশিত')],
+    ...(changed.any ? [['draft', tr('Draft', 'খসড়া')] as [Sight, string]] : []),
+    ['closed', tr('Closed page', 'বন্ধ পাতা')]
+  ];
+  return (
+    <div className="border-b border-line bg-sunken">
+      <div className={`${WRAP} flex flex-wrap items-center gap-x-6 gap-y-1 py-1.5 text-sm`}>
+        <p className="mr-auto py-1.5 font-semibold">{accessText(access, tr, language)}</p>
+        <div role="group" aria-label={tr('What to look at', 'কোনটি দেখবেন')} className="flex gap-x-4">
+          {views.map(([s, name]) => <button key={s} type="button" aria-pressed={sight === s} onClick={() => setSight(s)} className={`min-h-11 underline-offset-8 ${sight === s ? 'font-semibold underline decoration-grain decoration-2' : 'text-ink-2 hover:text-ink'}`}>{name}</button>)}
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-mono text-ink-3 tabular-nums">
-          <span>
-            {metrics.backendReachable ? 'Backend Online' : 'Offline-First Active'} ·{' '}
-            {metrics.pendingSyncCount} queued
-          </span>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            className="text-leaf font-semibold inline-flex items-center gap-1 hover:underline"
-          >
-            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+        <div className="flex gap-2 py-1">
+          <button type="button" className="agri-btn agri-btn-secondary agri-btn-sm max-sm:min-h-11" onClick={() => setAccess({ mode: access.open ? 'closed' : 'open' }, access.open ? tr('Closed', 'বন্ধ') : tr('Open', 'খোলা'))}>{access.open ? tr('Close to visitors', 'দর্শকদের জন্য বন্ধ করুন') : tr('Open to visitors', 'দর্শকদের জন্য খুলুন')}</button>
+          <Link to="/admin/docs" className="agri-btn agri-btn-primary agri-btn-sm max-sm:min-h-11">{tr('Edit', 'সম্পাদনা')}</Link>
         </div>
       </div>
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Active Harvest Lots</div>
-          <div className="text-lg font-extrabold text-ink mt-1">
-            {metrics.activeProductsCount}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            {metrics.totalStockUnits.toLocaleString()} units stocked
-          </div>
+/** What a visitor meets when the docs are not open. */
+function Closed() {
+  const { docs, access } = useDocs();
+  const { currentUser } = useAuth();
+  const { language, tr } = useLanguage();
+  const a = docs.access, bn = language === 'bn';
+  const title = (bn ? a.titleBn : a.title).trim(), message = (bn ? a.messageBn : a.message).trim();
+  return (
+    <section className="furrows">
+      <div className={`${WRAP} flex min-h-[72vh] flex-col justify-center py-20`}>
+        <h1 className="display max-w-4xl text-balance text-[clamp(2.8rem,8vw,6.5rem)]">
+          {title || <>{tr('The docs are', 'ডকুমেন্টেশন')} <em className="text-leaf">{tr('closed', 'আপাতত বন্ধ')}</em>{tr(' for now', '')}</>}
+        </h1>
+        <p className="mt-6 max-w-xl whitespace-pre-line text-lg leading-relaxed text-ink-2">
+          {message || tr('The team opens this page from time to time. Everything else on AgriHub is open.', 'দল মাঝে মাঝে এই পাতা খুলে দেয়। AgriHub-এর বাকি সব খোলা আছে।')}
+        </p>
+        {access.why === 'before' && <p className="mt-4 text-lg font-semibold">{tr(`It opens ${when(access.opens!, language)}, Bangladesh time.`, `খুলবে ${when(access.opens!, language)}, বাংলাদেশ সময়।`)}</p>}
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link to="/how-it-works" className="agri-btn agri-btn-primary">{tr('See how AgriHub works', 'AgriHub কীভাবে চলে দেখুন')}</Link>
+          <Link to="/contact" className="agri-btn agri-btn-secondary">{tr('Ask the team', 'দলকে লিখুন')}</Link>
         </div>
-
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Catalog Value</div>
-          <div className="text-lg font-extrabold text-ink mt-1">
-            {formatCurrency(metrics.totalInventoryValueBdt)}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            {metrics.categoriesCount} produce categories
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Network Members</div>
-          <div className="text-lg font-extrabold text-ink mt-1">
-            {metrics.usersCount}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            {metrics.verifiedFarmersCount} verified farmers
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Trade Orders</div>
-          <div className="text-lg font-extrabold text-ink mt-1">
-            {metrics.ordersCount}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            GMV {formatCurrency(metrics.totalGmvBdt)}
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Cold-Chain Trips</div>
-          <div className="text-lg font-extrabold text-ink mt-1">
-            {metrics.activeShipmentsCount} / {metrics.shipmentsCount}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            {metrics.warehousesCount} regional depots
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl border border-line bg-sunken">
-          <div className="text-[11px] text-ink-3 font-medium">Sync Engine</div>
-          <div className="text-lg font-extrabold text-leaf mt-1 uppercase">
-            {metrics.syncStatusLabel}
-          </div>
-          <div className="text-[11px] text-ink-2 mt-0.5">
-            IndexedDB Dexie v2
-          </div>
-        </div>
+        {currentUser?.role !== 'admin' && (
+          <p className="mt-8 text-ink-2">{tr('Do you run AgriHub?', 'আপনি কি AgriHub চালান?')} <Link to="/admin/login?redirect=/docs" className="inline-flex min-h-11 items-center font-semibold text-leaf underline underline-offset-4">{tr('Sign in to read them', 'পড়তে সাইন ইন করুন')}</Link></p>
+        )}
       </div>
     </section>
   );
 }
 
-function LiveFeatureMatrixTable({
-  metrics
-}: {
-  metrics: ReturnType<typeof useLiveDocsMetrics>['metrics'];
-}) {
-  const rows = [
-    {
-      capability: 'Batch-Tracked Wholesale Marketplace',
-      module: 'src/pages/public/MarketplacePage.tsx',
-      state: 'Live',
-      detail: `${metrics.activeProductsCount} active lots · ${metrics.categoriesCount} categories`
-    },
-    {
-      capability: 'Offline-First Admin Panel (Dexie IndexedDB + Sync)',
-      module: 'src/lib/offlineDb.ts · src/lib/syncService.ts',
-      state: 'Live',
-      detail: `${metrics.pendingSyncCount} pending queue items · status: ${metrics.syncStatusLabel}`
-    },
-    {
-      capability: 'Cold-Chain Fleet & Warehouse Tracking',
-      module: 'Logistics & Warehouses Console',
-      state: 'Live',
-      detail: `${metrics.shipmentsCount} shipments · ${metrics.warehousesCount} hubs monitored`
-    },
-    {
-      capability: 'BDT Escrow Invoicing & PDF Export',
-      module: 'src/utils/pdfExport.ts · jsPDF',
-      state: 'Live',
-      detail: `${metrics.ordersCount} recorded orders (${formatCurrency(metrics.totalGmvBdt)})`
-    },
-    {
-      capability: 'Bilingual EN / বাংলা Gemini Assistant',
-      module: 'api/chat.ts · AgriAssistantWidget.tsx',
-      state: 'Live',
-      detail: 'Live inventory grounded via /api/chat proxy'
-    },
-    {
-      capability: 'Scheduled /docs Showcase & Admin CMS',
-      module: '/docs · DocsContext · DocsAdminWorkspace',
-      state: 'Live',
-      detail: 'June 10–14 window + instant override + MD/PDF export'
-    },
-    {
-      capability: 'IoT LoRaWAN Reefers Telemetry Webhook',
-      module: 'Upcoming Q3 Connector',
-      state: 'Upcoming',
-      detail: 'Direct MQTT/HTTP ingest for automatic 5-min sensor streams'
-    },
-    {
-      capability: 'Cooperative Micro-Credit Scoring Engine',
-      module: 'Planned Q4 Analytics',
-      state: 'Planned',
-      detail: 'Harvest fulfillment reliability score for seasonal working capital'
-    }
-  ];
+function Reader({ content }: { content: DocsContent }) {
+  const { docs } = useDocs();
+  const { language, tr } = useLanguage();
+  const { hash } = useLocation();
+  const figures = useLiveDocsMetrics();
+  const [find, setFind] = useState('');
+  const [here, setHere] = useState('');
+  const [copied, setCopied] = useState('');
+  const [printing, setPrinting] = useState(false);
+  const [contents, setContents] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const { scrollYProgress } = useScroll();
+  const n = (v: number) => formatNumber(v, language);
 
-  return (
-    <div className="my-4 overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr className="border-b border-line bg-sunken">
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
-              Capability
-            </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
-              Module / Layer
-            </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
-              Status
-            </th>
-            <th className="py-2.5 px-3.5 font-semibold text-[11px] uppercase tracking-wider text-ink-2">
-              Live Verification
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line tabular-nums">
-          {rows.map((r) => (
-            <tr key={r.capability} className="hover:bg-sunken">
-              <td className="py-2.5 px-3.5 font-semibold text-ink">
-                {r.capability}
-              </td>
-              <td className="py-2.5 px-3.5 font-mono text-[11px] text-ink-3">
-                {r.module}
-              </td>
-              <td className="py-2.5 px-3.5 font-mono font-bold">
-                <span
-                  className={
-                    r.state === 'Live'
-                      ? 'text-leaf '
-                      : r.state === 'Upcoming'
-                      ? 'text-grain '
-                      : 'text-ink-3'
-                  }
-                >
-                  {r.state}
-                </span>
-              </td>
-              <td className="py-2.5 px-3.5 text-ink-2">{r.detail}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function DocsPageContent() {
-  const { isAdmin, currentUser } = useAuth();
-  const {
-    docsState,
-    loading: docsLoading,
-    accessEvaluation,
-    updateAccessConfig,
-    resetToDefaultJuneWindow
-  } = useDocs();
-  const { metrics, loading: metricsLoading, refreshMetrics } = useLiveDocsMetrics();
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
-  const [activeSectionSlug, setActiveSectionSlug] = useState<string>('');
-  const [studioOpen, setStudioOpen] = useState<boolean>(false);
-  const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [exportingPdf, setExportingPdf] = useState<boolean>(false);
-
-  const visibleSections = useMemo(() => {
-    const base = [...docsState.sections]
-      .filter((s) => (isAdmin ? true : s.visible))
-      .sort((a, b) => a.order - b.order);
-
-    return base.filter((sec) => {
-      if (groupFilter !== 'all' && groupFilter !== 'live' && sec.group !== groupFilter) {
-        return false;
-      }
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        sec.title.toLowerCase().includes(q) ||
-        sec.subtitle.toLowerCase().includes(q) ||
-        sec.summary.toLowerCase().includes(q) ||
-        sec.contentMarkdown.toLowerCase().includes(q) ||
-        sec.highlights.some((h) => h.toLowerCase().includes(q)) ||
-        sec.code.toLowerCase().includes(q)
-      );
+  const all = useMemo(() => GROUPS.flatMap((g) => content.sections.filter((s) => s.visible && s.group === g)), [content]);
+  const q = find.trim().toLowerCase();
+  const shown = useMemo(() => {
+    if (q.length < 2) return all;
+    const team = JSON.stringify(content.team.members.map((m) => [m.fullName, m.role, m.roleBn, m.bio, m.bioBn, m.email])).toLowerCase();
+    return all.filter((s) => {
+      const w = wordsOf(s, language);
+      return `${w.title}\n${w.summary}\n${plainText(w.body)}`.toLowerCase().includes(q) || (w.body.includes('{{team}}') && team.includes(q));
     });
-  }, [docsState.sections, groupFilter, isAdmin, searchQuery]);
+  }, [all, q, language, content.team]);
 
-  // Track active TOC section on scroll
+  // The page waits for the docs, so the address's #section is opened here, once they are on screen.
   useEffect(() => {
-    if (visibleSections.length === 0) return;
-    if (!activeSectionSlug) {
-      setActiveSectionSlug(visibleSections[0].slug);
-    }
+    if (!hash) return;
+    const id = decodeURIComponent(hash.slice(1));
+    const t = window.setTimeout(() => { document.getElementById(id)?.scrollIntoView(); }, 160);
+    return () => window.clearTimeout(t);
+  }, [hash]);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveSectionSlug(entry.target.id);
-            break;
-          }
-        }
-      },
-      { rootMargin: '-20% 0px -65% 0px', threshold: 0.01 }
-    );
+  useEffect(() => {
+    const on = () => {
+      const heads = [...document.querySelectorAll<HTMLElement>('[data-doc]')];
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setHere((end ? heads.at(-1) : [...heads].reverse().find((h) => h.getBoundingClientRect().top < 180) ?? heads[0])?.id ?? '');
+    };
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [shown]);
 
-    visibleSections.forEach((sec) => {
-      const el = document.getElementById(sec.slug);
-      if (el) observer.observe(el);
-    });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      e.preventDefault();
+      box.current?.focus();
+    };
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
 
-    return () => observer.disconnect();
-  }, [visibleSections, activeSectionSlug]);
-
-  const handleCopyShareLink = async () => {
+  const copy = async (slug: string) => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2500);
+      await navigator.clipboard.writeText(`${location.origin}/docs#${slug}`);
+      setCopied(slug);
+      window.setTimeout(() => setCopied(''), 2000);
     } catch {
-      // Fallback ignored inside restricted clipboard contexts
+      location.hash = slug; // no clipboard: the address bar holds the link instead
     }
   };
-
-  const handleExportMarkdown = () => {
-    const md = exportDocsToMarkdown(docsState, metrics);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `AgriHub-Docs-${docsState.currentVersion}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const jump = (slug: string) => {
+    setContents(false);
+    history.replaceState(history.state, '', `#${slug}`);
+    window.setTimeout(() => {
+      const el = document.getElementById(slug);
+      if (!el) return;
+      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el.focus({ preventScroll: true });
+    }, contents ? 60 : 0);
   };
+  const heading = tr('AgriHub docs', 'AgriHub ডকুমেন্টেশন');
+  const blocks = { figures: <Figures figures={figures} />, team: <TeamList team={content.team} /> };
 
-  const handleExportPdf = async () => {
-    setExportingPdf(true);
-    try {
-      await exportDocsToPdf(docsState, metrics);
-    } finally {
-      setExportingPdf(false);
-    }
-  };
-
-  const jumpToSection = (slug: string) => {
-    setActiveSectionSlug(slug);
-    const el = document.getElementById(slug);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  if (docsLoading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <div className="rounded-xl border border-line bg-surface px-5 py-3 flex items-center gap-2.5 text-xs font-semibold text-ink-2">
-          <RefreshCw className="w-4 h-4 text-leaf animate-spin" />
-          <span>Loading Documentation &amp; Pitch Deck...</span>
-        </div>
-      </div>
-    );
-  }
-
-  // ==================== 403 / ACCESS GATE ====================
-  if (!accessEvaluation.allowed && !isAdmin) {
-    return (
-      <div className="min-h-[76vh] flex items-center justify-center px-4 py-14">
-        <div className="max-w-lg w-full rounded-2xl border border-line bg-surface p-6 sm:p-10 space-y-6">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-line">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold text-grain ">
-              <ShieldAlert className="w-4 h-4" />
-              <span>HTTP 403 · ADMIN ONLY</span>
-            </div>
-            <Lock className="w-4 h-4 text-ink-3" />
+  const list = (
+    <nav aria-label={tr('Sections', 'অংশসমূহ')}>
+      {GROUPS.map((g) => {
+        const mates = shown.filter((s) => s.group === g);
+        return mates.length > 0 && (
+          <div key={g} className="mb-5">
+            <p className="label mb-1 text-ink-3">{groupName(g, tr)}</p>
+            <ul className="border-l border-line">
+              {mates.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.slug}`} onClick={(e) => { e.preventDefault(); jump(s.slug); }} aria-current={here === s.slug ? 'location' : undefined} className={`-ml-px flex min-h-11 items-center border-l-2 py-1.5 pl-4 text-[15px] leading-snug transition-colors lg:min-h-9 ${here === s.slug ? 'border-grain font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'}`}>{wordsOf(s, language).title}</a>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <div className="space-y-2.5">
-            <h1 className="text-2xl display text-ink">
-              {docsState.access.restrictedTitle}
-            </h1>
-            <p className="text-sm text-ink-2 leading-relaxed">
-              {docsState.access.restrictedMessage}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link to="/" className="agri-btn agri-btn-primary">
-              <ArrowLeft className="w-4 h-4" />
-              <span>Return to Home</span>
-            </Link>
-
-            <Link
-              to="/admin/login?redirect=/docs"
-              className="agri-btn agri-btn-secondary"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Admin Sign In</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+        );
+      })}
+    </nav>
+  );
 
   return (
-    <div className="min-h-screen bg-canvas text-ink pb-16">
-      {/* ================= ADMIN CONTROL STRIP ================= */}
-      {isAdmin && (
-        <div className="border-b border-line bg-sunken ">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              {accessEvaluation.allowed ? (
-                <Unlock className="w-4 h-4 text-leaf " />
-              ) : (
-                <Lock className="w-4 h-4 text-grain" />
-              )}
-              <span className="font-bold text-ink">
-                {accessEvaluation.allowed
-                  ? 'Public Access: ACTIVE'
-                  : 'Admin Preview Mode (Public Visitors See 403 Gate)'}
-              </span>
-              <span className="text-ink-3 font-mono tabular-nums hidden sm:inline">
-                · {accessEvaluation.windowSummary}
-              </span>
-              {currentUser && (
-                <span className="text-ink-3 hidden md:inline">
-                  · Signed in as {currentUser.full_name}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {!accessEvaluation.allowed ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateAccessConfig(
-                      { visibilityEnabled: true, accessMode: 'manual_on' },
-                      'Instant override ON from /docs bar'
-                    )
-                  }
-                  className="agri-btn agri-btn-primary agri-btn-sm"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Publish Now (Override ON)</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateAccessConfig(
-                      { visibilityEnabled: false, accessMode: 'manual_off' },
-                      'Locked /docs from /docs bar'
-                    )
-                  }
-                  className="agri-btn agri-btn-secondary agri-btn-sm"
-                >
-                  <Lock className="w-3.5 h-3.5 text-grain" />
-                  <span>Lock Public Access (403)</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => resetToDefaultJuneWindow()}
-                className="agri-btn agri-btn-secondary agri-btn-sm"
-                title="Restore June 10 (00:00) → June 14 (23:59) schedule"
-              >
-                <CalendarClock className="w-3.5 h-3.5" />
-                <span>June 10–14 Schedule</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStudioOpen(!studioOpen)}
-                className={`agri-btn agri-btn-sm ${
-                  studioOpen ? 'agri-btn-primary' : 'agri-btn-secondary'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>{studioOpen ? 'Hide Docs Studio' : 'Open Docs Studio'}</span>
-              </button>
-
-              <Link to="/admin/docs" className="agri-btn agri-btn-secondary agri-btn-sm">
-                <Settings className="w-3.5 h-3.5" />
-                <span>Admin Console</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================= INLINE ADMIN DOCS STUDIO ================= */}
-      {isAdmin && studioOpen && (
-        <div className="border-b border-line bg-sunken">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <Suspense
-              fallback={
-                <div className="p-4 text-xs text-ink-2">
-                  Loading Docs Studio...
-                </div>
-              }
-            >
-              <DocsAdminWorkspace
-                embeddedOnDocsPage
-                onCloseDrawer={() => setStudioOpen(false)}
-              />
-            </Suspense>
-          </div>
-        </div>
-      )}
-
-      {/* ================= EDITORIAL HEADER & EXPORT BAR ================= */}
-      <header className="border-b border-line bg-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-            <div className="space-y-2.5 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-leaf font-semibold">
-                <ShieldCheck className="w-4 h-4" />
-                <span>AGRIHUB LIVE DOCUMENTATION &amp; YC PITCH DECK</span>
-                <span className="text-ink-3">·</span>
-                <span className="text-ink-2 tabular-nums">
-                  {docsState.currentVersion}
-                </span>
-                <span className="text-ink-3">·</span>
-                <span className="text-ink-2 tabular-nums">
-                  Published {new Date(docsState.lastPublishedAt).toLocaleDateString()}
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl display text-ink leading-tight">
-                Cold-Chain Agricultural Commerce &amp; Offline-First Trade Infrastructure
-              </h1>
-
-              <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
-                Combined investor pitch deck, full engineering whitepaper, editable system architecture diagrams, and real-time platform telemetry synced directly with AgriHub&apos;s IndexedDB &amp; API state.
-              </p>
-            </div>
-
-            {/* Export & Share Actions */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="agri-btn agri-btn-secondary agri-btn-sm"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-leaf" />
-                    <span>Link Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Share Link</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportMarkdown}
-                className="agri-btn agri-btn-secondary agri-btn-sm"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Markdown (.md)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportPdf}
-                disabled={exportingPdf}
-                className="agri-btn agri-btn-primary agri-btn-sm"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{exportingPdf ? 'Generating PDF...' : 'Export PDF'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Live System Telemetry Strip */}
-          <LiveTelemetryStrip
-            metrics={metrics}
-            loading={metricsLoading}
-            onRefresh={refreshMetrics}
-          />
-
-          {/* Search & Group Filter Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search slides, APIs, security, team, or roadmap..."
-                className="agri-input pl-9 pr-8"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear documentation search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  ['all', `All Sections (${docsState.sections.filter((s) => isAdmin || s.visible).length})`],
-                  ['pitch', 'YC Pitch Deck (01–12)'],
-                  ['technical', 'Technical Spec (B–I)'],
-                  ['operations', 'Operations & Security (J–O)']
-                ] as Array<[GroupFilter, string]>
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setGroupFilter(key)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                    groupFilter === key
-                      ? 'bg-leaf text-on-leaf'
-                      : 'bg-sunken border border-line text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+    <>
+      <motion.div aria-hidden="true" style={{ scaleX: scrollYProgress }} className="fixed inset-x-0 top-16 z-40 h-[2px] origin-left bg-grain" />
+      <header className="furrows border-b border-line">
+        <div className={`${WRAP} pb-10 pt-12 sm:pt-16`}>
+          <h1 className="display max-w-4xl text-balance text-[clamp(2.6rem,7vw,5.6rem)]">{tr('What AgriHub is,', 'AgriHub কী,')} <em className="text-leaf">{tr('and how it is built', 'আর কীভাবে তৈরি')}</em></h1>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">{tr('For partners, investors and developers: the reason it exists, the way it works, and how to run it.', 'সহযোগী, বিনিয়োগকারী ও ডেভেলপারদের জন্য: কেন তৈরি, কীভাবে কাজ করে, আর কীভাবে চালাতে হয়।')}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <button type="button" className="agri-btn agri-btn-primary" onClick={() => window.print()}>{tr('Print or save as PDF', 'প্রিন্ট বা পিডিএফ')}</button>
+            <button type="button" className="agri-btn agri-btn-secondary" onClick={() => downloadFile('agrihub-docs.md', docsMarkdown({ ...content, sections: all }, language, heading, figures ? figureRows(figures, tr, language) : []), 'text/markdown;charset=utf-8')}>{tr('Download as text', 'লেখা নামান')}</button>
+            <p className="text-sm text-ink-3">{content === docs.draft ? tr('Draft, not published yet', 'খসড়া, এখনো প্রকাশ হয়নি') : tr(`Version ${docs.published.number}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`, `সংস্করণ ${n(docs.published.number)}, ${when(new Date(docs.published.publishedAt), language).split(',')[0]}`)}</p>
           </div>
         </div>
       </header>
 
-      {/* ================= MAIN TWO-COLUMN DOCUMENTATION BODY ================= */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Sticky Table of Contents */}
-        <aside className="hidden lg:block lg:col-span-3 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-ink-3 mb-3">
-            Contents Index ({visibleSections.length})
+      <div className={`${WRAP} grid gap-x-14 lg:grid-cols-[16rem_minmax(0,1fr)]`}>
+        <div className="sticky top-16 z-20 -mx-4 flex gap-2 border-b border-line bg-canvas px-4 py-2 sm:-mx-6 sm:px-6 lg:top-[4.125rem] lg:mx-0 lg:block lg:max-h-[calc(100vh-4.125rem)] lg:self-start lg:overflow-y-auto lg:border-0 lg:px-0 lg:py-8">
+          <button type="button" className="agri-btn agri-btn-secondary shrink-0 lg:hidden" onClick={() => setContents(true)}><List className="size-4" />{tr('Contents', 'সূচি')}</button>
+          <div className="relative min-w-0 flex-1 lg:mb-6">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
+            <input ref={box} type="search" value={find} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setFind('')} aria-label={tr('Search the docs', 'ডকুমেন্টেশনে খুঁজুন')} aria-keyshortcuts="/" placeholder={tr('Search', 'খুঁজুন')} className="agri-input pl-9 pr-11 [&::-webkit-search-cancel-button]:hidden" />
+            {find && <button type="button" aria-label={tr('Clear search', 'খোঁজা মুছুন')} onClick={() => { setFind(''); box.current?.focus(); }} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-3 hover:text-ink"><X className="size-4" /></button>}
           </div>
-          <nav aria-label="Documentation Sections" className="space-y-0.5">
-            {visibleSections.map((sec) => {
-              const isActive = activeSectionSlug === sec.slug;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => jumpToSection(sec.slug)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-baseline gap-2 transition ${
-                    isActive
-                      ? 'bg-leaf-soft text-leaf font-bold'
-                      : 'text-ink-2 hover:bg-sunken hover:text-ink'
-                  }`}
-                >
-                  <span className="font-mono text-[11px] tabular-nums shrink-0 opacity-80">
-                    {sec.code}
-                  </span>
-                  <span className="truncate">{sec.title}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
+          <div className="hidden lg:block">{list}</div>
+        </div>
 
-        {/* Main Documentation Content Stream */}
-        <div className="lg:col-span-9 space-y-6">
-          {visibleSections.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-surface p-10 text-center space-y-2">
-              <div className="text-sm font-bold text-ink">
-                No matching documentation sections
+        <div className="min-w-0 max-w-[52rem] pb-24">
+          <p role="status" className={q.length < 2 ? 'sr-only' : 'pt-8 text-ink-2'}>{q.length < 2 ? '' : tr(`${shown.length} of ${all.length} sections mention "${find.trim()}".`, `${n(all.length)}টির মধ্যে ${n(shown.length)}টি অংশে "${find.trim()}" আছে।`)}</p>
+          {shown.length === 0 && <div className="pt-8"><EmptyState title={tr('Nothing found', 'কিছু পাওয়া যায়নি')} action={find && <button type="button" className="agri-btn agri-btn-secondary" onClick={() => setFind('')}>{tr('Show all sections', 'সব অংশ দেখান')}</button>}>{find ? tr('Try another word.', 'অন্য শব্দ দিয়ে খুঁজুন।') : tr('No section is shown to readers yet.', 'এখনো কোনো অংশ পাঠকদের জন্য খোলা নেই।')}</EmptyState></div>}
+          {shown.map((s, i) => {
+            const w = wordsOf(s, language);
+            const first = shown[i - 1]?.group !== s.group;
+            return (
+              <div key={s.id}>
+                {first && <p className="label border-b border-line pb-2 pt-12 text-ink-3">{groupName(s.group, tr)}</p>}
+                <section id={s.slug} data-doc tabIndex={-1} aria-labelledby={`${s.slug}-h`} className={`scroll-mt-32 outline-none lg:scroll-mt-20 ${first ? 'pt-9' : 'border-t border-line pt-12'} pb-12`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <h2 id={`${s.slug}-h`} className="display text-balance text-[clamp(2rem,4.4vw,3.1rem)]"><Marked text={w.title} find={find} /></h2>
+                    <button type="button" onClick={() => void copy(s.slug)} title={tr('Copy a link to this section', 'এই অংশের লিংক কপি করুন')} aria-label={copied === s.slug ? tr('Link copied', 'লিংক কপি হয়েছে') : tr(`Copy a link to: ${w.title}`, `লিংক কপি করুন: ${w.title}`)} className="grid size-11 shrink-0 place-items-center text-ink-3 hover:text-ink">{copied === s.slug ? <Check className="size-[18px] text-leaf" /> : <Link2 className="size-[18px]" strokeWidth={1.75} />}</button>
+                  </div>
+                  {w.summary && <p className="mt-3 max-w-2xl text-pretty text-xl leading-relaxed text-ink"><Marked text={w.summary} find={find} /></p>}
+                  <div className="mt-6"><DocsMarkdown markdown={w.body} find={find} blocks={blocks} /></div>
+                  {w.diagram && <DocsDiagram source={w.diagram} title={w.title} />}
+                </section>
               </div>
-              <p className="text-xs text-ink-2">
-                Try clearing your search filter or switching tabs.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setGroupFilter('all');
-                }}
-                className="agri-btn agri-btn-secondary agri-btn-sm mt-2"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            visibleSections.map((sec: DocSectionItem) => (
-              <section
-                key={sec.id}
-                id={sec.slug}
-                className="scroll-mt-24 rounded-2xl border border-line bg-surface p-5 sm:p-7 space-y-4"
-              >
-                {/* Section Header */}
-                <div className="pb-3 border-b border-line flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-ink-3 uppercase tracking-wider">
-                      <span className="font-bold text-leaf ">
-                        SECTION {sec.code}
-                      </span>
-                      <span>·</span>
-                      <span>{sec.subtitle}</span>
-                      {!sec.visible && isAdmin && (
-                        <>
-                          <span>·</span>
-                          <span className="text-grain font-bold">HIDDEN FROM PUBLIC</span>
-                        </>
-                      )}
-                    </div>
-                    <h2 className="text-xl sm:text-2xl display text-ink mt-1">
-                      {sec.title}
-                    </h2>
-                  </div>
-
-                  <a
-                    href={`#${sec.slug}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      jumpToSection(sec.slug);
-                    }}
-                    className="text-[11px] font-mono text-ink-3 hover:text-leaf "
-                  >
-                    #{sec.slug}
-                  </a>
-                </div>
-
-                {/* Executive Summary */}
-                <p className="text-sm sm:text-[15px] font-medium text-ink leading-relaxed">
-                  {sec.summary}
-                </p>
-
-                {/* Markdown Content */}
-                <DocsMarkdownRenderer
-                  markdown={sec.contentMarkdown}
-                  highlightQuery={searchQuery}
-                />
-
-                {/* Dynamic Live Feature Matrix inside Section C */}
-                {sec.slug === 'tech-feature-matrix' && (
-                  <LiveFeatureMatrixTable metrics={metrics} />
-                )}
-
-                {/* Dynamic Live Telemetry Summary inside Slide 07 & Section M */}
-                {(sec.slug === 'pitch-traction' || sec.slug === 'tech-analytics') && (
-                  <div className="p-4 rounded-xl border border-line bg-sunken grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-                    <div>
-                      <div className="text-ink-3">Live Harvest Lots</div>
-                      <div className="text-base font-extrabold text-ink mt-0.5">
-                        {metrics.activeProductsCount}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-ink-3">Verified Farmers</div>
-                      <div className="text-base font-extrabold text-ink mt-0.5">
-                        {metrics.verifiedFarmersCount} / {metrics.usersCount}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-ink-3">Live GMV (BDT)</div>
-                      <div className="text-base font-extrabold text-leaf mt-0.5">
-                        {formatCurrency(metrics.totalGmvBdt)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-ink-3">Cold-Chain Trips</div>
-                      <div className="text-base font-extrabold text-ink mt-0.5">
-                        {metrics.activeShipmentsCount} active ({metrics.shipmentsCount} total)
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Diagrams inside D / E or custom diagram sections */}
-                {sec.diagramType !== 'none' && (
-                  <DocsDiagrams
-                    diagramType={sec.diagramType}
-                    diagramCode={sec.diagramCode}
-                    sectionTitle={sec.title}
-                  />
-                )}
-
-                {/* Mandatory Team Showcase Grid inside Slide 11 & Section N */}
-                {(sec.slug === 'pitch-team' || sec.slug === 'tech-team-ref') && (
-                  <TeamShowcaseGrid team={docsState.team} />
-                )}
-
-                {/* Key Highlights */}
-                {sec.highlights.length > 0 && (
-                  <div className="pt-3 border-t border-line flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
-                    {sec.highlights.map((h) => (
-                      <div key={h} className="inline-flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-leaf shrink-0" />
-                        <span>{h}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ))
-          )}
+            );
+          })}
         </div>
       </div>
-    </div>
+
+      <Dialog open={contents} onClose={() => setContents(false)} side title={tr('Contents', 'সূচি')}>{list}</Dialog>
+      <span role="status" className="sr-only">{copied && tr('Link copied', 'লিংক কপি হয়েছে')}</span>
+      {printing && createPortal(<Paper sections={all} heading={heading} blocks={blocks} />, document.body)}
+    </>
   );
 }
 
-export default function DocsPage() {
+/** The whole document on white paper, for the printer. The rest of the page is left out. */
+function Paper({ sections, heading, blocks }: { sections: DocSection[]; heading: string; blocks: Record<string, React.ReactNode> }) {
+  const { language } = useLanguage();
   return (
-    <DocsProvider>
-      <DocsPageContent />
-    </DocsProvider>
+    <div id="docs-paper" data-theme="light" className="text-ink">
+      <style>{`#docs-paper{position:absolute;left:-10000px;width:700px}
+@media print{html{background:#fff!important;color-scheme:light!important}body>*:not(#docs-paper){display:none!important}#docs-paper,#docs-paper *{visibility:visible!important}#docs-paper{position:static;width:auto;padding-top:4mm}#docs-paper h2,#docs-paper h3{break-after:avoid}#docs-paper li,#docs-paper tr,#docs-paper figure{break-inside:avoid}}`}</style>
+      <h1 className="display text-5xl">{heading}</h1>
+      {sections.map((s) => {
+        const w = wordsOf(s, language);
+        return (
+          <section key={s.id} className="mt-10 border-t border-line pt-6">
+            <h2 className="display text-3xl">{w.title}</h2>
+            <p className="mt-2 text-lg">{w.summary}</p>
+            <div className="mt-4"><DocsMarkdown markdown={w.body} blocks={blocks} /></div>
+            {w.diagram && <DocsDiagram source={w.diagram} title={w.title} still />}
+          </section>
+        );
+      })}
+    </div>
   );
 }

@@ -23,6 +23,7 @@ describe('order steps', () => {
   it('settles the money at the end', () => {
     expect(paymentAfter('delivered', 'escrow_held')).toBe('paid');
     expect(paymentAfter('cancelled', 'escrow_held')).toBe('refunded');
+    expect(paymentAfter('cancelled', 'pending')).toBe('pending'); // nothing was paid, so nothing goes back
     expect(paymentAfter('shipped', 'pending')).toBe('pending');
   });
 });

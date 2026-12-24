@@ -67,7 +67,7 @@ export default function Reports() {
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Kpi label={tr('Ordered', 'মোট অর্ডার')} value={sales} format={(n) => compact(n, language)} sub={tr(`${kept.length} orders, cancelled ones left out`, `${formatNumber(kept.length, 'bn')}টি অর্ডার, বাতিল বাদে`)} />
           <Kpi label={tr('Average order', 'গড় অর্ডার')} value={kept.length ? Math.round(sales / kept.length) : 0} format={(n) => compact(n, language)} sub={tr('delivery and VAT included', 'ডেলিভারি ও ভ্যাটসহ')} />
-          <Kpi label={tr('Not yet paid out', 'এখনও বাকি')} value={waiting} format={(n) => compact(n, language)} sub={tr('due or held until delivery', 'বাকি বা ডেলিভারি পর্যন্ত জমা')} />
+          <Kpi label={tr('Not settled yet', 'এখনও বাকি')} value={waiting} format={(n) => compact(n, language)} sub={tr('due or held until delivery', 'বাকি বা ডেলিভারি পর্যন্ত জমা')} />
           <Kpi label={tr('Buyers this fortnight', 'দুই সপ্তাহের ক্রেতা')} value={new Set(kept.filter((o) => Date.now() - moment(o.createdAt).getTime() < 14 * DAY).map((o) => o.buyerName)).size} sub={tr('placed at least one order', 'অন্তত একটি অর্ডার দিয়েছেন')} />
         </div>
         <div className="grid gap-3 xl:grid-cols-12">

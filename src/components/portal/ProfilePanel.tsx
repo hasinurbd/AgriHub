@@ -7,6 +7,7 @@ import { PasswordForm } from '../../pages/public/ForgotPasswordPage';
 import { Field } from '../../ui';
 import { formatDate } from '../../utils/formatters';
 import type { Run } from './kit';
+import { isSample } from './roles';
 import { bdPhone, emailError, focusFirstError, licenceError, needed, phoneError } from './validate';
 
 const KEYS = ['full_name', 'business_name', 'phone', 'email', 'tax_or_nid_no', 'address'] as const;
@@ -91,7 +92,7 @@ export default function ProfilePanel({ run, busy }: { run: Run; busy: string | n
           {currentUser?.created_at && <div className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-2">{tr('Joined', 'যোগদান')}</dt><dd>{formatDate(currentUser.created_at, language)}</dd></div>}
         </dl>
         <div className="border-b border-line py-3">
-          {currentUser?.is_demo ? (
+          {isSample(currentUser) ? (
             <p className="text-ink-2">{tr('This is a sample account. It opens with one press, so it has no password to change.', 'এটি নমুনা অ্যাকাউন্ট। এক চাপে খোলে, তাই বদলানোর মতো পাসওয়ার্ড নেই।')}</p>
           ) : changing ? (
             <div className="py-3"><PasswordForm onDone={() => { setChanging(false); void run('password', async () => undefined, tr('Your password is changed.', 'পাসওয়ার্ড বদলানো হয়েছে।')); }} /><button type="button" onClick={() => setChanging(false)} className="agri-btn agri-btn-ghost mt-2">{tr('Keep the old one', 'আগেরটাই থাক')}</button></div>

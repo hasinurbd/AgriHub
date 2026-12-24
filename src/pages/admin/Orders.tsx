@@ -20,7 +20,7 @@ import { full } from './when';
 
 export default function Orders() {
   const { language, tr } = useLanguage();
-  const { orders, start, say } = useDesk();
+  const { orders, start, say, task } = useDesk();
   const [status, setStatus] = useParam('status', 'all');
   const [q, setQ] = useParam('q');
   const [openId, setOpen] = useOpen();
@@ -90,7 +90,7 @@ export default function Orders() {
         )}
         empty={<EmptyState title={tr('No orders here', 'এখানে কোনো অর্ডার নেই')} action={q || status !== 'all' ? <button type="button" className="agri-btn agri-btn-secondary" onClick={() => { setQ(''); setTimeout(() => setStatus('all')); }}>{tr('Show all orders', 'সব অর্ডার দেখুন')}</button> : undefined}>{q ? tr(`Nothing matches “${q}”.`, `“${q}” মেলেনি।`) : tr('Orders appear here as buyers place them.', 'ক্রেতারা অর্ডার দিলে এখানে দেখা যাবে।')}</EmptyState>}
       />
-      {opened && <OrderSheet order={opened} onClose={() => setOpen(null)} />}
+      {opened && !task && <OrderSheet order={opened} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -145,7 +145,8 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
     <Dialog
       open
       side
-      onClose={onClose}
+      // Escape on the invoice closes the invoice, not this sheet under it.
+      onClose={() => { if (document.querySelectorAll('[role="dialog"]').length < 2) onClose(); }}
       title={o.buyerName}
       footer={ORDER_NEXT[o.orderStatus].length > 0 && (
         <div className="grid gap-2">
@@ -156,7 +157,7 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
     >
       <p className="font-mono text-sm text-ink-3">{o.orderNumber} · {full(o.createdAt, language)}</p>
       {o.orderStatus === 'cancelled' ? (
-        <p className="mt-4 border-l-2 border-chili bg-chili-soft px-3 py-2 text-sm">{tr('Cancelled. The goods went back into stock and the payment is marked as refunded.', 'বাতিল। পণ্য মজুতে ফেরত গেছে, পেমেন্ট ফেরত হিসেবে চিহ্নিত।')}</p>
+        <p className="mt-4 border-l-2 border-chili bg-chili-soft px-3 py-2 text-sm">{tr('Cancelled. The goods went back into stock.', 'বাতিল। পণ্য মজুতে ফেরত গেছে।')}</p>
       ) : (
         <ol className="mt-5 grid grid-cols-5 gap-1" aria-label={tr('Progress', 'অগ্রগতি')}>
           {PATH.map((k, i) => (

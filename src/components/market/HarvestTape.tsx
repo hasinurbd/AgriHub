@@ -71,7 +71,7 @@ function HarvestTape({ lots, fresh, hot, onFresh, onHot }: { lots: ProductItem[]
         <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-ink" style={{ left: x(limit) }} />
       </div>
 
-      <div className="relative h-11 border-t border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-grain">
+      <div className="relative h-11 border-t border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-grain">
         {Array.from({ length: last + 1 }, (_, d) => d).map((d) => (
           <span key={d} aria-hidden className="absolute top-0 w-0" style={{ left: x(d) }}>
             <span className={`block w-px bg-ink-3 ${d % every ? 'h-1' : 'h-2'}`} />

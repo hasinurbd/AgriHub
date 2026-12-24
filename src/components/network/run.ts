@@ -2,12 +2,22 @@
    that were written down, and when it is due. */
 import type { Language } from '../../context/LanguageContext';
 import type { LogisticsShipment } from '../../mockData';
-import { toBanglaDigits } from '../../utils/formatters';
+import { formatQuantity, toBanglaDigits } from '../../utils/formatters';
+import { lotTitle } from '../market/names';
 import { buildRoute, stopFor, type Route, type StopId } from './geo';
 
 /** Checkpoints written by the driver's workspace, or by the server, also carry the reading and the moment. */
 export type Checkpoint = LogisticsShipment['checkpoints'][number] & { at?: string; temp?: number | null; temperature_celsius?: number | null };
 export type Run = Omit<LogisticsShipment, 'checkpoints'> & { checkpoints: Checkpoint[]; etaAt?: string; supplier_id?: number };
+
+const AMOUNT = /\s*\(([\d.,]+)\s+([a-z]+)\)$/i;
+
+/** What is on the truck. Records keep it as "Name (650 kg)", and a name may have brackets of its own. */
+export const goodsName = (product: string, language: Language) => lotTitle(product.replace(AMOUNT, ''), language);
+export function goodsText(product: string, language: Language): string {
+  const m = AMOUNT.exec(product);
+  return goodsName(product, language) + (m ? `, ${formatQuantity(Number(m[1].replace(/,/g, '')), m[2], language)}` : '');
+}
 
 export interface Reading { label: string; place: string; temp: number; minutes: number | null }
 

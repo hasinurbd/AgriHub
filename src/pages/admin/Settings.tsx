@@ -112,11 +112,11 @@ function Limits() {
 function Profile() {
   const { tr } = useLanguage();
   const { currentUser, updateCurrentUserProfile } = useAuth();
-  const { say } = useDesk();
+  const { say, users } = useDesk();
   const f = useForm(
     { name: currentUser?.full_name ?? '', email: currentUser?.email ?? '', phone: currentUser?.phone ?? '', business: currentUser?.business_name ?? '', address: currentUser?.address ?? '' },
     (v) => ({ name: v.name.trim().length < 2 ? tr('Enter your name.', 'আপনার নাম লিখুন।') : null, email: emailError(v.email, tr), phone: phoneError(v.phone, tr) }),
-    async (v) => {
+    async (v): Promise<void> => {
       const before = currentUser!;
       const local = before.is_demo;
       const next = { full_name: v.name.trim(), email: local ? v.email.trim().toLowerCase() : before.email, phone: bdPhone(v.phone)!, business_name: v.business.trim(), address: v.address.trim() };
@@ -126,6 +126,10 @@ function Profile() {
         if (err instanceof AuthError && err.code === 'email_taken') return f.setErrors({ email: tr('Another account uses this e-mail.', 'এই ইমেইল অন্য অ্যাকাউন্টে আছে।') });
         throw err;
       }
+      // The sample desk account signs in under another e-mail than its row in the members list.
+      const { email: _email, ...rest } = next;
+      const row = local ? users.find((u) => u.role === 'admin' && u.id === before.id) : undefined;
+      if (row) await offlineDb.users.update(row.id, rest);
       f.set('phone', next.phone);
       say(tr('Your details are saved.', 'আপনার তথ্য সংরক্ষিত।'));
     }
@@ -156,7 +160,7 @@ function Password() {
       next: v.next.length < MIN_PASSWORD ? tr(`Use at least ${MIN_PASSWORD} characters.`, `কমপক্ষে ${formatNumber(MIN_PASSWORD, 'bn')} অক্ষর দিন।`) : own && v.next === v.current ? tr('Choose one you are not using now.', 'এখনকারটি বাদে অন্য একটি দিন।') : null,
       again: v.again !== v.next ? tr('The two do not match.', 'দুটি মেলেনি।') : null
     }),
-    async (v) => {
+    async (v): Promise<void> => {
       if (own) {
         const r = await resetPassword({ email: currentUser!.email, current_password: v.current, new_password: v.next });
         if (!r.success) return f.setErrors(r.code === 'wrong_password' ? { current: tr('That is not your current password.', 'এটি আপনার এখনকার পাসওয়ার্ড নয়।') } : { form: r.message });
@@ -197,6 +201,8 @@ function Server() {
         const u = new URL(url);
         if (!/^https?:$/.test(u.protocol)) throw new Error();
         if (u.protocol === 'http:' && location.protocol === 'https:') return { url: tr('This site is secure, so the server must start with https://', 'এই সাইট নিরাপদ, তাই সার্ভারের ঠিকানা https:// দিয়ে শুরু হতে হবে') };
+        const here = /^(localhost|127\.0\.0\.1)$/;
+        if (here.test(u.hostname) && !here.test(location.hostname)) return { url: tr('localhost means your own computer, and this site is not running there. Use the server’s public address.', 'localhost মানে আপনার নিজের কম্পিউটার, এই সাইট সেখানে চলছে না। সার্ভারের আসল ঠিকানা দিন।') };
         return { url: null };
       } catch {
         return { url: tr('Paste the full address, such as https://example.com/agrihub/api', 'পুরো ঠিকানা দিন, যেমন https://example.com/agrihub/api') };

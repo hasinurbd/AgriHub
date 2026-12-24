@@ -28,11 +28,6 @@ export default defineConfig(() => {
                 priority: 25,
               },
               {
-                name: 'vendor-charts',
-                test: /node_modules[\\/](chart\.js|react-chartjs-2|@kurkle)[\\/]/,
-                priority: 25,
-              },
-              {
                 name: 'vendor-icons',
                 test: /node_modules[\\/]lucide-react[\\/]/,
                 priority: 20,
@@ -41,11 +36,6 @@ export default defineConfig(() => {
                 name: 'vendor-pdf',
                 test: /node_modules[\\/](jspdf|html2canvas|html-to-image|dompurify|fflate|canvg|stackblur-canvas)[\\/]/,
                 priority: 28,
-              },
-              {
-                name: 'vendor-ai',
-                test: /node_modules[\\/]@google[\\/]genai[\\/]/,
-                priority: 25,
               },
             ],
           },

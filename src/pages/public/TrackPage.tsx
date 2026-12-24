@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { AgriHubApi, ApiError, hasConfiguredBackend } from '../../api';
-import { lotTitle, placeText } from '../../components/market/names';
+import { placeText } from '../../components/market/names';
 import CountryMap, { MapLabel, Truck, useScale } from '../../components/network/CountryMap';
 import { along, at, linePath, STOPS } from '../../components/network/geo';
 import RouteMap, { usePlayedProgress } from '../../components/network/RouteMap';
-import { etaText, progressOf, readingOf, routeOf, RUN_STATUS, shareOf, type Run } from '../../components/network/run';
+import { etaText, progressOf, readingOf, routeOf, RUN_STATUS, shareOf, goodsName, goodsText, type Run } from '../../components/network/run';
 import TempTrace, { useTemp } from '../../components/network/TempTrace';
 import { personText } from '../../components/portal/roles';
 import { useRecords } from '../../components/portal/records';
@@ -156,7 +156,7 @@ function Ask({ missing, order, shipments }: { missing: string; order?: Found; sh
                   <Link to={`/track/${s.trackingCode}`} onPointerEnter={() => setOn(s.trackingCode)} onPointerLeave={() => setOn('')} onFocus={() => setOn(s.trackingCode)} onBlur={() => setOn('')} className="group flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                     <span>
                       <span className="block font-mono font-semibold group-hover:text-mustard">{s.trackingCode}</span>
-                      <span className="text-sm text-ink-3">{lotTitle(s.product.replace(/ \(.*/, ''), language)}</span>
+                      <span className="text-sm text-ink-3">{goodsName(s.product, language)}</span>
                     </span>
                     <Status run={s} />
                   </Link>
@@ -243,7 +243,7 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
             <div className="pointer-events-auto hidden max-w-xs lg:block"><CodeForm compact initial={run.trackingCode} /></div>
             <p className="mt-6 font-mono text-sm text-ink-2 lg:hidden">{run.trackingCode}</p>
             <h1 className="display mt-2 text-[clamp(2.6rem,6vw,4.6rem)] lg:mt-10">{head[run.status][0]} <em className={bad ? 'text-chili' : 'text-mustard'}>{head[run.status][1]}</em></h1>
-            <p className="mt-4 text-[1.05rem] text-ink-2">{lotTitle(run.product.replace(/ \(.*/, ''), language)}{/\((.*)\)/.test(run.product) && `, ${digits(/\((.*)\)/.exec(run.product)![1]).replace(/kg/, tr('kg', 'কেজি')).replace(/liter/, tr('litres', 'লিটার'))}`}</p>
+            <p className="mt-4 text-[1.05rem] text-ink-2">{goodsText(run.product, language)}</p>
           </div>
           <dl className="mt-8 grid max-w-md grid-cols-2 border-t border-line lg:mt-16">
             {[
@@ -263,7 +263,7 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
         <div data-theme="dark" className="border-t border-line bg-surface text-ink">
           <div className="mx-auto flex max-w-7xl flex-col gap-x-8 gap-y-1 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
             <label htmlFor="replay" className="shrink-0 text-sm font-semibold">{tr('Drag to replay the trip', 'টেনে পুরো পথ আবার দেখুন')}</label>
-            <input id="replay" type="range" min={0} max={1000} value={Math.round(t * 1000)} onChange={(e) => setHeld(Math.min(target, Number(e.target.value) / 1000))} aria-valuetext={tr(`${Math.round(t * route.km)} of ${route.km} km`, `${formatNumber(route.km, 'bn')} কিমির মধ্যে ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)} className="h-11 w-full min-w-0 flex-1 cursor-ew-resize accent-mustard" />
+            <input id="replay" type="range" min={0} max={1000} value={Math.round(t * 1000)} onChange={(e) => setHeld(Math.min(target, Number(e.target.value) / 1000))} aria-valuetext={tr(`${Math.round(t * route.km)} of ${route.km} km`, `${formatNumber(route.km, 'bn')} কিমির মধ্যে ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)} className="h-11 w-full min-w-0 cursor-ew-resize lg:flex-1 accent-mustard" />
             <p className="shrink-0 font-mono text-sm tabular-nums text-ink-2">
               {tr(`${Math.round(t * route.km)} of about ${route.km} km`, `প্রায় ${formatNumber(route.km, 'bn')} কিমির ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)}
               {held !== null && <button type="button" onClick={() => setHeld(null)} className="ml-3 min-h-11 font-sans font-semibold text-mustard underline-offset-4 hover:underline">{tr('Back to now', 'এখনকার জায়গায়')}</button>}

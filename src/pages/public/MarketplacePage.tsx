@@ -33,8 +33,20 @@ export default function MarketplacePage() {
   const n = (v: number) => formatNumber(v, language);
 
   /* The address is the state, so a filtered market can be shared, and Back undoes a filter. */
-  const filters = useMemo(() => readFilters(params), [params]);
-  const set = useCallback((change: Partial<Filters>, replace = false) => setParams((prev) => writeFilters(prev, change), { replace, preventScrollReset: true }), [setParams]);
+  // The router applies an address a moment later; `ahead` holds it until then, so controls answer at once.
+  const [ahead, setAhead] = useState<URLSearchParams | null>(null);
+  const address = ahead ?? params;
+  const latest = useRef(address);
+  latest.current = address;
+  useEffect(() => setAhead(null), [params]);
+  const filters = useMemo(() => readFilters(address), [address]);
+  const set = useCallback((change: Partial<Filters>, replace = false) => {
+    const next = writeFilters(latest.current, change);
+    if (next.toString() === latest.current.toString()) return;
+    latest.current = next;
+    setAhead(next);
+    setParams(next, { replace, preventScrollReset: true });
+  }, [setParams]);
   // A drag is one step in the history, however many values it passes through.
   const dragging = useRef(0);
   const slide = useCallback((change: Partial<Filters>) => {
@@ -90,7 +102,7 @@ export default function MarketplacePage() {
   const add = useCallback((lot: ProductItem, q: number) => addRef.current(lot, q), []);
 
   const [all, setAll] = useState(false);
-  const key = params.toString();
+  const key = address.toString();
   useEffect(() => setAll(false), [key]);
   const visible = all ? list : list.slice(0, FIRST);
 

@@ -39,7 +39,7 @@ export default function Categories() {
 
   const columns: Column<OfflineCategory>[] = [
     { key: 'name', head: tr('Name', 'নাম'), sort: (c) => c.name, cell: (c) => <Two a={translateCategoryName(c.name, language)} b={<span className="font-mono">{c.slug}</span>} /> },
-    { key: 'about', head: tr('What buyers read', 'ক্রেতারা যা পড়েন'), from: 'lg', cell: (c) => <span className="line-clamp-2 max-w-md text-ink-2">{translateCategoryDescription(c.description, language)}</span> },
+    { key: 'about', head: tr('What buyers read', 'ক্রেতারা যা পড়েন'), from: 'lg', cell: (c) => <span className="line-clamp-2 max-w-md text-ink-2">{translateCategoryDescription(c.name, c.description, language)}</span> },
     { key: 'temp', head: tr('Kept at', 'তাপমাত্রা'), cell: (c) => <span className="whitespace-nowrap">{degreesText(c.tempRange, language)}</span> },
     { key: 'lots', head: tr('Lots', 'লট'), right: true, sort: (c) => lotsIn(desk, c).length, cell: lots },
     { key: 'worth', head: tr('Stock value', 'মজুতের মূল্য'), right: true, from: 'xl', sort: worth, cell: (c) => <span className="whitespace-nowrap font-mono text-[13px]">{compact(worth(c), language)}</span> },
@@ -63,7 +63,7 @@ export default function Categories() {
         card={(c) => (
           <>
             <Two a={translateCategoryName(c.name, language)} b={degreesText(c.tempRange, language)} />
-            <p className="mt-1.5 text-sm text-ink-2">{translateCategoryDescription(c.description, language)}</p>
+            <p className="mt-1.5 text-sm text-ink-2">{translateCategoryDescription(c.name, c.description, language)}</p>
             <div className="mt-1 flex items-center justify-between text-sm">{lots(c)}{remove(c)}</div>
           </>
         )}

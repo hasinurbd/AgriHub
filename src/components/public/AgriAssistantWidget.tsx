@@ -121,11 +121,13 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
   const { tr } = useLanguage();
   const { pathname } = useLocation();
   const story = pathname === '/';
+  // Small where a label would sit on the page's own text.
+  const small = story || pathname === '/docs';
   const [place, setPlace] = useState<{ away: boolean; lift: number }>({ away: true, lift: 0 });
 
   // Steps aside for the page's own controls, and while someone is typing on a phone.
   useEffect(() => {
-    let timer = 0;
+    let timer = 0, again = 0;
     const check = () => {
       const el = ref.current;
       if (!el) return;
@@ -147,7 +149,9 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
     };
     const soon = () => {
       clearTimeout(timer);
+      clearTimeout(again);
       timer = window.setTimeout(check, 80);
+      again = window.setTimeout(check, 500); // a bar that slides in is only in place by then
     };
     // The story hides it at once, because a pinned chapter can start between two checks.
     const onScroll = () => {
@@ -162,6 +166,7 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
     grown.observe(document.body);
     return () => {
       clearTimeout(timer);
+      clearTimeout(again);
       window.removeEventListener('scroll', onScroll, { capture: true });
       for (const name of others) window.removeEventListener(name, soon, { capture: true });
       grown.disconnect();
@@ -178,11 +183,11 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
       aria-expanded={open}
       aria-label={tr('Ask AgriHub', 'অ্যাগ্রিহাবকে জিজ্ঞাসা করুন')}
       style={{ transform: `translateY(${hidden ? 8 - place.lift : -place.lift}px)` }}
-      className={`no-print fixed z-40 flex items-center justify-center gap-2.5 border border-canvas/30 bg-ink text-canvas shadow-[0_6px_24px_-8px_rgb(0_0_0/0.45)] transition-[transform,opacity,background-color] duration-200 hover:bg-leaf hover:text-on-leaf focus-visible:opacity-100 ${story ? 'bottom-2 right-2 size-11' : 'bottom-3 right-3 h-12 min-w-12 sm:bottom-5 sm:right-5 sm:px-4'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}
+      className={`no-print fixed z-40 flex items-center justify-center gap-2.5 border border-canvas/30 bg-ink text-canvas shadow-[0_6px_24px_-8px_rgb(0_0_0/0.45)] transition-[transform,opacity,background-color] duration-200 hover:bg-leaf hover:text-on-leaf focus-visible:opacity-100 ${small ? 'bottom-2 right-2 size-11' : 'bottom-3 right-3 h-12 min-w-12 sm:bottom-5 sm:right-5 sm:px-4'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}
       tabIndex={open || (story && place.away) ? -1 : 0}
     >
       <AskMark />
-      {!story && <span className="hidden text-sm font-semibold sm:inline">{tr('Ask AgriHub', 'জিজ্ঞাসা করুন')}</span>}
+      {!small && <span className="hidden text-sm font-semibold sm:inline">{tr('Ask AgriHub', 'জিজ্ঞাসা করুন')}</span>}
     </button>
   );
 }

@@ -20,15 +20,18 @@ export default function TempTrace({ run, height = 168 }: { run: Run; height?: nu
   const [pick, setPick] = useState<number | null>(null);
   const clip = useId();
 
-  useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
-    ro.observe(host.current!);
-    return () => ro.disconnect();
-  }, []);
+  const list = readingsOf(run), empty = !list.length;
 
-  const list = readingsOf(run);
+  // A truck that has just been booked has no readings, so there is nothing to measure until the first one arrives.
+  useEffect(() => {
+    if (!host.current) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(host.current);
+    return () => ro.disconnect();
+  }, [empty]);
+
   const target = run.targetTempCelsius, limit = target + warmMargin;
-  if (!list.length) {
+  if (empty) {
     return <p className="border-y border-line py-5 text-ink-2">{tr('No temperature has been written down yet.', 'এখনো কোনো তাপমাত্রা লেখা হয়নি।')}</p>;
   }
 
@@ -37,7 +40,7 @@ export default function TempTrace({ run, height = 168 }: { run: Run; height?: nu
   const x = (i: number) => (list.length === 1 ? L + (w - L - R) / 2 : L + 8 + (i / (list.length - 1)) * (w - L - R - 16));
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (height - T - B);
   const line = list.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(r.temp).toFixed(1)}`).join('');
-  const shown = pick ?? list.length - 1, r = list[shown], hot = r.temp > limit;
+  const shown = pick !== null && pick < list.length ? pick : list.length - 1, r = list[shown], hot = r.temp > limit;
   const when = (l: string) => (l ? (language === 'bn' ? toBanglaDigits(l) : l) : tr('Latest', 'সর্বশেষ'));
 
   return (
