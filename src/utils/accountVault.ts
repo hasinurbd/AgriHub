@@ -59,6 +59,15 @@ export function readPersistedSession(): any | null {
   }
 }
 
+/** Removes saved values; a browser that blocks storage has none to remove. */
+export function forget(...keys: string[]): void {
+  try {
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    // Nothing is kept here
+  }
+}
+
 /** Without `remember` the session stays in whichever place it already is. */
 export function writePersistedSession(user: any | null, remember?: boolean): void {
   try {

@@ -48,13 +48,15 @@ export async function hold(page: Page, name: RegExp) {
 
 export async function as(page: Page, who: 'farmer' | 'buyer' | 'carrier') {
   await open(page, '/login');
-  await page.getByRole('button', { name: new RegExp(`Try it as a ${who}`) }).click();
+  await page.getByRole('button', { name: `Use the ${who} login` }).click();
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
 export async function admin(page: Page, path: string) {
   await page.goto('/admin/login');
-  await page.getByRole('button', { name: /sample console|নমুনা কনসোল/i }).click();
+  await page.getByRole('button', { name: /sample administrator|নমুনা অ্যাডমিন/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/admin(?!\/login)/);
   await page.goto(path);
 }

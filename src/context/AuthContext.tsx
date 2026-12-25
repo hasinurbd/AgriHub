@@ -8,6 +8,7 @@ import {
   setApiBaseUrl,
   setPageMember
 } from '../api';
+import { SAMPLE_ADMIN, SAMPLE_PASSWORD } from '../components/portal/roles';
 import { INITIAL_USERS } from '../mockData';
 import { ensureOfflineDbSeeded, offlineDb, onServer } from '../lib/offlineDb';
 import { accountKeyFor } from '../lib/syncRules';
@@ -16,6 +17,7 @@ import {
   ACTIVE_SESSION_KEY,
   applySavedProfileToUser,
   endTabSession,
+  forget,
   hashOldPasswords,
   hashPassword,
   moveAccountSnapshot,
@@ -32,6 +34,13 @@ export const MIN_PASSWORD = 8;
 
 /** Set when somebody signed out while the server was out of reach. */
 const SIGN_OUT_OWED = 'agrihub_sign_out_owed';
+function owesSignOut(): boolean {
+  try {
+    return Boolean(localStorage.getItem(SIGN_OUT_OWED));
+  } catch {
+    return false;
+  }
+}
 
 /** A sign-in problem the pages can explain in either language. */
 export type AuthProblem =
@@ -53,13 +62,13 @@ const HQ: LocalAccount = {
   id: 1,
   role: 'admin',
   full_name: 'System Administrator',
-  email: 'admin@agrihub.local',
+  email: SAMPLE_ADMIN,
   phone: '+880 1700-000001',
   business_name: 'AgriHub Central HQ',
   address: 'Dhaka Central Operations Centre',
   is_verified: true,
   secret: { salt: 'jmUMYWsFgwtsorVhGA2exg==', hash: 'QG1wgWZ1Gaa4m57nsO7hJEIJHKkKBfTlGswbYsGb0Xk=', iterations: 150000 },
-  passwords: ['Password123!']
+  passwords: [SAMPLE_PASSWORD]
 };
 
 /** Sample accounts. Their password is public on purpose. */
@@ -76,7 +85,7 @@ const SAMPLE_ACCOUNTS: LocalAccount[] = [
     address: u.address,
     tax_or_nid_no: u.tax_or_nid_no,
     is_verified: u.is_verified,
-    passwords: ['Password123!']
+    passwords: [SAMPLE_PASSWORD]
   }))
 ];
 
@@ -92,7 +101,7 @@ async function passwordMatches(account: LocalAccount, password: string): Promise
   return account.secret ? verifyPassword(password, account.secret) : false;
 }
 
-/** A changed e-mail or NID number needs the password. The sample people open with one press, so they have none. */
+/** A changed e-mail or NID number needs the password. The sample people share one that everybody knows, so asking for it proves nothing. */
 export function profileNeedsPassword(user: any): boolean {
   return onServer || readLocalAccounts().some((a) => a.listed && sameEmail(a.email, user?.email));
 }
@@ -176,7 +185,6 @@ interface AuthContextType {
   checkConnection: () => Promise<void>;
   /** The signed-in user, or null for a wrong e-mail or password. `remember: false` ends the session with the tab. */
   login: (email: string, password: string, options?: { remember?: boolean }) => Promise<any | null>;
-  loginDemoRole: (role: 'admin' | 'farmer' | 'supplier' | 'buyer') => any;
   register: (data: any) => Promise<boolean>;
   resetPassword: (payload: {
     email?: string;
@@ -224,7 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isInitialLoad && hasConfiguredBackend()) {
       setLoadingUser(true);
     }
-    for (const old of ['agrihub_user', 'agrihub_demo_session']) localStorage.removeItem(old);
+    forget('agrihub_user', 'agrihub_demo_session');
 
     if (!hasConfiguredBackend()) {
       setBackendConnected(false);
@@ -250,9 +258,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      if (localStorage.getItem(SIGN_OUT_OWED)) {
+      if (owesSignOut()) {
         await AgriHubApi.logout();
-        localStorage.removeItem(SIGN_OUT_OWED);
+        forget(SIGN_OUT_OWED);
       }
       const meRes = await AgriHubApi.getMe();
       if (sessionVersionRef.current !== startVersion) return;
@@ -315,11 +323,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const startSession = useCallback((user: any, remember?: boolean) => {
     sessionVersionRef.current += 1;
-    try {
-      sessionStorage.removeItem('agrihub_admin_signed_out');
-    } catch {
-      // Ignore storage errors
-    }
     writePersistedSession(user, remember);
     setCurrentUser(user);
     setLoadingUser(false);
@@ -328,7 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const startServerSession = useCallback(async (user: any, remember?: boolean) => {
     sessionVersionRef.current += 1;
-    localStorage.removeItem(SIGN_OUT_OWED);
+    forget(SIGN_OUT_OWED);
     writePersistedSession(user, remember);
     await holdRecordsOf(user);
     return startSession(user, remember);
@@ -345,13 +348,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setIsDemoMode(true);
     return startSession(await withDirectory(toSessionUser(account)), remember);
-  }, [startSession]);
-
-  const loginDemoRole = useCallback((role: 'admin' | 'farmer' | 'supplier' | 'buyer') => {
-    if (!isDemoModeEnabled()) return null; // a server is set up
-    const match = SAMPLE_ACCOUNTS.find((acc) => acc.role === role) || SAMPLE_ACCOUNTS[0];
-    setIsDemoMode(true);
-    return startSession(applySavedProfileToUser(toSessionUser(match)), true);
   }, [startSession]);
 
   const login = useCallback(async (email: string, password: string, { remember = true }: { remember?: boolean } = {}): Promise<any | null> => {
@@ -591,7 +587,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       if (hasConfiguredBackend()) await AgriHubApi.logout();
     } catch {
-      localStorage.setItem(SIGN_OUT_OWED, '1'); // the server is told before anything else is asked of it
+      try {
+        localStorage.setItem(SIGN_OUT_OWED, '1'); // the server is told before anything else is asked of it
+      } catch {
+        // Signed out on this device all the same
+      }
     } finally {
       sessionVersionRef.current += 1;
       writePersistedSession(null);
@@ -600,12 +600,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         saveAccountSnapshot(leaving, { orders: [], profile: undefined });
       }
       setCurrentUser(null);
-      try {
-        localStorage.removeItem('agrihub_user');
-        localStorage.removeItem('agrihub_orders_v1');
-      } catch {
-        // Ignore storage errors
-      }
+      forget('agrihub_user', 'agrihub_orders_v1');
     }
   }, []);
 
@@ -636,7 +631,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setApiUrl,
       checkConnection,
       login,
-      loginDemoRole,
       register,
       resetPassword,
       updateCurrentUserProfile,
@@ -653,7 +647,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setApiUrl,
       checkConnection,
       login,
-      loginDemoRole,
       register,
       resetPassword,
       updateCurrentUserProfile,

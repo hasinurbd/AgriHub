@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
-import { ensureOfflineDbSeeded, offlineDb } from '../lib/offlineDb';
+import { offlineDb, openRecords } from '../lib/offlineDb';
 import type { DocsFigures } from '../types/docs';
 
 const ON_THE_ROAD = new Set(['dispatched', 'in_transit', 'customs_inspection', 'delayed']);
@@ -31,12 +31,12 @@ export function useLiveDocsMetrics(): DocsFigures | null {
   useEffect(() => {
     let sub: { unsubscribe(): void } | undefined;
     let gone = false;
-    ensureOfflineDbSeeded()
-      .catch(() => undefined)
+    openRecords()
       .then(() => {
         if (gone) return;
         sub = liveQuery(count).subscribe({ next: setFigures, error: () => setFigures(null) });
-      });
+      })
+      .catch(() => undefined);
     return () => {
       gone = true;
       sub?.unsubscribe();

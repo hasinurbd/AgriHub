@@ -64,7 +64,7 @@ export function Choices<K extends string>({ items, value, onChange, label }: { i
     if (on && row.current && row.current.scrollWidth > row.current.clientWidth) row.current.scrollTo({ left: on.offsetLeft - 40 });
   }, [value]);
   return (
-    <div ref={row} role="group" aria-label={label} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none]">
+    <div ref={row} role="group" aria-label={label} className="-mx-4 flex gap-1.5 relative overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none]">
       {items.map((c) => (
         <button key={c.key} type="button" onClick={() => onChange(c.key)} aria-pressed={value === c.key} className={`rounded-xl flex min-h-11 shrink-0 items-center gap-2 border px-3 text-sm transition-colors sm:min-h-9 ${value === c.key ? 'border-leaf bg-leaf text-on-leaf' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`}>
           {c.label}
@@ -156,7 +156,7 @@ export function DataTable<T>({ rows, columns, idOf, onOpen, nameOf, card, empty,
             {shown.map((row) => (
               <tr key={idOf(row)} onClick={(e) => !(e.target as HTMLElement).closest('button,a,input,label') && onOpen?.(row)} className={`rounded-lg border-b border-line transition-colors last:border-b-0 ${onOpen ? 'cursor-pointer hover:bg-sunken/60' : ''}`}>
                 {columns.map((c, i) => (
-                  <td key={c.key} className={`h-14 px-3 py-2 align-middle first:pl-4 last:pr-4 ${c.right ? 'text-right tabular-nums' : ''} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
+                  <td key={c.key} className={`h-14 max-w-80 px-3 py-2 align-middle first:pl-4 last:pr-4 ${c.right ? 'text-right tabular-nums' : ''} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
                     {i === 0 && onOpen ? (
                       <button type="button" onClick={() => onOpen(row)} aria-label={`${tr('Open', 'খুলুন')}: ${nameOf(row)}`} className="block w-full min-w-0 text-left">{c.cell(row)}</button>
                     ) : c.cell(row)}

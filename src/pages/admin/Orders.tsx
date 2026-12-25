@@ -36,9 +36,9 @@ export default function Orders() {
   const columns: Column<OfflineOrder>[] = [
     { key: 'no', head: tr('Order', 'অর্ডার'), cell: (o) => <Two mono a={o.orderNumber} b={full(o.createdAt, language)} />, sort: (o) => o.createdAt },
     { key: 'buyer', head: tr('Buyer', 'ক্রেতা'), cell: (o) => <span className="font-semibold">{o.buyerName}</span>, sort: (o) => o.buyerName },
-    { key: 'produce', head: tr('Produce', 'পণ্য'), cell: (o) => <Two a={<span className="font-normal">{produce(o)}</span>} b={formatQuantity(o.quantity, o.unitType, language)} />, sort: (o) => o.productTitle, from: 'lg' },
+    { key: 'produce', head: tr('Produce', 'পণ্য'), cell: (o) => <Two a={<span className="font-normal">{produce(o)}</span>} b={formatQuantity(o.quantity, o.unitType, language)} />, sort: (o) => o.productTitle, from: 'xl' },
     { key: 'total', head: tr('Total', 'মোট'), right: true, cell: (o) => <span className="whitespace-nowrap font-mono text-[13px]">{formatCurrency(o.totalAmount, language)}</span>, sort: (o) => o.totalAmount },
-    { key: 'pay', head: tr('Payment', 'পেমেন্ট'), cell: (o) => paymentWords.text(o.paymentStatus, language), sort: (o) => o.paymentStatus, from: 'xl' },
+    { key: 'pay', head: tr('Payment', 'পেমেন্ট'), cell: (o) => paymentWords.text(o.paymentStatus, language), sort: (o) => o.paymentStatus, from: '2xl' },
     { key: 'status', head: tr('Status', 'অবস্থা'), cell: (o) => <Chip tone={orderWords.tone(o.orderStatus)}>{orderWords.text(o.orderStatus, language)}</Chip>, sort: (o) => orderWords.keys.indexOf(o.orderStatus) },
     { key: 'do', head: tr('Next', 'পরের ধাপ'), right: true, cell: (o) => <NextStep order={o} small /> }
   ];

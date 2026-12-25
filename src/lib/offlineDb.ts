@@ -15,6 +15,7 @@ import {
   type WarehouseItem
 } from '../mockData';
 import type { DocsDocumentState } from '../types/docs';
+import { localStamp } from '../utils/formatters';
 import { isOldSample } from './oldSample';
 
 export type SyncEntityType =
@@ -201,6 +202,19 @@ async function putMissing<T extends { id: number }>(table: Table<any, number>, r
   await table.bulkPut(rows.filter((row) => !taken.has(row.id)));
 }
 
+/* The sample lots are dated from the day this browser first opened the site. Weeks later they would all be past
+   their date and the market empty, so those that nobody re-dated are picked again. */
+async function redateSample(): Promise<void> {
+  const today = localStamp().slice(0, 10), span = (p: { harvestDate: string; expiryDate?: string }) => Date.parse(p.expiryDate ?? '') - Date.parse(p.harvestDate);
+  const fresh = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
+  await offlineDb.products.toCollection().modify((lot) => {
+    const sample = fresh.get(lot.id);
+    if (!sample || lot.batchNumber !== sample.batchNumber || !lot.expiryDate || lot.expiryDate.slice(0, 10) >= today || Math.abs(span(lot) - span(sample)) > 36e5) return;
+    lot.harvestDate = sample.harvestDate;
+    lot.expiryDate = sample.expiryDate;
+  });
+}
+
 let seedingPromise: Promise<void> | null = null;
 
 export async function ensureOfflineDbSeeded(): Promise<void> {
@@ -246,6 +260,8 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
           }))
         );
       }
+
+      await redateSample();
 
       if (refreshed || (await offlineDb.users.count()) === 0) {
         await putMissing(offlineDb.users,
@@ -328,6 +344,12 @@ export async function ensureOfflineDbSeeded(): Promise<void> {
   })();
 
   return seedingPromise;
+}
+
+/** For whoever shows the records: fails when this browser keeps no database. A live query would just wait. */
+export async function openRecords(): Promise<void> {
+  await ensureOfflineDbSeeded();
+  await offlineDb.open();
 }
 
 export async function addSyncLog(entry: Omit<SyncLogEntry, 'id' | 'timestamp'>): Promise<void> {

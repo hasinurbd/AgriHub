@@ -156,23 +156,16 @@ function Password() {
   const { currentUser, resetPassword } = useAuth();
   const { say } = useDesk();
   const [done, setDone] = useState(0);
-  // The sample console opens without a password, so there is none to ask for until one is set.
-  const own = !currentUser?.is_demo || readLocalAccounts().some((a) => a.email.toLowerCase() === String(currentUser.email).toLowerCase() && a.secret);
   const f = useForm(
     { current: '', next: '', again: '' },
     (v) => ({
-      current: own && !v.current ? tr('Enter your current password.', 'এখনকার পাসওয়ার্ড লিখুন।') : null,
-      next: v.next.length < MIN_PASSWORD ? tr(`Use at least ${MIN_PASSWORD} characters.`, `কমপক্ষে ${formatNumber(MIN_PASSWORD, 'bn')} অক্ষর দিন।`) : own && v.next === v.current ? tr('Choose one you are not using now.', 'এখনকারটি বাদে অন্য একটি দিন।') : null,
+      current: !v.current ? tr('Enter your current password.', 'এখনকার পাসওয়ার্ড লিখুন।') : null,
+      next: v.next.length < MIN_PASSWORD ? tr(`Use at least ${MIN_PASSWORD} characters.`, `কমপক্ষে ${formatNumber(MIN_PASSWORD, 'bn')} অক্ষর দিন।`) : v.next === v.current ? tr('Choose one you are not using now.', 'এখনকারটি বাদে অন্য একটি দিন।') : null,
       again: v.again !== v.next ? tr('The two do not match.', 'দুটি মেলেনি।') : null
     }),
     async (v): Promise<void> => {
-      if (own) {
-        const r = await resetPassword({ email: currentUser!.email, current_password: v.current, new_password: v.next });
-        if (!r.success) return f.setErrors(r.code === 'wrong_password' ? { current: tr('That is not your current password.', 'এটি আপনার এখনকার পাসওয়ার্ড নয়।') } : { form: r.message });
-      } else {
-        const u = currentUser!;
-        saveLocalAccount({ id: Number(u.id), role: u.role, full_name: u.full_name, email: String(u.email).toLowerCase(), phone: u.phone ?? '', business_name: u.business_name ?? '', address: u.address ?? '', is_verified: true, secret: await hashPassword(v.next) });
-      }
+      const r = await resetPassword({ email: currentUser!.email, current_password: v.current, new_password: v.next });
+      if (!r.success) return f.setErrors(r.code === 'wrong_password' ? { current: tr('That is not your current password.', 'এটি আপনার এখনকার পাসওয়ার্ড নয়।') } : { form: r.message });
       f.set('current', ''); f.set('next', ''); f.set('again', '');
       setDone(done + 1);
       say(tr('Password changed.', 'পাসওয়ার্ড বদলেছে।'));
@@ -181,13 +174,11 @@ function Password() {
   return (
     <form ref={f.form} onSubmit={f.submit} noValidate className="max-w-md space-y-4">
       <input type="text" name="username" autoComplete="username" value={currentUser?.email ?? ''} readOnly hidden />
-      {own
-        ? <Field label={tr('Current password', 'এখনকার পাসওয়ার্ড')} error={f.errors.current}>{(p) => <PasswordInput {...p} {...f.text('current')} autoComplete="current-password" />}</Field>
-        : <p className="text-sm text-ink-2">{tr(`You opened the sample console without a password. Set one to sign in as ${currentUser?.email} on this browser.`, `আপনি পাসওয়ার্ড ছাড়াই নমুনা কনসোল খুলেছেন। এই ব্রাউজারে ${currentUser?.email} দিয়ে সাইন ইন করতে একটি পাসওয়ার্ড দিন।`)}</p>}
+      <Field label={tr('Current password', 'এখনকার পাসওয়ার্ড')} error={f.errors.current}>{(p) => <PasswordInput {...p} {...f.text('current')} autoComplete="current-password" />}</Field>
       <Field label={tr('New password', 'নতুন পাসওয়ার্ড')} error={f.errors.next} hint={<PasswordStrength value={f.values.next} />}>{(p) => <PasswordInput {...p} {...f.text('next')} autoComplete="new-password" />}</Field>
       <Field label={tr('Once more', 'আবার লিখুন')} error={f.errors.again}>{(p) => <PasswordInput {...p} {...f.text('again')} autoComplete="new-password" />}</Field>
       <FormError text={f.errors.form} />
-      <button type="submit" disabled={f.busy} className="agri-btn agri-btn-primary">{own ? tr('Change password', 'পাসওয়ার্ড বদলান') : tr('Set password', 'পাসওয়ার্ড দিন')}</button>
+      <button type="submit" disabled={f.busy} className="agri-btn agri-btn-primary">{tr('Change password', 'পাসওয়ার্ড বদলান')}</button>
     </form>
   );
 }

@@ -55,7 +55,7 @@ export function Desk({ user, title, tabs, run, busy }: { user: any; title: React
         </p>
       )}
       <Unsent run={run} busy={busy} />
-      <div role="tablist" aria-label={tr('Workspace', 'ওয়ার্কস্পেস')} onKeyDown={onKey} className="mt-7 flex gap-x-7 overflow-x-auto border-b border-line [scrollbar-width:none]">
+      <div role="tablist" aria-label={tr('Workspace', 'ওয়ার্কস্পেস')} onKeyDown={onKey} className="mt-7 flex gap-x-7 relative overflow-x-auto border-b border-line [scrollbar-width:none]">
         {tabs.map((t) => (
           <button key={t.id} ref={(el) => { buttons.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t === open} aria-controls="desk-panel" tabIndex={t === open ? 0 : -1} onClick={() => go(t.id)} className={`relative flex min-h-12 shrink-0 items-center gap-2 font-semibold transition-colors ${t === open ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
             {t.label}

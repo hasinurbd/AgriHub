@@ -20,7 +20,8 @@ import {
   type SyncLogEntry,
   type SyncMetaFields,
   type SyncOperationType,
-  type SyncQueueItem
+  type SyncQueueItem,
+  openRecords
 } from '../lib/offlineDb';
 import {
   createDemoConflictSample,
@@ -136,7 +137,11 @@ export function OfflineSyncProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const refreshSyncState = useCallback(async () => {
-    await ensureOfflineDbSeeded();
+    try {
+      await openRecords();
+    } catch {
+      return; // this browser keeps no database, so nothing is waiting to be sent
+    }
     const owner = currentOwner() ?? undefined;
     const mine = (row: { owner?: string }) => !onServer || (owner !== undefined && row.owner === owner);
     const [q, c, logs] = await Promise.all([

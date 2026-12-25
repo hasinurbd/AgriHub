@@ -9,6 +9,13 @@ export const pathOf = (role?: string) => (role === 'admin' ? '/admin/dashboard' 
 
 export const sampleOf = (role: Role) => INITIAL_USERS.find((u) => u.role === role)!;
 
+/** The sample accounts' password is public on purpose: it is printed next to the form it fills in. */
+export const SAMPLE_PASSWORD = 'Password123!';
+export const SAMPLE_ADMIN = 'admin@agrihub.local';
+
+/** The sign-in page with a sample account filled in, ready to be pressed. */
+export const sampleSignIn = (role: Role, next?: string) => `/login?as=${role}${next ? `&next=${encodeURIComponent(next)}` : ''}`;
+
 /** One of the ready-made people, not someone who registered in this browser. */
 export const isSample = (user: any) => Boolean(user?.is_demo) && INITIAL_USERS.some((u) => Number(user.id) === u.id && user.role === u.role);
 

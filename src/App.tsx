@@ -13,6 +13,7 @@ import Navbar from './components/public/Navbar';
 import Footer from './components/public/Footer';
 
 const HomePage = lazy(() => import('./pages/public/HomePage'));
+const DemoPage = lazy(() => import('./pages/public/DemoPage'));
 const CreditsPage = lazy(() => import('./pages/public/CreditsPage'));
 const MarketplacePage = lazy(() => import('./pages/public/MarketplacePage'));
 const LotPage = lazy(() => import('./pages/public/LotPage'));
@@ -44,7 +45,7 @@ function RouteLoader() {
 
 /** The console is for administrators; anyone else is sent to its sign-in page and brought back after. */
 function ProtectedAdminRoute() {
-  const { currentUser, isAdmin, loadingUser, loginDemoRole } = useAuth();
+  const { currentUser, isAdmin, loadingUser } = useAuth();
   const { tr } = useLanguage();
   const { pathname, search } = useLocation();
 
@@ -65,13 +66,7 @@ function ProtectedAdminRoute() {
             )}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            {isDemoModeEnabled() ? (
-              <button type="button" onClick={() => loginDemoRole('admin')} className="agri-btn agri-btn-primary">
-                {tr('Open the sample console', 'নমুনা কনসোল খুলুন')}
-              </button>
-            ) : (
-              <Link to="/admin/login" className="agri-btn agri-btn-primary">{tr('Sign in as administrator', 'অ্যাডমিন হিসেবে সাইন ইন')}</Link>
-            )}
+            <Link to={`/admin/login?redirect=${encodeURIComponent(pathname + search)}`} className="agri-btn agri-btn-primary">{tr('Sign in as administrator', 'অ্যাডমিন হিসেবে সাইন ইন')}</Link>
             <Link to="/marketplace" className="agri-btn agri-btn-secondary">{tr('Back to the market', 'বাজারে ফিরুন')}</Link>
           </div>
         </div>
@@ -99,12 +94,21 @@ function PublicLayout() {
   );
 }
 
+/** "#cold%20chain" is the section "cold chain"; a broken code is taken as it stands. */
+function idOf(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return hash.slice(1);
+  }
+}
+
 /** A new page starts at the top; a #hash goes to its section. */
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     if (hash) {
-      const t = setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 120);
+      const t = setTimeout(() => document.getElementById(idOf(hash))?.scrollIntoView(), 120);
       return () => clearTimeout(t);
     }
     window.scrollTo(0, 0);
@@ -123,6 +127,7 @@ function MainApp() {
 
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/demo" element={<DemoPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/marketplace/:batch" element={<LotPage />} />
             <Route path="/track" element={<TrackPage />} />

@@ -26,7 +26,9 @@ test('the console asks for a sign-in and comes back to the page that was wanted'
   await prefs(page);
   await page.goto('/admin/orders');
   await expect(page).toHaveURL(/\/admin\/login\?redirect=/);
-  await page.getByRole('button', { name: /sample console/i }).click();
+  await page.getByRole('button', { name: /sample administrator/i }).click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/admin\/orders/);
 });
 

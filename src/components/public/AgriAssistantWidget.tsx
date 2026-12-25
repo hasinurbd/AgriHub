@@ -148,7 +148,7 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
       again = window.setTimeout(check, 500); // a bar that slides in is only in place by then
     };
     soon();
-    const others = ['resize', 'focusin', 'focusout', 'load'] as const;
+    const others = ['resize', 'click', 'focusin', 'focusout', 'load'] as const;
     window.addEventListener('scroll', soon, { passive: true, capture: true });
     for (const name of others) window.addEventListener(name, soon, { passive: true, capture: true });
     const grown = new ResizeObserver(soon);

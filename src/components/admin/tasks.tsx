@@ -6,7 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { generateTempId } from '../../lib/syncService';
 import { onServer, type OfflineOrder, type OfflineProduct, type OfflineShipment } from '../../lib/offlineDb';
-import { nextOrderNumber, placeOrder, SHIPMENT_NEXT, stopNow, withLastStop, type ShipmentStatus } from '../../lib/orderFlow';
+import { pastSellBy, nextOrderNumber, placeOrder, SHIPMENT_NEXT, stopNow, withLastStop, type ShipmentStatus } from '../../lib/orderFlow';
 import { useDesk } from '../../pages/admin/state';
 import { shipmentWords } from '../../pages/admin/labels';
 import { calculateOrderBreakdown, type DeliveryZone, type PaymentMethod } from '../../utils/pricing';
@@ -292,7 +292,7 @@ function RecordOrder({ lot, onClose }: { lot?: OfflineProduct; onClose: () => vo
   const { users, products, say } = useDesk();
   const { queueAndSyncMutation } = useOfflineSync();
   const buyers = users.filter((u) => u.role === 'buyer');
-  const lots = products.filter((p) => p.quantityAvailable > 0 && p.status !== 'archived').sort((a, b) => a.title.localeCompare(b.title));
+  const lots = products.filter((p) => p.quantityAvailable > 0 && p.status !== 'archived' && !pastSellBy(p)).sort((a, b) => a.title.localeCompare(b.title));
   const zoneOf = (address: string): DeliveryZone => (/dhaka|ঢাকা/i.test(address) ? 'dhaka' : 'regional');
   const quote = (v: { lot: string; quantity: string; address: string }) => {
     const p = lots.find((x) => String(x.id) === v.lot);

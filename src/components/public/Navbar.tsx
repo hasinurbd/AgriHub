@@ -65,6 +65,7 @@ export default function Navbar() {
 
   const links: [string, string][] = [
     ['/marketplace', tr('Market', 'বাজার')],
+    ['/demo', tr('Demo', 'ডেমো')],
     ['/how-it-works', tr('How it works', 'যেভাবে চলে')],
     ['/network', tr('Network', 'নেটওয়ার্ক')],
     ['/track', tr('Track', 'ট্র্যাক')],
@@ -85,7 +86,7 @@ export default function Navbar() {
 
         <nav aria-label={tr('Main', 'প্রধান')} className="hidden items-center lg:flex">
           {links.map(([to, label]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-16 items-center px-3.5 text-[15px] font-semibold transition-colors after:absolute after:inset-x-3.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:origin-left after:bg-leaf after:transition-transform after:duration-300 ${isActive ? 'text-leaf after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
+            <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-16 items-center px-2.5 text-[15px] xl:px-3.5 font-semibold transition-colors after:absolute after:inset-x-2.5 xl:after:inset-x-3.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:origin-left after:bg-leaf after:transition-transform after:duration-300 ${isActive ? 'text-leaf after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
               {label}
             </NavLink>
           ))}

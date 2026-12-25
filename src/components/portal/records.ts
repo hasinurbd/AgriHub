@@ -2,17 +2,18 @@
    made by the farmer, the driver or the admin shows wherever the order is open. */
 import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
-import { ensureOfflineDbSeeded, offlineDb, type OfflineOrder, type OfflineProduct, type OfflineShipment, type OfflineUser } from '../../lib/offlineDb';
+import { offlineDb, openRecords, type OfflineOrder, type OfflineProduct, type OfflineShipment, type OfflineUser } from '../../lib/offlineDb';
 
 /** Undefined while loading; an Error when the records cannot be opened. */
 export function useRecords<T>(query: () => Promise<T>, deps: unknown[] = []): T | undefined | Error {
   const [value, setValue] = useState<T | undefined | Error>(undefined);
   useEffect(() => {
     let sub: { unsubscribe(): void } | undefined, gone = false;
-    ensureOfflineDbSeeded().then(() => {
+    const fail = (e: unknown) => !gone && setValue(e instanceof Error ? e : new Error(String(e)));
+    openRecords().then(() => {
       if (gone) return;
-      sub = liveQuery(query).subscribe({ next: setValue, error: (e) => setValue(e instanceof Error ? e : new Error(String(e))) });
-    });
+      sub = liveQuery(query).subscribe({ next: setValue, error: fail });
+    }).catch(fail);
     return () => {
       gone = true;
       sub?.unsubscribe();
