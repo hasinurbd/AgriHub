@@ -32,7 +32,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
   };
   const td = 'border-b border-line px-3 py-2';
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label={tr('Lots, as a table', 'লটের তালিকা')}>
+    <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label={tr('Lots, as a table', 'লটের তালিকা')}>
       <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
         <thead>
           <tr>

@@ -11,6 +11,7 @@ A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts
 | Page | For | What happens there |
 | :--- | :--- | :--- |
 | `/` | Everyone | Search, what is on sale this week, how it works in four steps |
+| `/demo` | Everyone | One order from the field to Dhaka in five playable steps, about a minute long |
 | `/marketplace` | Buyers | Search and filter lots, open a lot, fill the cart, order, get a PDF invoice |
 | `/track` | Anyone with a code | The route, each stop and its temperature |
 | `/network` | Everyone | Farmers, cold stores and routes on a map |
@@ -20,7 +21,7 @@ A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts
 
 An assistant on the public pages answers questions about lots, prices, delivery and tracking.
 
-The site starts with **sample records and sample accounts**. The sign-in page lists them. No payment company is connected: an order records how the buyer will pay, and the money moves outside the site.
+The site starts with **sample records and sample accounts**. The sign-in page lists them; choosing one fills in the form, and “Sign in” opens it. No payment company is connected: an order records how the buyer will pay, and the money moves outside the site.
 
 ## Run it
 

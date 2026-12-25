@@ -29,7 +29,7 @@ export function NeedList({ needs }: { needs: Need[] }) {
     <ol>
       <AnimatePresence initial={false}>
         {needs.map((n) => (
-          <motion.li key={n.key} layout="position" exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.3 }} className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line px-4 last:border-b-0">
+          <motion.li key={n.key} layout="position" exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.3 }} className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line px-4 last:border-b-0">
             <span aria-hidden className={`size-2.5 ${TONE_FILL[n.tone]}`} />
             <button type="button" onClick={() => navigate(n.to)} className="min-w-0 py-3 text-left hover:underline hover:decoration-line hover:underline-offset-4">
               <span className="block text-[15px] font-semibold leading-snug">

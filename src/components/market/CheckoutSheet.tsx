@@ -51,6 +51,8 @@ interface Props {
   orderNote: string;
   setOrderNote: (s: string) => void;
   signedInEmail?: string;
+  /** False for farmers and carriers, who cannot place orders. */
+  mayOrder: boolean;
   submitting: boolean;
   error: string | null;
   placeOrder: () => Promise<void>;
@@ -103,7 +105,9 @@ export default function CheckoutSheet(p: Props) {
   const title = step === 'done' ? tr('Order placed', 'অর্ডার হয়েছে') : step === 'details' ? tr('Delivery and payment', 'ডেলিভারি ও পেমেন্ট') : tr('Your cart', 'আপনার কার্ট');
 
   const footer =
-    step === 'cart' && items.length > 0 ? (
+    items.length > 0 && step !== 'done' && !p.mayOrder ? (
+      <p role="note" className="rounded-xl bg-grain-soft px-4 py-3 text-grain">{tr('Farmer and carrier accounts cannot order. Sign out and use a buyer account.', 'কৃষক ও পরিবহনকারীর অ্যাকাউন্ট থেকে অর্ডার দেওয়া যায় না। সাইন আউট করে ক্রেতা অ্যাকাউন্ট নিন।')}</p>
+    ) : step === 'cart' && items.length > 0 ? (
       <button type="button" disabled={gone} onClick={() => p.setStep('details')} className="agri-btn agri-btn-primary agri-btn-lg w-full justify-between">
         <span>{tr('Delivery and payment', 'ডেলিভারি ও পেমেন্ট')}</span>
         <span className="tabular-nums">{formatCurrency(b.grandTotal, language)}</span>

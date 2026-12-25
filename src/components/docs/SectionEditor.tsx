@@ -106,7 +106,7 @@ export default function SectionEditor() {
   const small = 'grid size-11 place-items-center text-ink-3 hover:text-ink disabled:opacity-30 lg:size-9';
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <div className="rounded-xl border border-line bg-surface lg:sticky lg:top-24">
         <div className="flex items-center justify-between gap-3 border-b border-line py-1.5 pl-4 pr-1.5">
           <h2 className="label">{tr('Contents', 'সূচি')}</h2>

@@ -25,16 +25,17 @@ import { useLots } from '../../components/market/useLots';
 import { CropArt } from '../../ui/CropArt';
 import { Chip, EmptyState, Reveal } from '../../ui';
 import { useMedia, usePageTitle } from '../../ui/hooks';
+import { pastSellBy } from '../../lib/orderFlow';
 
 export default function LotPage() {
   const { batch = '' } = useParams();
   const { language, tr } = useLanguage();
-  const { lots, refreshing, problem, reload } = useLots();
+  const { lots, refreshing, problem, reload } = useLots(true);
   const want = batch.trim().toLowerCase();
   const lot = lots?.find((l) => l.batchNumber.toLowerCase() === want) ?? lots?.find((l) => String(l.id) === want);
   usePageTitle(lot ? lotTitle(lot.title, language) : tr('Lot', 'লট'));
 
-  if (lot && lots) return <Lot key={lot.id} lot={lot} lots={lots} />;
+  if (lot && lots) return <Lot key={lot.id} lot={lot} lots={lots.filter((l) => !pastSellBy(l))} />;
   if ((!lots || refreshing) && problem !== 'unreadable') {
     return (
       <div role="status" className="mx-auto max-w-7xl animate-pulse px-4 py-10 motion-reduce:animate-none sm:px-6 lg:px-8">
@@ -46,9 +47,10 @@ export default function LotPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       {problem === 'unreadable' ? (
-        <EmptyState title={tr('This lot did not open', 'লটটি খোলা যায়নি')} action={<button type="button" onClick={reload} className="agri-btn agri-btn-primary">{tr('Try again', 'আবার চেষ্টা করুন')}</button>}>{tr('Your browser is blocking saved data for this site, or it is full.', 'ব্রাউজার এই সাইটের তথ্য রাখতে দিচ্ছে না, অথবা জায়গা নেই।')}</EmptyState>
+        <EmptyState page title={tr('This lot did not open', 'লটটি খোলা যায়নি')} action={<button type="button" onClick={reload} className="agri-btn agri-btn-primary">{tr('Try again', 'আবার চেষ্টা করুন')}</button>}>{tr('Your browser is blocking saved data for this site, or it is full.', 'ব্রাউজার এই সাইটের তথ্য রাখতে দিচ্ছে না, অথবা জায়গা নেই।')}</EmptyState>
       ) : (
         <EmptyState
+          page
           title={tr('No lot has that batch number', 'এই ব্যাচ নম্বরের কোনো লট নেই')}
           action={<><Link to="/marketplace" className="agri-btn agri-btn-primary">{tr('See every lot', 'সব লট দেখুন')}</Link><Link to="/track" className="agri-btn agri-btn-secondary">{tr('Track an order', 'অর্ডার ট্র্যাক করুন')}</Link></>}
         >
@@ -65,7 +67,7 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
   const { cartItems, addToCart, openOrderCheckout, deliveryZone, setDeliveryZone } = useCart();
   const { lowStock } = useConsoleSettings();
   const age = useAge();
-  const left = lot.quantityAvailable, soldOut = left <= 0, unit = lot.unitType || 'kg';
+  const left = lot.quantityAvailable, past = pastSellBy(lot), soldOut = left <= 0 || past, unit = lot.unitType || 'kg';
   const inCart = cartItems.find((i) => i.productId === lot.id)?.quantity ?? 0;
   const [wanted, setWanted] = useState(() => firstQty(unit, left));
   const qty = Math.max(1, Math.min(wanted, left || 1));
@@ -108,7 +110,7 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
             <div className={`aspect-[4/3] sm:aspect-[16/10] ${soldOut ? 'opacity-60 grayscale' : ''}`}><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} eager label={tr(`Photo of ${name}`, `${name}-এর ছবি`)} /></div>
             <div className="absolute left-0 top-0 flex">
               {lot.isOrganic && <Chip tone="leaf" className="px-3! py-1.5! text-sm!">{tr('Organic', 'অর্গানিক')}</Chip>}
-              {soldOut ? <Chip tone="chili" className="px-3! py-1.5! text-sm!">{tr('Sold out', 'শেষ')}</Chip> : left <= lowStock && <Chip tone="grain" className="px-3! py-1.5! text-sm!">{tr('Running low', 'কমে আসছে')}</Chip>}
+              {soldOut ? <Chip tone="chili" className="px-3! py-1.5! text-sm!">{past ? tr('Past its date', 'মেয়াদ শেষ') : tr('Sold out', 'শেষ')}</Chip> : left <= lowStock && <Chip tone="grain" className="px-3! py-1.5! text-sm!">{tr('Running low', 'কমে আসছে')}</Chip>}
             </div>
           </motion.div>
           <dl className="grid grid-cols-2 border-b border-line sm:grid-cols-[1fr_1fr_0.75fr_1.45fr]">
@@ -129,7 +131,7 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
 
           {soldOut ? (
             <div className="mt-6 border-t border-line pt-5">
-              <p className="font-semibold">{tr('This lot has sold out.', 'এই লট বিক্রি হয়ে গেছে।')}</p>
+              <p className="font-semibold">{past ? tr('This lot is past its sell-by date, so it is no longer sold.', 'এই লটের বিক্রির তারিখ পেরিয়েছে, তাই আর বিক্রি হচ্ছে না।') : tr('This lot has sold out.', 'এই লট বিক্রি হয়ে গেছে।')}</p>
               <p className="mt-1 text-ink-2">{tr('Its record stays here. Similar lots are further down.', 'এর রেকর্ড এখানেই থাকবে। কাছাকাছি লট নিচে আছে।')}</p>
               <Link to={`/marketplace?category=${encodeURIComponent(lot.category)}`} className="agri-btn agri-btn-primary mt-4">{tr('See lots like this', 'এমন আরও লট')}</Link>
             </div>
@@ -372,7 +374,7 @@ function Farm({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
               {farm.farm && farm.person && <Row k={tr('Grower', 'চাষি')}>{farm.person}</Row>}
               {lot.farmLocation && <Row k={tr('Farm', 'খামার')}>{language === 'bn' && district ? districtName(district, 'bn') : lot.farmLocation}</Row>}
               {verified && <Row k={tr('Papers', 'কাগজপত্র')}>{tr('Checked by AgriHub', 'AgriHub যাচাই করেছে')}</Row>}
-              <Row k={tr('On sale now', 'এখন বিক্রিতে')}>{tr(`${own.length + (lot.quantityAvailable > 0 ? 1 : 0)} lots`, `${formatNumber(own.length + (lot.quantityAvailable > 0 ? 1 : 0), 'bn')}টি লট`)}</Row>
+              <Row k={tr('On sale now', 'এখন বিক্রিতে')}>{tr(`${own.length + (lot.quantityAvailable > 0 && !pastSellBy(lot) ? 1 : 0)} lots`, `${formatNumber(own.length + (lot.quantityAvailable > 0 && !pastSellBy(lot) ? 1 : 0), 'bn')}টি লট`)}</Row>
             </dl>
           </div>
           <div>

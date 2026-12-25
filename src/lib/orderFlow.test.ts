@@ -2,10 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   ORDER_NEXT, SHIPMENT_NEXT, StockError, canMoveOrder, canMoveShipment, checkStock, isWarm, linesOf,
   numberAfter, orderStatusFor, paymentAfter, stockAfter, stockStatus, type OrderStatus, type ShipmentStatus,
-  withLastStop
+  pastSellBy, withLastStop
 } from './orderFlow';
 
 const lot = { id: 1005, title: 'Bogura Red Tomatoes', quantityAvailable: 3320, unitType: 'kg', status: 'active' as const };
+
+describe('sell-by date', () => {
+  it('sells on the day itself, not after it', () => {
+    expect(pastSellBy({ expiryDate: '2026-03-10' }, '2026-03-10')).toBe(false);
+    expect(pastSellBy({ expiryDate: '2026-03-09T00:00:00' }, '2026-03-10')).toBe(true);
+    expect(pastSellBy({ expiryDate: undefined }, '2026-03-10')).toBe(false);
+  });
+  it('refuses an order for a lot that is past it', () => {
+    expect(() => checkStock([{ quantity: 1, lot: { ...lot, expiryDate: '2020-01-01' } }])).toThrow(StockError);
+  });
+});
 
 describe('order steps', () => {
   it('goes from placed to delivered one step at a time', () => {

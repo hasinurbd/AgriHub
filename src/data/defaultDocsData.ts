@@ -162,20 +162,24 @@ The site opens with sample records so each screen can be tried. They are not rea
       'Follow one lot',
       'The quickest way to understand AgriHub is to follow the sample tomatoes from Bogura to Dhaka.',
       `
+Short of time? The [one-minute demo](/demo) plays the same trip.
+
 1. Open the [marketplace](/marketplace/BATCH-2026-VEG-105) at Bogura Red Tomatoes, batch \`BATCH-2026-VEG-105\`.
 2. Add a quantity to the cart. Delivery, discount and VAT are worked out as you type.
 3. [Track](/track/TRK-COLD-2026-8812) the shipment \`TRK-COLD-2026-8812\`. FreshBasket ordered 650 kg, and the load should stay at 11°C.
-4. Sign in with a sample account to see the same record as the farmer, the buyer or the transport partner. The [sign-in page](/login) lists them.
+4. Sign in with a sample account to see the same record as the farmer, the buyer or the transport partner. The [sign-in page](/login) lists them and fills in the form for you.
 `
     ],
     [
       'একটি লটের সঙ্গে চলুন',
       'AgriHub বোঝার সবচেয়ে সহজ উপায় হলো বগুড়া থেকে ঢাকা পর্যন্ত নমুনা টমেটোর যাত্রাটা দেখা।',
       `
+সময় কম? [এক মিনিটের ডেমোতে](/demo) একই যাত্রা দেখুন।
+
 1. [বাজারে](/marketplace/BATCH-2026-VEG-105) বগুড়ার লাল টমেটো খুলুন, ব্যাচ \`BATCH-2026-VEG-105\`।
 2. কার্টে পরিমাণ দিন। লেখার সঙ্গে সঙ্গে ডেলিভারি, ছাড় ও ভ্যাট হিসাব হয়।
 3. \`TRK-COLD-2026-8812\` চালানটির [খোঁজ নিন](/track/TRK-COLD-2026-8812)। FreshBasket ৬৫০ কেজি অর্ডার করেছে, মাল ১১°C-এ থাকার কথা।
-4. নমুনা অ্যাকাউন্টে ঢুকে একই রেকর্ড কৃষক, ক্রেতা বা পরিবহন সহযোগীর চোখে দেখুন। অ্যাকাউন্টগুলো [সাইন-ইন পাতায়](/login) আছে।
+4. নমুনা অ্যাকাউন্টে ঢুকে একই রেকর্ড কৃষক, ক্রেতা বা পরিবহন সহযোগীর চোখে দেখুন। অ্যাকাউন্টগুলো [সাইন-ইন পাতায়](/login) আছে, বেছে নিলে ফর্ম নিজে থেকে পূরণ হয়।
 `
     ]
   ),
@@ -625,6 +629,7 @@ npm start
       'Releases',
       'What changed, newest first.',
       `
+- **2.2** A one-minute [demo](/demo) you can play. Sample accounts fill in the sign-in form instead of signing in at once. Lots past their sell-by date can no longer be ordered, and only buyers can order.
 - **2.1** A shorter home page with search, real crop photos, and the original colours and typeface again.
 - **2.0** New design, a page for every lot, live maps on tracking, a rebuilt office console, and stricter rules on the PHP server.
 - **1.3** These docs, with visiting hours and versions.
@@ -637,6 +642,8 @@ npm start
       'সংস্করণ',
       'কী বদলেছে, নতুনটি আগে।',
       `
+- **২.২** এক মিনিটের [ডেমো](/demo), নিজে চালিয়ে দেখা যায়। নমুনা অ্যাকাউন্ট এখন ফর্ম পূরণ করে, নিজে থেকে সাইন ইন করে না। বিক্রির তারিখ পেরোনো লট আর অর্ডার করা যায় না, আর অর্ডার দিতে পারেন শুধু ক্রেতা।
+- **২.১** ছোট হোম পাতা, খোঁজার ঘর, ফসলের আসল ছবি, আর আগের রং ও হরফ।
 - **২.০** নতুন নকশা, হোম পাতার গল্প, প্রতিটি লটের আলাদা পাতা, ট্র্যাকিংয়ে সরাসরি মানচিত্র, নতুন অফিস কনসোল এবং পিএইচপি সার্ভারে কড়া নিয়ম।
 - **১.৩** এই ডকুমেন্টেশন, দেখার সময়সূচি ও সংস্করণসহ।
 - **১.২** ডিভাইসে রেকর্ড, অপেক্ষার তালিকা এবং দুই সম্পাদনা মেটানোর পর্দা।

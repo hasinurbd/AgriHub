@@ -76,13 +76,13 @@ export default function DocsMarkdown({ markdown, find, blocks = {} }: { markdown
       const code: string[] = [];
       for (i++; i < lines.length && !at(i).startsWith('```'); i++) code.push(lines[i]);
       i++;
-      out.push(<pre key={key} tabIndex={0} className="my-5 overflow-x-auto bg-night p-4 font-mono text-[13px] leading-relaxed text-paper"><code>{code.join('\n')}</code></pre>);
+      out.push(<pre key={key} tabIndex={0} className="my-5 relative overflow-x-auto bg-night p-4 font-mono text-[13px] leading-relaxed text-paper"><code>{code.join('\n')}</code></pre>);
     } else if (isTable(i)) {
       const head = cells(line);
       const rows = take(i + 2, (l) => l.includes('|')).map(cells);
       i += 2 + rows.length;
       out.push(
-        <div key={key} role="region" tabIndex={0} aria-label={tr('Table, scrolls sideways', 'টেবিল, পাশে সরানো যায়')} className="my-6 overflow-x-auto border-y border-line">
+        <div key={key} role="region" tabIndex={0} aria-label={tr('Table, scrolls sideways', 'টেবিল, পাশে সরানো যায়')} className="my-6 relative overflow-x-auto border-y border-line">
           <table className="w-full border-collapse text-left text-[0.9375rem]">
             <thead>
               <tr className="border-b border-line">{head.map((h, c) => <th key={c} scope="col" className="label whitespace-nowrap py-2.5 pr-6 font-normal text-ink-3 last:pr-0"><Inline text={h} find={find} /></th>)}</tr>

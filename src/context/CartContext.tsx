@@ -3,16 +3,16 @@ import { liveQuery } from 'dexie';
 import { AnimatePresence, motion } from 'motion/react';
 import { AgriHubApi, ApiError, hasConfiguredBackend } from '../api';
 import type { OrderItem, ProductItem } from '../mockData';
-import { ensureOfflineDbSeeded, offlineDb, type OfflineOrder } from '../lib/offlineDb';
+import { ensureOfflineDbSeeded, openRecords, offlineDb, type OfflineOrder } from '../lib/offlineDb';
 import { isOldSample } from '../lib/oldSample';
-import { StockError, nextOrderNumber, placeOrder } from '../lib/orderFlow';
+import { StockError, nextOrderNumber, pastSellBy, placeOrder } from '../lib/orderFlow';
 import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import { useOfflineSync } from './OfflineSyncContext';
 import { formatQuantity, localStamp } from '../utils/formatters';
 import { calculateOrderBreakdown, normalizeCouponCode, roundCurrency, type CheckoutCartItem, type DeliveryZone, type PaymentMethod } from '../utils/pricing';
 import { normalizeApiOrderToOrderItem } from '../utils/invoiceGenerator';
-import { VISITOR_CART, cartKey, getAccountVaultKey, loadAccountSnapshot, readPersistedSession, saveAccountSnapshot } from '../utils/accountVault';
+import { VISITOR_CART, cartKey, forget, getAccountVaultKey, loadAccountSnapshot, readPersistedSession, saveAccountSnapshot } from '../utils/accountVault';
 import { isOwnOrder, ordersVisibleTo } from '../components/market/orderAccess';
 import type { CheckoutInfo, CheckoutStep, LineNote } from '../components/market/CheckoutSheet';
 import { lotTitle } from '../components/market/names';
@@ -57,6 +57,10 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const OLD_DEFAULTS = ['+880 1711-000800', 'FreshBasket Central Distribution Hub, Tejgaon, Dhaka 1215'];
 const real = (v: unknown) => (typeof v === 'string' && v.trim() && !OLD_DEFAULTS.includes(v) ? v : '');
 
+/** Farmers and carriers trade from their own desks; the server refuses their orders too. */
+export const mayOrder = (user: any) => !['farmer', 'supplier'].includes(user?.role);
+const ONLY_BUYERS = (tr: (en: string, bn: string) => string) => tr('Sign in with a buyer account to place this order. Your cart will still be here.', 'এই অর্ডার দিতে ক্রেতা অ্যাকাউন্টে সাইন ইন করুন। কার্ট থেকে যাবে।');
+
 const NOBODY: CheckoutInfo = { customerName: '', customerEmail: '', customerPhone: '', deliveryAddress: '' };
 
 function infoFromProfile(user: any): CheckoutInfo {
@@ -85,14 +89,19 @@ const zoneFor = (address: string): DeliveryZone => {
   return !d || d === 'Dhaka' ? 'dhaka' : 'regional';
 };
 
+/** Only lines that can be drawn and priced: a damaged saved cart must not stop the site from opening. */
+const cartLines = (saved: unknown[]): CheckoutCartItem[] =>
+  (saved as CheckoutCartItem[]).filter((i) => i && Number.isFinite(i.productId) && typeof i.title === 'string' && typeof i.batchNumber === 'string' && Number.isFinite(i.unitPrice) && i.unitPrice >= 0 && Number.isFinite(i.quantity) && i.quantity >= 1);
+
 function readCart(user: any): CheckoutCartItem[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(cartKey(getAccountVaultKey(user))) || 'null');
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) return cartLines(parsed);
   } catch {
     // Unreadable cart: fall through to the account's saved one.
   }
-  return loadAccountSnapshot(user)?.cartItems ?? [];
+  const saved = loadAccountSnapshot(user)?.cartItems;
+  return Array.isArray(saved) ? cartLines(saved) : [];
 }
 
 function toCartItem(product: ProductItem, quantity: number): CheckoutCartItem {
@@ -177,7 +186,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       void restoreOrders(currentUser, snapshot?.orders ?? []);
     }
     // What a visitor picked now belongs to the account.
-    if (accountKey && owner === null) localStorage.removeItem(VISITOR_CART);
+    if (accountKey && owner === null) forget(VISITOR_CART);
     setOwner(accountKey);
   }, [currentUser, accountKey, owner]);
 
@@ -201,7 +210,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== cartKey(accountKey) || accountKey !== owner) return;
       try {
         const items = JSON.parse(e.newValue || '[]');
-        if (Array.isArray(items)) setCartItems(items);
+        if (Array.isArray(items)) setCartItems(cartLines(items));
       } catch {
         // Not a cart: keep what is here.
       }
@@ -222,7 +231,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     let sub: { unsubscribe(): void } | undefined, stopped = false;
-    ensureOfflineDbSeeded()
+    openRecords()
       .then(() => {
         if (stopped) return;
         sub = liveQuery(async () => {
@@ -261,7 +270,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   /** Adds to the line for this lot, up to what is in stock. Returns the quantity now in the cart. */
   const put = useCallback((product: ProductItem, wanted: number, mode: 'add' | 'set'): number => {
     const max = Math.max(0, Number(product.quantityAvailable) || 0);
-    if (max < 1 || product.status === 'archived') return 0;
+    if (max < 1 || product.status === 'archived' || pastSellBy(product)) return 0;
     const had = cartRef.current.find((i) => i.productId === product.id)?.quantity ?? 0;
     const quantity = Math.min(max, Math.max(1, Math.round(mode === 'add' ? had + wanted : wanted)));
     const line = toCartItem(product, quantity);
@@ -331,7 +340,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const lots = new Map((await offlineDb.products.bulkGet(cartRef.current.map((i) => i.productId))).flatMap((p) => (p ? [[p.id, p] as const] : [])));
       const notes: Record<number, LineNote> = {};
       const next = cartRef.current.map((i) => {
-        const lot = lots.get(i.productId), left = lot && lot.status !== 'archived' ? Number(lot.quantityAvailable) || 0 : 0;
+        const lot = lots.get(i.productId), left = lot && lot.status !== 'archived' && !pastSellBy(lot) ? Number(lot.quantityAvailable) || 0 : 0;
         // The number was given to another lot since: selling that one under the old name would be wrong.
         const other = lot && lot.batchNumber !== i.batchNumber && lot.title !== i.title;
         if (!lot || other || left < 1) {
@@ -373,6 +382,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setStep('cart');
         return;
       }
+      if (!mayOrder(currentUser)) throw new Error(ONLY_BUYERS(tr));
       const online = hasConfiguredBackend() && !currentUser?.is_demo;
       if (online && !backendConnected) {
         throw new Error(tr('We can’t reach the order desk right now. Your cart is saved, so try again in a moment.', 'এই মুহূর্তে অর্ডার ডেস্কে পৌঁছানো যাচ্ছে না। কার্ট রাখা আছে, একটু পর আবার চেষ্টা করুন।'));
@@ -449,7 +459,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const actor = currentUser ? { name: currentUser.full_name, role: currentUser.role } : undefined;
       if (online) await placeOrder(order, { checked: true, actor }).catch(() => undefined); // the server has it; this device's copy can wait
-      else await placeOrder(order, { actor });
+      else {
+        const { orderNumber, invoiceNumber, id } = await placeOrder(order, { actor }); // another tab may have taken the number
+        order = { ...order, id, orderNumber, invoiceNumber };
+      }
       setPlaced(order);
       clearCart();
       setOrderNote('');
@@ -459,7 +472,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         await reviseCart();
         setStep('cart');
       } else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
-        setCheckoutError(tr('Sign in with a buyer account to place this order. Your cart will still be here.', 'এই অর্ডার দিতে ক্রেতা অ্যাকাউন্টে সাইন ইন করুন। কার্ট থেকে যাবে।'));
+        setCheckoutError(ONLY_BUYERS(tr));
       } else {
         setCheckoutError(e?.message || tr('The order did not go through. Nothing was ordered; please try again.', 'অর্ডারটি হয়নি। কিছুই অর্ডার হয়নি, আবার চেষ্টা করুন।'));
       }
@@ -527,6 +540,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             orderNote={orderNote}
             setOrderNote={setOrderNote}
             signedInEmail={currentUser?.email}
+            mayOrder={mayOrder(currentUser)}
             submitting={submitting}
             error={checkoutError}
             placeOrder={submitOrder}

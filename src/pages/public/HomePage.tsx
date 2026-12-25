@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Banknote, Carrot, Cherry, Droplets, LayoutGrid, Milk, ShoppingCart, Sprout, Truck, Wheat } from 'lucide-react';
+import { ArrowRight, Banknote, Carrot, Cherry, Droplets, LayoutGrid, Milk, Play, ShoppingCart, Sprout, Truck, Wheat } from 'lucide-react';
 import CropSearch from '../../components/home/CropSearch';
 import LotCard from '../../components/market/LotCard';
 import { districtOf } from '../../components/market/places';
@@ -54,8 +54,9 @@ function Hero({ lots }: { lots: ProductItem[] }) {
               <Link key={q} to={`/marketplace?q=${q}`} className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3.5 font-semibold transition-colors hover:border-bright hover:bg-leaf-soft hover:text-leaf">{label}</Link>
             ))}
           </div>
+          <Link to="/demo" className="agri-btn agri-btn-secondary mt-7"><Play aria-hidden className="size-4 fill-current text-leaf" />{tr('See how it works in one minute', 'এক মিনিটে দেখে নিন')}</Link>
           {lots.length > 0 && (
-            <p className="mt-7 text-ink-2">
+            <p className="mt-5 text-ink-2">
               {language === 'bn'
                 ? <><b className="text-ink">{n(districts)}টি জেলা</b> থেকে <b className="text-ink">{n(lots.length)}টি লট</b> এখন বিক্রিতে</>
                 : <><b className="text-ink">{n(lots.length)} lots</b> on sale now, from <b className="text-ink">{n(districts)} districts</b></>}
@@ -116,14 +117,14 @@ function OnSale({ lots, ready }: { lots: ProductItem[]; ready: boolean }) {
         <h2 id="sale-h" className={H2}>{tr('Fresh this week', 'এ সপ্তাহের তাজা পণ্য')}</h2>
         <Link to="/marketplace" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-leaf underline-offset-4 hover:underline">{tr('See the whole market', 'পুরো বাজার দেখুন')}<ArrowRight aria-hidden className="size-4" strokeWidth={2} /></Link>
       </div>
-      <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="-mx-4 mt-6 flex gap-2 relative overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {tab('', tr('All', 'সব'), LayoutGrid)}
         {KINDS.map(([k, Icon]) => tab(k, translateCategoryName(k, language), Icon))}
       </div>
       {!ready ? (
         <div aria-hidden className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-sunken" />)}</div>
       ) : shown.length ? (
-        <ul className="-mx-4 mt-6 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] max-sm:*:w-[74vw] max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        <ul className="-mx-4 mt-6 flex snap-x scroll-px-4 gap-4 relative overflow-x-auto px-4 pb-2 [scrollbar-width:none] max-sm:*:w-[74vw] max-sm:*:shrink-0 max-sm:*:snap-start sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           <AnimatePresence mode="popLayout" initial={false}>
             {shown.map((l) => <LotCard key={l.id} lot={l} hot={hot === l.id} inCart={cartItems.find((c) => c.productId === l.id)?.quantity ?? 0} lowStock={lowStock} onHot={setHot} onAdd={onAdd} />)}
           </AnimatePresence>

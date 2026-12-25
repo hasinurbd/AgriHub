@@ -2,6 +2,7 @@
    moves an order goes through here, so the figures agree wherever they are read. The rules are
    plain functions; the functions that touch the device's records are at the end. */
 import type { LogisticsShipment, OrderItem, ProductItem } from '../mockData';
+import { localStamp } from '../utils/formatters';
 import { readSettings } from './consoleSettings';
 import { ensureOfflineDbSeeded, offlineDb, recordActivity, type OfflineOrder, type OfflineProduct, type OfflineShipment } from './offlineDb';
 
@@ -82,6 +83,11 @@ export function numberAfter(numbers: string[], year = new Date().getFullYear()):
   return `AGRI-ORD-${year}-${String(Math.max(80, ...used) + 1).padStart(3, '0')}`;
 }
 
+/** Past its sell-by date. The day itself still counts, as on the server. */
+export function pastSellBy(lot: Pick<ProductItem, 'expiryDate'>, today = localStamp().slice(0, 10)): boolean {
+  return Boolean(lot.expiryDate) && lot.expiryDate!.slice(0, 10) < today;
+}
+
 /** Raised when a lot no longer holds what an order asks for. */
 export class StockError extends Error {
   constructor(public title: string, public available: number, public unit: string) {
@@ -91,13 +97,13 @@ export class StockError extends Error {
 }
 
 /** Throws StockError for the first lot that is short. Two lines of the same lot are added up. */
-export function checkStock(lines: { quantity: number; lot?: Pick<ProductItem, 'id' | 'title' | 'quantityAvailable' | 'unitType' | 'status'> }[]): void {
+export function checkStock(lines: { quantity: number; lot?: Pick<ProductItem, 'id' | 'title' | 'quantityAvailable' | 'unitType' | 'status' | 'expiryDate'> }[]): void {
   const wanted = new Map<number, number>();
   for (const { lot, quantity } of lines) {
     if (!lot) continue;
     const total = (wanted.get(lot.id) ?? 0) + quantity;
     wanted.set(lot.id, total);
-    const available = lot.status === 'archived' ? 0 : lot.quantityAvailable;
+    const available = lot.status === 'archived' || pastSellBy(lot) ? 0 : lot.quantityAvailable;
     if (total > available) throw new StockError(lot.title, available, lot.unitType);
   }
 }
@@ -150,13 +156,18 @@ export async function nextOrderNumber(): Promise<string> {
 
 /**
  * Records a new order and takes its goods out of stock, in one transaction. Calling it again with
- * the same order changes nothing. `checked` skips the stock check: a server already accepted it.
+ * the same order changes nothing; a different order that was given the same number gets the next one. `checked` skips the stock check: a server already accepted it.
  */
 export async function placeOrder(order: OrderItem, options: { checked?: boolean; actor?: { name: string; role: string } } = {}): Promise<OfflineOrder> {
   await ensureOfflineDbSeeded();
   const { record, isNew } = await offlineDb.transaction('rw', offlineDb.orders, offlineDb.products, async () => {
     const known = (await offlineDb.orders.get(order.id)) ?? (await offlineDb.orders.where('orderNumber').equals(order.orderNumber).first());
-    if (known) return { record: known, isNew: false };
+    if (known && (options.checked || (known.id === order.id && known.orderNumber === order.orderNumber))) return { record: known, isNew: false };
+    if (known) {
+      // Another tab took this number, or this very millisecond, first.
+      const orderNumber = numberAfter((await offlineDb.orders.toArray()).map((o) => o.orderNumber));
+      order = { ...order, id: known.id === order.id ? order.id + 1 : order.id, orderNumber, ...(order.invoiceNumber ? { invoiceNumber: orderNumber.replace(/^.*-ORD-/, 'INV-') } : {}) };
+    }
     if (!options.checked) {
       const lines = [];
       for (const line of linesOf(order)) lines.push({ quantity: line.quantity, lot: await lotFor(line) });
@@ -172,7 +183,7 @@ export async function placeOrder(order: OrderItem, options: { checked?: boolean;
       action: 'ORDER_PLACED',
       actor: options.actor?.name || order.buyerName,
       role: options.actor?.role || 'buyer',
-      target: order.orderNumber,
+      target: record.orderNumber,
       details: { produce: order.productTitle, quantity: `${order.quantity} ${order.unitType}`, total_bdt: order.totalAmount }
     });
   }

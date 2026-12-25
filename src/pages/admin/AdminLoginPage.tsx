@@ -9,6 +9,7 @@ import CountryMap, { Truck } from '../../components/network/CountryMap';
 import { along, at, linePath } from '../../components/network/geo';
 import { progressOf, routeOf } from '../../components/network/run';
 import { PasswordInput } from '../../components/portal/PasswordInput';
+import { SAMPLE_ADMIN, SAMPLE_PASSWORD } from '../../components/portal/roles';
 import { emailError, needed, safeNext } from '../../components/portal/validate';
 import { LanguageSwitch, ThemeButton } from '../../components/public/Navbar';
 import { AuthError, useAuth } from '../../context/AuthContext';
@@ -25,7 +26,7 @@ function safeTarget(raw: string | null): string {
 }
 
 export default function AdminLoginPage() {
-  const { currentUser, isAdmin, login, loginDemoRole, apiUrl, setApiUrl } = useAuth();
+  const { currentUser, isAdmin, login, apiUrl, setApiUrl } = useAuth();
   const { language, tr } = useLanguage();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -50,6 +51,17 @@ export default function AdminLoginPage() {
     }
   );
 
+  const filled = f.values.email === SAMPLE_ADMIN && f.values.password === SAMPLE_PASSWORD;
+  const fill = () => {
+    f.set('email', SAMPLE_ADMIN);
+    f.set('password', SAMPLE_PASSWORD);
+    const button = f.form.current?.querySelector<HTMLElement>('button[type="submit"]');
+    button?.focus({ preventScroll: true });
+    // Only move the page when the button is out of sight, and then to the heading above the form.
+    const seen = button?.getBoundingClientRect();
+    if (seen && (seen.top < 64 || seen.bottom > window.innerHeight)) document.querySelector('h1')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+
   const loads = useMemo(() => INITIAL_LOGISTICS.filter((s) => s.status !== 'delivered').map((s) => ({ s, route: routeOf(s), t: progressOf(s, routeOf(s)) })), []);
   if (currentUser && isAdmin) return <Navigate to={target} replace />;
 
@@ -61,13 +73,14 @@ export default function AdminLoginPage() {
         <Link to="/" aria-label={tr('AgriHub home', 'অ্যাগ্রিহাব হোম')}><Logo size={28} /></Link>
         <div className="flex"><LanguageSwitch /><ThemeButton /></div>
       </header>
-      <main className={`grid flex-1 ${sample ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
+      <main className={`grid flex-1 grid-cols-1 ${sample ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
         <section className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12 xl:px-20">
           <div className="mx-auto w-full max-w-md">
-            <h1 className="display text-3xl sm:text-5xl">{language === 'bn' ? <>পরিচালনা ডেস্ক</> : <>The operations desk</>}</h1>
+            <h1 className="display scroll-mt-24 text-3xl sm:text-5xl">{language === 'bn' ? <>পরিচালনা ডেস্ক</> : <>The operations desk</>}</h1>
             <p className="mt-3 text-ink-2">{tr('For AgriHub administrators. Farmers, buyers and carriers have their own sign-in.', 'অ্যাগ্রিহাবের অ্যাডমিনদের জন্য। কৃষক, ক্রেতা ও পরিবহনকারীদের সাইন ইন আলাদা।')}</p>
             {currentUser && <p className="rounded-lg mt-6 bg-grain-soft px-4 py-3 text-sm">{tr(`${currentUser.full_name} is signed in here, but is not an administrator. Signing in below takes over.`, `${currentUser.full_name} সাইন ইন আছেন, তবে অ্যাডমিন নন। নিচে সাইন ইন করলে সেটি বদলে যাবে।`)}</p>}
             <form ref={f.form} onSubmit={f.submit} noValidate className="mt-8 space-y-5">
+              {filled && !f.errors.form && <p role="status" className="rounded-lg bg-leaf-soft px-4 py-3 text-leaf">{tr('The sample administrator is filled in. Press Sign in to open the console.', 'নমুনা অ্যাডমিনের লগইন বসানো হয়েছে। কনসোল খুলতে সাইন ইন চাপুন।')}</p>}
               <FormError text={f.errors.form} />
               <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email}>{(p) => <input {...p} {...f.text('email')} type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="agri-input" />}</Field>
               <Field label={tr('Password', 'পাসওয়ার্ড')} error={f.errors.password}>{(p) => <PasswordInput {...p} {...f.text('password')} autoComplete="current-password" />}</Field>
@@ -93,8 +106,8 @@ export default function AdminLoginPage() {
             </CountryMap>
             <div className="border-t border-line px-4 pb-10 pt-7 sm:px-8 lg:px-12">
               <h2 id="sample-h" className="display text-2xl">{tr('Or try it with sample records', 'অথবা নমুনা তথ্য দিয়ে দেখুন')}</h2>
-              <p className="mt-2 max-w-lg text-ink-2">{tr(`No password. ${formatNumber(waiting)} orders are waiting and ${late === 1 ? 'one truck is' : `${late} trucks are`} late. Whatever you change stays in this browser.`, `পাসওয়ার্ড লাগে না। ${formatNumber(waiting, 'bn')}টি অর্ডার অপেক্ষায়, ${formatNumber(late, 'bn')}টি ট্রাক দেরি করছে। যা বদলাবেন তা শুধু এই ব্রাউজারে থাকবে।`)}</p>
-              <button type="button" onClick={() => { loginDemoRole('admin'); navigate(target, { replace: true }); }} className="agri-btn agri-btn-accent agri-btn-lg mt-5 w-full sm:w-auto">{tr('Open the sample console', 'নমুনা কনসোল খুলুন')}</button>
+              <p className="mt-2 max-w-lg text-ink-2">{tr(`Its login goes into the form, and you press Sign in. ${formatNumber(waiting)} orders are waiting and ${late === 1 ? 'one truck is' : `${late} trucks are`} late. Whatever you change stays in this browser.`, `লগইন ফর্মে বসে যাবে, আপনি সাইন ইন চাপবেন। ${formatNumber(waiting, 'bn')}টি অর্ডার অপেক্ষায়, ${formatNumber(late, 'bn')}টি ট্রাক দেরি করছে। যা বদলাবেন তা শুধু এই ব্রাউজারে থাকবে।`)}</p>
+              <button type="button" aria-pressed={filled} onClick={fill} className="agri-btn agri-btn-accent agri-btn-lg mt-5 w-full sm:w-auto">{tr('Use the sample administrator', 'নমুনা অ্যাডমিন লগইন নিন')}</button>
             </div>
           </section>
         )}

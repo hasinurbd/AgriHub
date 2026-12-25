@@ -9,7 +9,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useOfflineSync } from '../../context/OfflineSyncContext';
 import { INQUIRIES_CHANGED, listInquiries, refreshInquiries, type Inquiry } from '../../lib/inquiries';
 import {
-  ensureOfflineDbSeeded,
+  openRecords,
   offlineDb,
   type OfflineCategory,
   type OfflineOrder,
@@ -122,11 +122,11 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let stop = () => {};
     let gone = false;
-    ensureOfflineDbSeeded().then(() => {
+    openRecords().then(() => {
       if (gone) return;
       const sub = liveQuery(readAll).subscribe({ next: setRecords, error: () => setFailed(true) });
       stop = () => sub.unsubscribe();
-    });
+    }).catch(() => !gone && setFailed(true));
     return () => {
       gone = true;
       stop();

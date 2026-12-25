@@ -125,7 +125,7 @@ function Access() {
   );
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       <Panel title={tr('Visitors', 'দর্শক')} note={accessText(access, tr, language)}>
         <fieldset>
           <legend className="sr-only">{tr('Who can read', 'কে পড়তে পারে')}</legend>
@@ -192,7 +192,7 @@ function Versions() {
     setNote({ ok, text: ok ? tr('The file is now your draft. Look it over, then publish.', 'ফাইলটি এখন আপনার খসড়া। দেখে নিয়ে প্রকাশ করুন।') : tr('That is not a docs file. Choose the docs.json you downloaded here.', 'এটি ডকুমেন্টেশনের ফাইল নয়। এখান থেকে নামানো docs.json বেছে নিন।') });
   };
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Panel title={tr('Published versions', 'প্রকাশিত সংস্করণ')} note={tr(`The last ${MAX_VERSIONS} are kept.`, `শেষ ${n(MAX_VERSIONS)}টি রাখা হয়।`)} flush>
         {docs.versions.length ? (
           <ul className="divide-y divide-line">

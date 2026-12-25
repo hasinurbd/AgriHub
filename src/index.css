@@ -107,6 +107,7 @@
     background-color: var(--canvas);
     color: var(--ink);
     overflow-x: clip;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -177,6 +178,8 @@
 
   .agri-input {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 2.75rem;
     background-color: var(--sunken);
     border: 1px solid var(--line);

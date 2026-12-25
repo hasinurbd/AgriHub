@@ -66,15 +66,18 @@ export function CountUp({ value, format, duration = 1100 }: { value: number; for
 export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, className = '' }: { children: ReactNode; done?: ReactNode; onConfirm: () => void; ms?: number; disabled?: boolean; className?: string }) {
   const [p, setP] = useState(0);
   const [ok, setOk] = useState(false);
+  const [early, setEarly] = useState(false);
   const raf = useRef(0);
   const { tr } = useLanguage();
   const stop = () => {
+    if (raf.current) setEarly(true); // let go too soon: say what to do instead of doing nothing
     cancelAnimationFrame(raf.current);
     raf.current = 0;
     setP((v) => (v >= 1 ? 1 : 0));
   };
   const start = () => {
     if (disabled || ok || raf.current) return;
+    setEarly(false);
     const t0 = performance.now();
     const step = (now: number) => {
       const v = Math.min(1, (now - t0) / ms);
@@ -89,6 +92,11 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
     raf.current = requestAnimationFrame(step);
   };
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => {
+    if (!early) return;
+    const t = window.setTimeout(() => setEarly(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [early]);
   return (
     <button
       type="button"
@@ -106,7 +114,7 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
       className={`rounded-xl relative min-h-12 select-none touch-none overflow-hidden border border-bright px-5 py-3 text-left text-sm font-semibold ${className}`}
     >
       <span aria-hidden className="absolute inset-0 origin-left bg-bright" style={{ transform: `scaleX(${p})` }} />
-      <span className="relative" style={{ color: p > 0.45 ? '#04140d' : undefined }}>{ok && done ? done : children}</span>
+      <span className="relative" style={{ color: p > 0.45 ? '#04140d' : undefined }}>{ok && done ? done : early ? tr('Keep it pressed until it fills up', 'ভরে না ওঠা পর্যন্ত চেপে ধরে রাখুন') : children}</span>
       <span className="sr-only" aria-live="polite">{ok ? tr('Confirmed', 'নিশ্চিত হয়েছে') : tr('Press and hold', 'চেপে ধরে রাখুন')}</span>
     </button>
   );
@@ -191,10 +199,11 @@ export function Field({ label, hint, error, children, className = '' }: { label:
   );
 }
 
-export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+/** `page` when this is all there is on the page, so its title is the page's heading. */
+export function EmptyState({ title, children, action, page }: { page?: boolean; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
-      <p className="display text-xl">{title}</p>
+      {page ? <h1 className="display text-xl">{title}</h1> : <p className="display text-xl">{title}</p>}
       {children && <p className="mx-auto mt-2 max-w-md text-ink-2">{children}</p>}
       {action && <div className="mt-5 flex justify-center gap-2">{action}</div>}
     </div>

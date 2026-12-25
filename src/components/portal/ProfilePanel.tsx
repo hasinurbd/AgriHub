@@ -113,7 +113,7 @@ export default function ProfilePanel({ run, busy }: { run: Run; busy: string | n
         </dl>
         <div className="border-b border-line py-3">
           {isSample(currentUser) ? (
-            <p className="text-ink-2">{tr('This is a sample account. It opens with one press, so it has no password to change.', 'এটি নমুনা অ্যাকাউন্ট। এক চাপে খোলে, তাই বদলানোর মতো পাসওয়ার্ড নেই।')}</p>
+            <p className="text-ink-2">{tr('This is a sample account. Everyone uses the same password, so it cannot be changed here.', 'এটি নমুনা অ্যাকাউন্ট। সবাই একই পাসওয়ার্ড ব্যবহার করেন, তাই এখানে বদলানো যায় না।')}</p>
           ) : changing ? (
             <div className="py-3"><PasswordForm onDone={() => { setChanging(false); void run('password', async () => undefined, tr('Your password is changed.', 'পাসওয়ার্ড বদলানো হয়েছে।')); }} /><button type="button" onClick={() => setChanging(false)} className="agri-btn agri-btn-ghost mt-2">{tr('Keep the old one', 'আগেরটাই থাক')}</button></div>
           ) : (

@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { AgriHubApi, hasConfiguredBackend } from '../../api';
-import { ensureOfflineDbSeeded, offlineDb } from '../../lib/offlineDb';
+import { ensureOfflineDbSeeded, openRecords, offlineDb } from '../../lib/offlineDb';
+import { pastSellBy } from '../../lib/orderFlow';
 import { mergeServerCategoriesToDexie, mergeServerProductsToDexie } from '../../lib/syncService';
 import type { CategoryItem, ProductItem } from '../../mockData';
 
@@ -64,7 +65,8 @@ export interface Lots {
   reload: () => void;
 }
 
-export function useLots(): Lots {
+/** `past` also returns lots whose sell-by date has gone, which nobody can order. */
+export function useLots(past = false): Lots {
   const [data, setData] = useState<{ lots: ProductItem[]; categories: CategoryItem[] }>();
   const [refreshing, setRefreshing] = useState(hasConfiguredBackend);
   const [problem, setProblem] = useState<Lots['problem']>(null);
@@ -73,11 +75,11 @@ export function useLots(): Lots {
   useEffect(() => {
     let sub: { unsubscribe(): void } | undefined, gone = false;
     const unreadable = () => !gone && setProblem('unreadable');
-    ensureOfflineDbSeeded()
+    openRecords()
       .then(() => {
         if (gone) return;
         sub = liveQuery(async () => ({
-          lots: (await offlineDb.products.toArray()).filter((p) => p.status !== 'archived' && !p.isDeleted),
+          lots: (await offlineDb.products.toArray()).filter((p) => p.status !== 'archived' && !p.isDeleted && (past || !pastSellBy(p))),
           categories: await offlineDb.categories.toArray()
         })).subscribe({ next: setData, error: unreadable });
       })
@@ -86,7 +88,7 @@ export function useLots(): Lots {
       gone = true;
       sub?.unsubscribe();
     };
-  }, [round]);
+  }, [round, past]);
 
   useEffect(() => {
     if (!hasConfiguredBackend()) return;

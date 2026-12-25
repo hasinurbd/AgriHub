@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AgriHubApi, hasConfiguredBackend, isDemoModeEnabled } from '../../api';
 import BuyerDesk from '../../components/portal/BuyerDesk';
 import FarmerDesk from '../../components/portal/FarmerDesk';
 import { DeskLoading } from '../../components/portal/kit';
 import { useAllRecords } from '../../components/portal/records';
-import { isSample, pathOf, personText, sampleOf, type Role } from '../../components/portal/roles';
+import { isSample, pathOf, personText, sampleOf, sampleSignIn, type Role } from '../../components/portal/roles';
 import TransportDesk from '../../components/portal/TransportDesk';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -67,7 +67,7 @@ const lotFromServer = (user: any) => (p: any): OfflineProduct => ({
 
 function SignedOut({ role, name }: { role: Role; name: string }) {
   const { language, tr } = useLanguage();
-  const { loginDemoRole, backendConnected } = useAuth();
+  const { backendConnected } = useAuth();
   const samples = isDemoModeEnabled() && backendConnected !== true;
   const { pathname, search } = useLocation();
   const next = `?next=${encodeURIComponent(pathname + search)}`;
@@ -87,9 +87,9 @@ function SignedOut({ role, name }: { role: Role; name: string }) {
         <ul className="mt-7 max-w-lg border-t border-line">{a.points.map((p) => <li key={p} className="border-b border-line py-3 text-[1.05rem]">{p}</li>)}</ul>
         <div className="mt-8 flex flex-wrap gap-2">
           <Link to={`/login${next}`} className="agri-btn agri-btn-primary agri-btn-lg">{tr('Sign in', 'সাইন ইন')}</Link>
-          {samples && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg whitespace-normal!">{tr('Try the sample account', 'নমুনা অ্যাকাউন্টে দেখুন')}</button>}
+          {samples && <Link to={sampleSignIn(role, pathname + search)} className="agri-btn agri-btn-secondary agri-btn-lg whitespace-normal!">{tr('Try the sample account', 'নমুনা অ্যাকাউন্টে দেখুন')}</Link>}
         </div>
-        <p className="mt-3 max-w-lg text-sm text-ink-3">{samples && tr(`The sample account belongs to ${person.full_name}, a made-up member. No password.`, `নমুনা অ্যাকাউন্টটি ${personText(person.full_name, language)} নামের এক কাল্পনিক সদস্যের। পাসওয়ার্ড লাগে না।`)} <Link to={`/register?role=${role}`} className="font-semibold text-leaf underline underline-offset-4">{tr('Open your own account', 'নিজের অ্যাকাউন্ট খুলুন')}</Link></p>
+        <p className="mt-3 max-w-lg text-sm text-ink-3">{samples && tr(`The sample account belongs to ${person.full_name}, a made-up member. Its login is filled in for you.`, `নমুনা অ্যাকাউন্টটি ${personText(person.full_name, language)} নামের এক কাল্পনিক সদস্যের। লগইন ফর্মে বসানোই থাকবে।`)} <Link to={`/register?role=${role}`} className="font-semibold text-leaf underline underline-offset-4">{tr('Open your own account', 'নিজের অ্যাকাউন্ট খুলুন')}</Link></p>
       </div>
     </div>
   );
@@ -97,7 +97,13 @@ function SignedOut({ role, name }: { role: Role; name: string }) {
 
 function OtherRole({ role, name }: { role: Role; name: string }) {
   const { language, tr } = useLanguage();
-  const { currentUser, loginDemoRole } = useAuth();
+  const { currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const change = async () => {
+    await logout();
+    navigate(sampleSignIn(role, pathname + search));
+  };
   const admin = currentUser.role === 'admin';
   const adminPage = { farmer: '/admin/products', buyer: '/admin/orders', supplier: '/admin/logistics' }[role];
   const mine = { farmer: tr('grower', 'চাষি'), buyer: tr('buyer', 'ক্রেতা'), supplier: tr('carrier', 'পরিবহনকারী'), admin: tr('administrator', 'অ্যাডমিন') }[currentUser.role as Role | 'admin'];
@@ -110,7 +116,7 @@ function OtherRole({ role, name }: { role: Role; name: string }) {
       </p>
       <div className="mt-8 flex flex-wrap gap-2">
         <Link to={admin ? adminPage : pathOf(currentUser.role)} className="agri-btn agri-btn-primary agri-btn-lg">{admin ? tr('Open in the console', 'কনসোলে খুলুন') : tr('Go to my workspace', 'আমার ওয়ার্কস্পেসে যান')}</Link>
-        {isSample(currentUser) && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg">{tr('Switch to this sample account', 'এই নমুনা অ্যাকাউন্টে যান')}</button>}
+        {isSample(currentUser) && <button type="button" onClick={change} className="agri-btn agri-btn-secondary agri-btn-lg whitespace-normal!">{tr('Sign out and use this sample account', 'সাইন আউট করে এই নমুনা অ্যাকাউন্ট নিন')}</button>}
       </div>
     </div>
   );
