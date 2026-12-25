@@ -50,32 +50,75 @@ test('a sample login fills in the form and waits', async ({ page }) => {
   expect(await signedIn(page)).toBe(false);
 });
 
-test('the demo can be played by hand, and by itself', async ({ page }) => {
-  test.setTimeout(75_000);
+/** Clicks the button for a chapter and waits for the page to get there. */
+const chapter = async (page: Page, name: string) => {
+  const step = page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name });
+  await step.click();
+  await expect(step).toHaveAttribute('aria-current', 'step');
+};
+
+test('the demo can be played by hand', async ({ page }) => {
   const problems = watch(page);
   await prefs(page);
   await open(page, '/demo');
-  const next = page.getByRole('button', { name: 'Next', exact: true });
-  await page.getByLabel('Price per kilo').fill('60');
+  await expect(page).toHaveURL(/\/$/);
+  const now = page.locator('[data-words]:not([inert])'); // only the chapter on screen
+  const next = now.getByRole('button', { name: 'Next', exact: true });
+  await chapter(page, 'Farmer');
+  await now.getByLabel('Price per kilo').fill('60');
   await next.click();
-  await page.getByLabel('How much?').fill('240');
-  await expect(page.getByText('BDT 15,570')).toBeVisible(); // 14,400 + 450 delivery + 720 VAT
+  await now.getByLabel('How much?').fill('240');
+  await expect(now.getByText('BDT 15,570')).toBeVisible(); // 14,400 + 450 delivery + 720 VAT
   await next.click();
-  await page.getByRole('button', { name: 'Start the truck' }).click();
-  await page.getByRole('button', { name: 'Leave the door open' }).click();
-  await expect(page.getByText(/Too warm!/)).toBeVisible();
-  await page.getByRole('button', { name: 'Close the door' }).click();
-  await expect(page.getByText('Arrived in Dhaka.')).toBeVisible({ timeout: 15_000 });
+  await expect(now.getByRole('button', { name: 'Start the truck' })).toBeVisible();
+  await page.waitForTimeout(1300); // the page is still gliding to the road
+  await now.getByRole('button', { name: 'Start the truck' }).click();
+  await now.getByRole('button', { name: 'Leave the door open' }).click();
+  await expect(now.getByText(/Too warm!/)).toBeVisible();
+  await now.getByRole('button', { name: 'Close the door' }).click();
+  await expect(now.getByText('Arrived in Dhaka.')).toBeVisible({ timeout: 15_000 });
   await next.click();
   await hold(page, /Hold to hand over/);
-  await expect(page.getByText('Delivered. The farmer has been paid.')).toBeVisible();
+  await expect(now.getByText('Delivered. The farmer has been paid.')).toBeVisible();
   await next.click();
-  await expect(page.getByText('The load got warm, and it was written down')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Play it for me' }).click();
-  await expect(page.locator('[aria-current="step"]')).toHaveText('Farmer');
-  await expect(page.locator('[aria-current="step"]')).toHaveText('Done', { timeout: 45_000 });
+  await expect(now.getByText('The load got warm, and it was written down')).toBeVisible();
+  await expect(now.getByText('Farmer received BDT 14,400')).toBeVisible();
   expect(problems()).toEqual([]);
+});
+
+test('the demo plays by itself, and gives way as soon as the visitor scrolls', async ({ page }) => {
+  test.setTimeout(75_000);
+  await prefs(page);
+  await open(page, '/');
+  const now = page.locator('[aria-current="step"]');
+  await page.getByRole('button', { name: 'Play it for me' }).click();
+  await expect(now).toHaveText('Farmer');
+  await page.mouse.wheel(0, 40);
+  await expect(page.getByRole('button', { name: 'Pause and take over' })).toBeHidden();
+  await page.getByRole('link', { name: 'Demo', exact: true }).first().click();
+  await expect(now).toHaveText('Start');
+  await page.getByRole('button', { name: 'Play it for me' }).click();
+  await expect(now).toHaveText('Done', { timeout: 50_000 });
+  await expect(page.getByText('Farmer received BDT 10,400')).toBeVisible(); // 200 kg at 52
+});
+
+test('the truck can be dragged along the map, and a district opens its lots', async ({ page }) => {
+  await prefs(page);
+  await open(page, '/');
+  await chapter(page, 'Truck');
+  await page.waitForTimeout(1500); // the map settles
+  const road = page.getByLabel('Where the truck is'), before = Number(await road.inputValue());
+  const at = (await page.locator('[data-truck]').boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 90, at.y + 200, { steps: 8 });
+  await page.mouse.up();
+  expect(Number(await road.inputValue())).toBeGreaterThan(before + 20);
+
+  await chapter(page, 'Start');
+  await page.getByRole('button', { name: /^Sylhet: \d+ on sale/ }).click();
+  await page.getByRole('link', { name: /See .*lot/ }).click();
+  await expect(page).toHaveURL(/district=Sylhet/);
 });
 
 test('farmers and carriers cannot order', async ({ page }) => {

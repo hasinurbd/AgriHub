@@ -13,7 +13,6 @@ import Navbar from './components/public/Navbar';
 import Footer from './components/public/Footer';
 
 const HomePage = lazy(() => import('./pages/public/HomePage'));
-const DemoPage = lazy(() => import('./pages/public/DemoPage'));
 const CreditsPage = lazy(() => import('./pages/public/CreditsPage'));
 const MarketplacePage = lazy(() => import('./pages/public/MarketplacePage'));
 const LotPage = lazy(() => import('./pages/public/LotPage'));
@@ -34,7 +33,7 @@ const AgriAssistantWidget = lazy(() => import('./components/public/AgriAssistant
 function RouteLoader() {
   const { tr } = useLanguage();
   return (
-    <div className="grid min-h-[70vh] place-items-center bg-canvas text-ink" role="status">
+    <div className="grid min-h-[calc(100svh-4rem)] place-items-center bg-canvas text-ink" role="status">
       <span className="flex items-center gap-3 text-ink-2">
         <LogoMark size={26} className="pulse-dot text-ink" />
         {tr('Loading', 'লোড হচ্ছে')}
@@ -105,14 +104,16 @@ function idOf(hash: string): string {
 
 /** A new page starts at the top; a #hash goes to its section. */
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  // The front page is long, so a link to it brings its top back even from further down the same page.
+  const again = pathname === '/' ? key : '';
   useEffect(() => {
     if (hash) {
       const t = setTimeout(() => document.getElementById(idOf(hash))?.scrollIntoView(), 120);
       return () => clearTimeout(t);
     }
     window.scrollTo(0, 0);
-  }, [pathname, hash]);
+  }, [pathname, hash, again]);
   return null;
 }
 
@@ -127,7 +128,7 @@ function MainApp() {
 
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/demo" element={<DemoPage />} />
+            <Route path="/demo" element={<Navigate to="/" replace />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/marketplace/:batch" element={<LotPage />} />
             <Route path="/track" element={<TrackPage />} />
