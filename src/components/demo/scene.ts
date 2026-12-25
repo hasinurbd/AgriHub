@@ -4,7 +4,7 @@ import { MAP_H, MAP_PATH, MAP_RINGS, MAP_W, project } from '../../data/banglades
 import { STOPS, along, at, buildRoute, type Pt, type Route, type StopId } from '../network/geo';
 
 /** N5, Jamuna Bridge, N4: plotted by hand, close enough to read on a country map. */
-const ROAD: Pt[] = curve(([
+export const ROAD: Pt[] = curve(([
   [89.373, 24.848], [89.41, 24.67], [89.47, 24.52], [89.55, 24.42], [89.69, 24.41], [89.742, 24.398], [89.8, 24.392], [89.905, 24.33],
   [89.93, 24.24], [90.08, 24.11], [90.21, 24.06], [90.33, 24.01], [90.395, 23.97], [90.4, 23.88], [90.402, 23.765]
 ] as Pt[]).map(([x, y]) => project(x, y)));
@@ -32,12 +32,12 @@ const START = ROAD[0], END = ROAD[ROAD.length - 1];
 const ON_ROAD: [StopId, 1 | -1][] = [['bogura', -1], ['jamuna', -1], ['tangail', 1], ['dhaka', 1]];
 
 /** Other roads into the capital, with a truck on each. */
-const FEEDERS = (['rangpur', 'rajshahi', 'khulna', 'sylhet', 'chattogram', 'barishal', 'mymensingh'] as StopId[]).map((id, i) => ({ route: buildRoute(id, 'dhaka'), pace: [0.06, 0.09, 0.08, 0.085, 0.07, 0.1, 0.13][i], off: (i * 0.37) % 1 }));
+export const FEEDERS = (['rangpur', 'rajshahi', 'khulna', 'sylhet', 'chattogram', 'barishal', 'mymensingh'] as StopId[]).map((id, i) => ({ route: buildRoute(id, 'dhaka'), pace: [0.06, 0.09, 0.08, 0.085, 0.07, 0.1, 0.13][i], off: (i * 0.37) % 1 }));
 
-const RIVERS = [
+export const RIVER_PTS: Pt[][] = [
   [[89.72, 25.75], [89.66, 25.35], [89.72, 25.0], [89.68, 24.7], [89.77, 24.4], [89.73, 24.1], [89.75, 23.82]],
   [[88.55, 24.36], [89.0, 24.08], [89.35, 23.95], [89.75, 23.82], [90.05, 23.6], [90.35, 23.42], [90.6, 23.25], [90.65, 22.95], [90.8, 22.6]]
-].map((r) => 'M' + curve(r.map(([x, y]) => project(x, y))).join('L'));
+].map((r) => curve(r.map(([x, y]) => project(x, y))));
 
 export const CHAPTERS = 6;
 
@@ -50,6 +50,13 @@ export interface Live {
   hot: boolean;
   paid: boolean;
   bn: boolean;
+  /** The truck's door. */
+  open: boolean;
+  crates: number;
+  price: number;
+  /** Districts with something on sale, how much, and which one is picked. */
+  hubs: { at: Pt; n: number }[];
+  hub: number;
 }
 
 /** An element that stays on a point of the map. Its own corner or middle is up to its CSS. */
@@ -58,12 +65,17 @@ export interface Pin {
   at: Pt | 'truck' | 'money';
   /** Keeps the whole element inside the picture, above the point or below it. */
   card?: boolean;
+  /** How high above the ground it hangs, on the 3D map. */
+  up?: number;
 }
 
 export const smoothstep = (v: number) => {
   const x = Math.min(1, Math.max(0, v));
   return x * x * (3 - 2 * x);
 };
+
+/** How tall a district's light column is on the 3D map, for a number of lots. */
+export const pillarHeight = (n: number) => 0.14 + Math.min(n, 8) * 0.055;
 
 function inside(x: number, y: number) {
   let c = false;
@@ -76,10 +88,10 @@ function inside(x: number, y: number) {
 }
 
 /** colour: 0 leaf, 1 pale, 2 grain. */
-interface Grain { x: number; y: number; vx: number; vy: number; u: number; v: number; ang: number; rest: number; delay: number; colour: number; edge: boolean; seed: number; size: number }
+export interface Grain { x: number; y: number; vx: number; vy: number; u: number; v: number; ang: number; rest: number; delay: number; colour: number; edge: boolean; seed: number; size: number }
 const ROW = 1.745; // furrows run a little off vertical
 
-function plant(n: number): Grain[] {
+export function plant(n: number): Grain[] {
   const out: Grain[] = [];
   const add = (u: number, v: number, rest: number, edge: boolean) => {
     const r = Math.random();
@@ -122,7 +134,7 @@ export function runScene(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   };
   const ink = token('--ink'), leaf = token('--leaf'), grain = token('--grain'), chili = token('--chili'), river = token('--river'), land = token('--land'), shore = token('--shore'), canvasTone = token('--canvas');
   const COLOURS = [leaf, [203, 233, 218] as RGB, grain];
-  const country = new Path2D(MAP_PATH), rivers = RIVERS.map((d) => new Path2D(d));
+  const country = new Path2D(MAP_PATH), rivers = RIVER_PTS.map((r) => new Path2D('M' + r.join('L')));
 
   let W = 0, H = 0, floor = 0, dpr = 1, raf = 0, last = 0, clock = 0, seen = true, money = 0;
   let grains: Grain[] = [], shots: Camera[] = [], cam: Camera | null = null;
@@ -367,7 +379,7 @@ export function runScene(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
         const w = pin.el.offsetWidth, h = pin.el.offsetHeight, top = 34;
         const above = y - h - 18;
         y = above >= top ? above : y + 18 + h <= floor ? y + 18 : top;
-        x = Math.min(Math.max(x - w / 2, 10), W - w - (floor === H ? 64 : 10));
+        x = Math.min(Math.max(x - w / 2, floor === H ? W * 0.46 : 10), W - w - (floor === H ? 64 : 10));
       }
       pin.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     }

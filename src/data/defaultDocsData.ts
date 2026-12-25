@@ -629,6 +629,7 @@ npm start
       'Releases',
       'What changed, newest first.',
       `
+- **2.4** The [demo](/demo) is in 3D: a country you can turn, a field, a shop and a truck whose door opens. A **Flat map** button is there for slower devices, and every part of the front page can now be tried out.
 - **2.3** The [demo](/demo) is now the front page: a live map of the country, one order you play by scrolling, and a truck you can drag along the road.
 - **2.2** A one-minute [demo](/demo) you can play. Sample accounts fill in the sign-in form instead of signing in at once. Lots past their sell-by date can no longer be ordered, and only buyers can order.
 - **2.1** A shorter home page with search, real crop photos, and the original colours and typeface again.
@@ -643,6 +644,7 @@ npm start
       'সংস্করণ',
       'কী বদলেছে, নতুনটি আগে।',
       `
+- **২.৪** [ডেমো](/demo) এখন ত্রিমাত্রিক: ঘোরানো যায় এমন দেশ, খেত, দোকান আর দরজা খোলে এমন ট্রাক। ধীর ডিভাইসের জন্য আছে **সমতল মানচিত্র** বোতাম, আর প্রথম পাতার প্রতিটি অংশ নিজে চালিয়ে দেখা যায়।
 - **২.৩** [ডেমো](/demo) এখন প্রথম পাতাতেই: দেশের জীবন্ত মানচিত্র, স্ক্রল করে চালানো একটি অর্ডার, আর রাস্তা ধরে টেনে নেওয়ার মতো ট্রাক।
 - **২.২** এক মিনিটের [ডেমো](/demo), নিজে চালিয়ে দেখা যায়। নমুনা অ্যাকাউন্ট এখন ফর্ম পূরণ করে, নিজে থেকে সাইন ইন করে না। বিক্রির তারিখ পেরোনো লট আর অর্ডার করা যায় না, আর অর্ডার দিতে পারেন শুধু ক্রেতা।
 - **২.১** ছোট হোম পাতা, খোঁজার ঘর, ফসলের আসল ছবি, আর আগের রং ও হরফ।

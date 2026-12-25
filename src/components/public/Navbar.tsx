@@ -70,7 +70,7 @@ export default function Navbar() {
     const look = () => {
       const stages = [...document.querySelectorAll('[data-stage]')];
       // none yet: the page is still loading, and it opens dark
-      setDark(!stages.length || stages.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 65 && r.bottom > 40; }));
+      setDark(!stages.length || stages.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 65 && r.bottom > 60; }));
     };
     look();
     window.addEventListener('scroll', look, { passive: true });
