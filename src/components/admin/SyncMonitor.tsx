@@ -85,7 +85,7 @@ export function SyncMonitor() {
             : waiting.length ? waiting.some((q) => q.status === 'failed') ? tr('Whatever was refused is only in this browser until you change it or drop it.', 'যা ফেরত এসেছে তা বদলানো বা বাদ দেওয়া পর্যন্ত শুধু এই ব্রাউজারে আছে।') : tr('Sent by themselves as soon as the server answers.', 'সার্ভার সাড়া দিলেই নিজে থেকে পাঠানো হবে।') : tr('Everything has been sent.', 'সব পাঠানো হয়েছে।')}
         </p>
         {waiting.length > 0 && (
-          <ul className="mt-3 max-h-96 divide-y divide-line overflow-y-auto border border-line">
+          <ul className="rounded-xl mt-3 max-h-96 divide-y divide-line overflow-y-auto border border-line">
             {waiting.map((q) => (
               <li key={q.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
                 <span className="min-w-0"><span className="font-semibold">{q.entityType === 'product' ? lotTitle(q.entityLabel, language) : q.entityLabel}</span><span className="block text-xs text-ink-3">{pick(TYPES[q.entityType])}, {pick(DOING[q.operation])} · {ago(q.updatedAt, language)}</span>{q.lastError && <span className="mt-1 block text-chili">{language === 'bn' ? answerText(q.lastError) : q.lastError}</span>}</span>
@@ -104,7 +104,7 @@ export function SyncMonitor() {
       <section className="border-t border-line pt-2">
         <button type="button" aria-expanded={showLog} onClick={() => setShowLog(!showLog)} className="min-h-11 text-sm font-semibold underline decoration-line underline-offset-4">{showLog ? tr('Hide the log', 'লগ লুকান') : tr('Show the log', 'লগ দেখুন')}</button>
         {showLog && (syncLogs.length ? (
-          <ol className="max-h-80 divide-y divide-line overflow-y-auto border border-line text-sm">
+          <ol className="rounded-xl max-h-80 divide-y divide-line overflow-y-auto border border-line text-sm">
             {syncLogs.map((l) => <li key={l.id} className="flex gap-4 px-3 py-2"><time dateTime={l.timestamp} className="w-24 shrink-0 text-xs leading-5 text-ink-3">{ago(l.timestamp, language)}</time><span className={`min-w-0 break-words ${l.level === 'error' ? 'text-chili' : 'text-ink-2'}`}>{logText(l.message, language)}</span></li>)}
           </ol>
         ) : <p className="text-sm text-ink-3">{tr('Empty.', 'খালি।')}</p>)}
@@ -140,7 +140,7 @@ function Clash({ clash }: { clash: SyncConflictRecord }) {
     setBusy(false);
   };
   return (
-    <article className="border border-grain bg-grain-soft/40">
+    <article className="rounded-xl border border-grain bg-grain-soft/40">
       <header className="border-b border-line px-4 py-3">
         <h3 className="font-semibold">{clash.sample ? tr('Sample lot', 'নমুনা লট') : clash.entityType === 'product' ? lotTitle(clash.entityLabel, language) : clash.entityLabel}</h3>
         <p className="text-sm text-ink-2">{clash.sample ? tr('A made-up example. Whatever you choose, nothing is saved or sent.', 'বানানো উদাহরণ। যা-ই বাছুন, কিছু সংরক্ষণ বা পাঠানো হয় না।') : tr('Changed here and on the server. Choose what stays.', 'এখানে ও সার্ভারে দুই জায়গায় বদলেছে। কোনটি থাকবে বাছুন।')}</p>
@@ -151,7 +151,7 @@ function Clash({ clash }: { clash: SyncConflictRecord }) {
           {(['mine', 'theirs'] as const).map((side) => {
             const on = (choice[k] ?? 'mine') === side;
             return (
-              <label key={side} className={`flex min-h-12 cursor-pointer items-center gap-3 border bg-surface px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-grain ${on ? 'border-ink' : 'border-line'}`}>
+              <label key={side} className={`rounded-xl flex min-h-12 cursor-pointer items-center gap-3 border bg-surface px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-leaf ${on ? 'border-ink' : 'border-line'}`}>
                 <input type="radio" name={`${clash.id}-${k}`} checked={on} onChange={() => setChoice({ ...choice, [k]: side })} className="size-4 accent-leaf" />
                 <span className="min-w-0"><span className="block text-xs text-ink-3">{side === 'mine' ? tr('Here', 'এখানে') : tr('Server', 'সার্ভার')}</span><span className={`block break-words ${on ? 'font-semibold' : ''}`}>{show(k, side === 'mine' ? mine[k] : theirs[k])}</span></span>
               </label>

@@ -22,7 +22,7 @@ import { Confirm, FormFoot } from './kit';
 import { useForm } from './useForm';
 
 const localInput = (d: Date) => localStamp(d).replace(' ', 'T');
-const FormError = ({ text }: { text?: string | null }) => (text ? <p role="alert" className="border-l-2 border-chili bg-chili-soft px-3 py-2 text-sm text-chili">{text}</p> : null);
+const FormError = ({ text }: { text?: string | null }) => (text ? <p role="alert" className="rounded-lg bg-chili-soft px-3 py-2 text-sm text-chili">{text}</p> : null);
 
 /** Whichever dialog the desk has asked for. */
 export function TaskDialogs() {
@@ -194,7 +194,7 @@ function LogStop({ shipment: given, onClose }: { shipment: OfflineShipment; onCl
           <legend className="mb-1.5 text-sm font-semibold">{tr('Where things stand', 'এখনকার অবস্থা')}</legend>
           <div className="flex flex-wrap gap-2">
             {[s.status, ...next].map((k) => (
-              <label key={k} className={`flex min-h-11 cursor-pointer items-center border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-grain ${f.values.status === k ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-2 hover:border-ink-3'}`}>
+              <label key={k} className={`rounded-xl flex min-h-11 cursor-pointer items-center border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-leaf ${f.values.status === k ? 'border-leaf bg-leaf text-on-leaf' : 'border-line text-ink-2 hover:border-ink-3'}`}>
                 <input type="radio" name="status" className="sr-only" checked={f.values.status === k} onChange={() => { f.set('status', k); if (k === 'delivered' || k === 'arrived') f.set('place', s.destinationHub); }} />
                 {k === s.status ? tr(`Still: ${shipmentWords.text(k, 'en').toLowerCase()}`, `আগের মতোই: ${shipmentWords.text(k, 'bn')}`) : shipmentWords.text(k, language)}
               </label>
@@ -207,7 +207,7 @@ function LogStop({ shipment: given, onClose }: { shipment: OfflineShipment; onCl
         </div>
         <Field label={tr('Note', 'মন্তব্য')} hint={tr('Optional. Buyers see it on the tracking page.', 'ঐচ্ছিক। ক্রেতারা ট্র্যাকিং পাতায় দেখবেন।')}>{(p) => <input {...p} {...f.text('note')} className="agri-input" maxLength={200} />}</Field>
         {f.values.status !== 'delivered' && <Field label={tr('New arrival time', 'নতুন পৌঁছানোর সময়')} hint={tr('Leave empty if it has not changed.', 'না বদলালে খালি রাখুন।')} error={f.errors.due}>{(p) => <input {...p} {...f.text('due')} type="datetime-local" className="agri-input" />}</Field>}
-        {f.values.status === 'delivered' && <p className="border-l-2 border-leaf bg-leaf-soft px-3 py-2 text-sm">{tr(`This closes order ${s.orderNumber} and marks its payment as paid. It cannot be reopened.`, `এতে অর্ডার ${s.orderNumber} শেষ হবে এবং পেমেন্ট পরিশোধিত হবে। আবার খোলা যাবে না।`)}</p>}
+        {f.values.status === 'delivered' && <p className="rounded-lg bg-leaf-soft px-3 py-2 text-sm">{tr(`This closes order ${s.orderNumber} and marks its payment as paid. It cannot be reopened.`, `এতে অর্ডার ${s.orderNumber} শেষ হবে এবং পেমেন্ট পরিশোধিত হবে। আবার খোলা যাবে না।`)}</p>}
         <FormError text={f.errors.form} />
       </form>
     </Dialog>
@@ -376,7 +376,7 @@ function RecordOrder({ lot, onClose }: { lot?: OfflineProduct; onClose: () => vo
           {priced ? (
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-ink-3">{tr(`Produce ${formatCurrency(priced.subtotal)}, delivery ${formatCurrency(priced.shipping)}, VAT ${formatCurrency(priced.tax)}`, `পণ্য ${formatCurrency(priced.subtotal, 'bn')}, ডেলিভারি ${formatCurrency(priced.shipping, 'bn')}, ভ্যাট ${formatCurrency(priced.tax, 'bn')}`)}</span>
-              <span className="display text-2xl">{formatCurrency(priced.grandTotal, language)}</span>
+              <span className="display text-xl">{formatCurrency(priced.grandTotal, language)}</span>
             </div>
           ) : <span className="text-ink-3">{tr('Enter a quantity to see the total.', 'মোট দেখতে পরিমাণ লিখুন।')}</span>}
         </div>

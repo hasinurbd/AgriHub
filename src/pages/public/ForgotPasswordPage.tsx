@@ -57,7 +57,7 @@ export function PasswordForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-5">
-      {failed && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili">{failed}</p>}
+      {failed && <p role="alert" className="rounded-lg bg-chili-soft px-4 py-3 text-chili">{failed}</p>}
       {currentUser ? (
         <Field label={tr('Current password', 'এখনকার পাসওয়ার্ড')} error={errors.current}>
           {(p) => <PasswordInput {...p} {...field('current')} autoComplete="current-password" />}
@@ -90,16 +90,16 @@ export default function ForgotPasswordPage() {
   usePageTitle(currentUser ? tr('Change password', 'পাসওয়ার্ড বদলান') : tr('Reset password', 'পাসওয়ার্ড রিসেট'));
 
   return (
-    <div className="furrows min-h-[calc(100dvh-4rem)]">
+    <div className="min-h-[calc(100dvh-4rem)]">
       <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[5fr_6fr] lg:px-8 lg:py-20">
         <div>
-          <h1 className="display text-balance text-[clamp(2.6rem,6vw,4.4rem)]">
+          <h1 className="display text-balance text-3xl sm:text-5xl">
             {done ? (
-              <>{tr('Password', 'পাসওয়ার্ড')} <em className="text-grain">{tr('changed.', 'বদলানো হয়েছে।')}</em></>
+              <>{tr('Password', 'পাসওয়ার্ড')} {tr('changed.', 'বদলানো হয়েছে।')}</>
             ) : currentUser ? (
-              <>{tr('Change your', 'আপনার পাসওয়ার্ড')} <em className="text-grain">{tr('password', 'বদলান')}</em></>
+              <>{tr('Change your', 'আপনার পাসওয়ার্ড')} {tr('password', 'বদলান')}</>
             ) : (
-              <>{tr('Lost the key?', 'চাবি হারিয়েছেন?')} <em className="text-grain">{tr('Cut a new one.', 'নতুন একটি বানান।')}</em></>
+              <>{tr('Reset your password', 'পাসওয়ার্ড রিসেট করুন')}</>
             )}
           </h1>
           {!done && (
@@ -111,7 +111,7 @@ export default function ForgotPasswordPage() {
           )}
           {!done && <Link to={currentUser ? pathOf(currentUser.role) : '/login'} className="mt-6 inline-flex min-h-11 items-center font-semibold text-leaf underline-offset-4 hover:underline">{currentUser ? tr('Back to my workspace', 'আমার ওয়ার্কস্পেসে ফিরুন') : tr('Back to sign in', 'সাইন ইনে ফিরুন')}</Link>}
         </div>
-        <div className="border border-line bg-surface p-5 sm:p-8 lg:mt-2">
+        <div className="rounded-xl border border-line bg-surface p-5 sm:p-8 lg:mt-2">
           {done ? (
             <div role="status">
               <p className="text-[1.05rem] leading-relaxed text-ink-2">{tr('Use the new password from now on. The old one no longer works.', 'এখন থেকে নতুন পাসওয়ার্ড ব্যবহার করুন। পুরোনোটি আর কাজ করবে না।')}</p>

@@ -44,9 +44,9 @@ export default function InvoiceModal({ order, onClose }: { order: OrderItem | an
         title={invoice.orderNumber}
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label={tr('Document', 'কাগজ')} className="flex border border-line max-sm:w-full">
+            <div role="group" aria-label={tr('Document', 'কাগজ')} className="rounded-xl flex border border-line max-sm:w-full">
               {(['invoice', 'summary'] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`min-h-11 flex-1 whitespace-nowrap px-4 text-sm font-semibold ${mode === m ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-sunken'}`}>
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-lg min-h-11 flex-1 whitespace-nowrap px-4 text-sm font-semibold ${mode === m ? 'bg-leaf text-on-leaf' : 'text-ink-2 hover:bg-sunken'}`}>
                   {m === 'invoice' ? tr('Invoice', 'ইনভয়েস') : tr('Order summary', 'সারাংশ')}
                 </button>
               ))}

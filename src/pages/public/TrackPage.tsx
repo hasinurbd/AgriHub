@@ -90,7 +90,7 @@ function Waiting() {
   const { tr } = useLanguage();
   return (
     <div className="grid min-h-[70dvh] place-items-center px-4" role="status">
-      <p className="display text-3xl text-ink-2">{tr('Looking for the truck…', 'ট্রাক খোঁজা হচ্ছে…')}</p>
+      <p className="display text-2xl text-ink-2">{tr('Looking for the truck…', 'ট্রাক খোঁজা হচ্ছে…')}</p>
     </div>
   );
 }
@@ -128,22 +128,22 @@ function Ask({ missing, order, shipments }: { missing: string; order?: Found; sh
   const [on, setOn] = useState('');
   const samples = SAMPLES.flatMap((c) => shipments.find((s) => s.trackingCode === c) ?? []);
   return (
-    <div data-theme="dark" className="grid bg-canvas text-ink lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+    <div className="grid bg-canvas text-ink lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
       <section className="order-2 px-4 pb-14 pt-8 sm:px-8 lg:order-1 lg:flex lg:flex-col lg:justify-center lg:px-12 xl:pl-20">
         {order ? (
           <div className="mb-10 max-w-xl">
-            <h1 className="display text-[clamp(2.4rem,5.5vw,4rem)]">{order.status === 'cancelled' ? tr('This order was', 'এই অর্ডারটি') : tr('No truck', 'এখনও ট্রাক')} <em className="text-grain">{order.status === 'cancelled' ? tr('cancelled.', 'বাতিল হয়েছে।') : tr('yet.', 'ঠিক হয়নি।')}</em></h1>
+            <h1 className="display text-3xl sm:text-5xl">{order.status === 'cancelled' ? tr('This order was', 'এই অর্ডারটি') : tr('No truck', 'এখনও ট্রাক')} {order.status === 'cancelled' ? tr('cancelled.', 'বাতিল হয়েছে।') : tr('yet.', 'ঠিক হয়নি।')}</h1>
             <p className="mt-4 text-ink-2">{order.status === 'cancelled' ? tr(`${order.orderNumber} will not be delivered.`, `${order.orderNumber} আর পাঠানো হবে না।`) : tr(`${order.orderNumber} is with the grower. The map appears here once a truck is booked.`, `${order.orderNumber} এখন চাষির কাছে। ট্রাক ঠিক হলে এখানে মানচিত্র দেখা যাবে।`)}</p>
             <div className="mt-6"><StageLine status={order.status} /></div>
           </div>
         ) : missing ? (
           <div role="alert" data-testid="track-missing" className="mb-8 max-w-xl">
-            <h1 className="display text-[clamp(2.4rem,5.5vw,4rem)]">{tr('We cannot find', 'পাওয়া যায়নি:')} <em className="break-all text-grain">{missing}</em></h1>
+            <h1 className="display text-3xl sm:text-5xl">{tr('We cannot find', 'পাওয়া যায়নি:')} <span className="break-all">{missing}</span></h1>
             <p className="mt-4 text-ink-2">{tr('An order number starts with AGRI-ORD and an invoice number with INV. Both are on the invoice. A tracking code starts with TRK and is in your workspace once a truck is booked. A letter O in place of a zero is the usual slip.', 'অর্ডার নম্বর শুরু হয় AGRI-ORD দিয়ে, ইনভয়েস নম্বর INV দিয়ে। দুটোই ইনভয়েসে আছে। ট্র্যাকিং কোড শুরু হয় TRK দিয়ে, ট্রাক ঠিক হলে আপনার ওয়ার্কস্পেসে দেখা যায়। শূন্যের জায়গায় O লেখাই সাধারণ ভুল।')}</p>
           </div>
         ) : (
           <>
-            <h1 className="display text-[clamp(2.8rem,7vw,5.4rem)]">{tr('Where is', 'আমার ট্রাক')} <em className="text-grain">{tr('my truck?', 'কোথায়?')}</em></h1>
+            <h1 className="display text-3xl sm:text-5xl">{tr('Where is', 'আমার ট্রাক')} {tr('my truck?', 'কোথায়?')}</h1>
             <p className="mb-8 mt-4 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">{tr('See the road, the last checkpoint, the temperature inside and when it is due. No sign-in needed.', 'পথ, শেষ চেকপয়েন্ট, ভেতরের তাপমাত্রা ও পৌঁছানোর সময় দেখুন। সাইন ইন লাগে না।')}</p>
           </>
         )}
@@ -156,7 +156,7 @@ function Ask({ missing, order, shipments }: { missing: string; order?: Found; sh
                 <li key={s.trackingCode} className="border-b border-line">
                   <Link to={`/track/${s.trackingCode}`} onPointerEnter={() => setOn(s.trackingCode)} onPointerLeave={() => setOn('')} onFocus={() => setOn(s.trackingCode)} onBlur={() => setOn('')} className="group flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                     <span>
-                      <span className="block font-mono font-semibold group-hover:text-mustard">{s.trackingCode}</span>
+                      <span className="block font-mono font-semibold group-hover:text-leaf">{s.trackingCode}</span>
                       <span className="text-sm text-ink-3">{goodsName(s.product, language)}</span>
                     </span>
                     <Status run={s} />
@@ -177,7 +177,7 @@ function Ask({ missing, order, shipments }: { missing: string; order?: Found; sh
 function MiniRun({ run, on, onOpen }: { run: Run; on: boolean; onOpen: () => void }) {
   const k = useScale();
   const route = useMemo(() => routeOf(run), [run]);
-  const p = along(route, progressOf(run, route)), tone = isWarm(run) ? 'var(--chili)' : 'var(--color-mustard)';
+  const p = along(route, progressOf(run, route)), tone = isWarm(run) ? 'var(--chili)' : 'var(--river)';
   return (
     <g onClick={onOpen} className="cursor-pointer">
       <path d={linePath(route.pts)} fill="none" stroke={tone} strokeWidth={(on ? 4 : 2) * k} className="flow" style={{ strokeDasharray: `${3 * k} ${9 * k}` }} />
@@ -190,7 +190,7 @@ function MiniRun({ run, on, onOpen }: { run: Run; on: boolean; onOpen: () => voi
 
 function Status({ run }: { run: Run }) {
   const { tr } = useLanguage();
-  const warm = isWarm(run), tone = warm || run.status === 'delayed' ? 'bg-chili' : run.status === 'delivered' ? 'bg-leaf' : 'bg-mustard';
+  const warm = isWarm(run), tone = warm || run.status === 'delayed' ? 'bg-chili' : run.status === 'delivered' ? 'bg-leaf' : 'bg-bright';
   return (
     <span className="inline-flex items-center gap-2 text-sm font-semibold">
       <span aria-hidden className={`size-2 rounded-full ${tone} ${run.status === 'delivered' ? '' : 'pulse-dot'}`} />
@@ -234,7 +234,7 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
 
   return (
     <div>
-      <div data-theme="dark" className="relative bg-canvas text-ink">
+      <div className="relative bg-canvas text-ink">
         <div ref={stage} className="lg:absolute lg:inset-0">
           <RouteMap run={run} route={route} t={t} className="h-[22rem] sm:h-[28rem] lg:h-full" pad={PADS} />
           <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[52%] bg-linear-to-r from-canvas from-55% to-transparent lg:block" />
@@ -243,7 +243,7 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
           <div className="max-w-md">
             <div className="pointer-events-auto hidden max-w-xs lg:block"><CodeForm compact initial={run.trackingCode} /></div>
             <p className="mt-6 font-mono text-sm text-ink-2 lg:hidden">{run.trackingCode}</p>
-            <h1 className="display mt-2 text-[clamp(2.6rem,6vw,4.6rem)] lg:mt-10">{head[run.status][0]} <em className={bad ? 'text-chili' : 'text-mustard'}>{head[run.status][1]}</em></h1>
+            <h1 className="display mt-2 text-3xl sm:text-5xl lg:mt-10">{head[run.status][0]} {head[run.status][1]}</h1>
             <p className="mt-4 text-[1.05rem] text-ink-2">{goodsText(run.product, language)}</p>
           </div>
           <dl className="mt-8 grid max-w-md grid-cols-2 border-t border-line lg:mt-16">
@@ -261,13 +261,13 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
       </div>
 
       {run.status !== 'assigned' && (
-        <div data-theme="dark" className="border-t border-line bg-surface text-ink">
+        <div className="border-t border-line bg-surface text-ink">
           <div className="mx-auto flex max-w-7xl flex-col gap-x-8 gap-y-1 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
             <label htmlFor="replay" className="shrink-0 text-sm font-semibold">{tr('Drag to replay the trip', 'টেনে পুরো পথ আবার দেখুন')}</label>
-            <input id="replay" type="range" min={0} max={1000} value={Math.round(t * 1000)} onChange={(e) => setHeld(Math.min(target, Number(e.target.value) / 1000))} aria-valuetext={tr(`${Math.round(t * route.km)} of ${route.km} km`, `${formatNumber(route.km, 'bn')} কিমির মধ্যে ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)} className="h-11 w-full min-w-0 cursor-ew-resize lg:flex-1 accent-mustard" />
+            <input id="replay" type="range" min={0} max={1000} value={Math.round(t * 1000)} onChange={(e) => setHeld(Math.min(target, Number(e.target.value) / 1000))} aria-valuetext={tr(`${Math.round(t * route.km)} of ${route.km} km`, `${formatNumber(route.km, 'bn')} কিমির মধ্যে ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)} className="h-11 w-full min-w-0 cursor-ew-resize lg:flex-1 accent-bright" />
             <p className="shrink-0 font-mono text-sm tabular-nums text-ink-2">
               {tr(`${Math.round(t * route.km)} of about ${route.km} km`, `প্রায় ${formatNumber(route.km, 'bn')} কিমির ${formatNumber(Math.round(t * route.km), 'bn')} কিমি`)}
-              {held !== null && <button type="button" onClick={() => setHeld(null)} className="ml-3 min-h-11 font-sans font-semibold text-mustard underline-offset-4 hover:underline">{tr('Back to now', 'এখনকার জায়গায়')}</button>}
+              {held !== null && <button type="button" onClick={() => setHeld(null)} className="ml-3 min-h-11 font-sans font-semibold text-leaf underline-offset-4 hover:underline">{tr('Back to now', 'এখনকার জায়গায়')}</button>}
             </p>
           </div>
         </div>
@@ -275,13 +275,13 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
 
       <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-16">
         <section aria-labelledby="stops-h">
-          <h2 id="stops-h" className="display text-3xl">{tr('Checkpoints', 'চেকপয়েন্ট')}</h2>
+          <h2 id="stops-h" className="display text-2xl">{tr('Checkpoints', 'চেকপয়েন্ট')}</h2>
           <ol className="mt-4 border-t border-line">
             {stops.map(({ c, share, reading }, i) => {
               const here = held !== null && share !== null && Math.abs(held - share) < 0.004;
               return (
                 <li key={i} className="border-b border-line">
-                  <button type="button" disabled={share === null} onClick={() => { setHeld(share); stage.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} aria-pressed={here} className={`grid w-full grid-cols-[3.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-1 py-3.5 text-left transition-colors enabled:hover:bg-sunken ${here ? 'bg-grain-soft' : ''}`}>
+                  <button type="button" disabled={share === null} onClick={() => { setHeld(share); stage.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} aria-pressed={here} className={`rounded-lg grid w-full grid-cols-[3.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-1 py-3.5 text-left transition-colors enabled:hover:bg-sunken ${here ? 'bg-grain-soft' : ''}`}>
                     <span className="font-mono text-sm text-ink-3">{digits(c.time)}</span>
                     <span>
                       <span className="block font-semibold">{placeText(c.location, language)}</span>
@@ -302,14 +302,14 @@ function Trip({ run, status }: { run: Run; status: OrderItem['orderStatus'] }) {
         </section>
 
         <section aria-labelledby="temp-h">
-          <h2 id="temp-h" className="display text-3xl">{tr('Temperature', 'তাপমাত্রা')}</h2>
+          <h2 id="temp-h" className="display text-2xl">{tr('Temperature', 'তাপমাত্রা')}</h2>
           <div className="mt-4 border-t border-line pt-4"><TempTrace run={run} /></div>
-          {warm && <p className="mt-4 border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili">{tr('This load is warmer than it should be. The carrier and AgriHub see the same warning; check the goods when they arrive.', 'পণ্য যতটা ঠান্ডা থাকার কথা তার চেয়ে গরম। পরিবহনকারী ও অ্যাগ্রিহাব একই সতর্কতা দেখছে; পৌঁছালে পণ্য দেখে নিন।')}</p>}
+          {warm && <p className="rounded-lg mt-4 bg-chili-soft px-4 py-3 text-chili">{tr('This load is warmer than it should be. The carrier and AgriHub see the same warning; check the goods when they arrive.', 'পণ্য যতটা ঠান্ডা থাকার কথা তার চেয়ে গরম। পরিবহনকারী ও অ্যাগ্রিহাব একই সতর্কতা দেখছে; পৌঁছালে পণ্য দেখে নিন।')}</p>}
         </section>
 
         <section className="lg:col-span-2" aria-labelledby="order-h">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <h2 id="order-h" className="display text-3xl">{tr('The order', 'অর্ডার')}</h2>
+            <h2 id="order-h" className="display text-2xl">{tr('The order', 'অর্ডার')}</h2>
             <p className="font-mono text-sm text-ink-2">{run.orderNumber}</p>
           </div>
           <div className="mt-5"><StageLine status={status} late={run.status === 'delayed'} /></div>

@@ -46,7 +46,7 @@ export default function TempTrace({ run, height = 168 }: { run: Run; height?: nu
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
-        <span className={`display text-3xl ${hot ? 'text-chili' : ''}`}>{temp(r.temp)}</span>
+        <span className={`display text-2xl ${hot ? 'text-chili' : ''}`}>{temp(r.temp)}</span>
         <span className="text-sm text-ink-2">
           {when(r.label)}
           {r.place && <>{language === 'bn' ? ', ' : ' at '}{placeText(r.place, language)}</>}

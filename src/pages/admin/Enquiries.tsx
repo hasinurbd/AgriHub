@@ -41,10 +41,10 @@ export default function Enquiries() {
         </div>
       )}
       {rows.length ? (
-        <ul className="divide-y divide-line border border-line bg-surface">
+        <ul className="rounded-xl divide-y divide-line border border-line bg-surface">
           {rows.map((i) => (
             <li key={i.id}>
-              <button type="button" onClick={() => setOpen(i.id)} className="grid w-full gap-x-6 gap-y-1 px-4 py-4 text-left transition-colors hover:bg-sunken/60 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-start">
+              <button type="button" onClick={() => setOpen(i.id)} className="rounded-lg grid w-full gap-x-6 gap-y-1 px-4 py-4 text-left transition-colors hover:bg-sunken/60 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-start">
                 <span className="min-w-0"><span className={`block ${i.status === 'new' ? 'font-semibold' : ''}`}>{i.name}</span><span className="block text-sm text-ink-3">{[from(i), i.organization].filter(Boolean).join(', ')}</span></span>
                 <span className="line-clamp-2 min-w-0 break-words text-ink-2">{i.message}</span>
                 <span className="flex items-center gap-3 md:flex-col md:items-end md:gap-1.5"><Chip tone={enquiryWords.tone(i.status)}>{enquiryWords.text(i.status, language)}</Chip><time dateTime={i.createdAt} className="text-xs text-ink-3">{ago(i.createdAt, language)}</time></span>

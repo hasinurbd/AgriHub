@@ -64,7 +64,7 @@ export default function DocsDiagram({ source, title, still = false }: { source: 
   if (!flow.nodes.length) return null;
   return (
     <figure className="my-7" aria-label={tr(`Diagram: ${title}`, `চিত্র: ${title}`)}>
-      <div className={`grid gap-x-10 gap-y-6 border border-line bg-surface p-4 sm:p-6 ${noted.length && !still ? 'lg:grid-cols-[minmax(0,1fr)_15rem]' : ''}`}>
+      <div className={`rounded-xl grid gap-x-10 gap-y-6 border border-line bg-surface p-4 sm:p-6 ${noted.length && !still ? 'lg:grid-cols-[minmax(0,1fr)_15rem]' : ''}`}>
         <div ref={box} className="min-w-0">
           {room > 0 && (
             <div className="relative mx-auto" style={{ width, height }}>
@@ -76,7 +76,7 @@ export default function DocsDiagram({ source, title, still = false }: { source: 
                 {[...links].sort((a, b) => Number(a.lit) - Number(b.lit)).map((l) => (
                   <g key={l.key} fill="none">
                     <path d={l.d} className={l.lit ? 'stroke-leaf' : 'stroke-ink-3/60'} strokeWidth={l.lit ? 1.75 : 1.25} strokeDasharray={l.e.dotted ? '4 4' : undefined} markerEnd={`url(#${tip}${l.lit ? 'b' : 'a'})`} />
-                    {l.lit && <path d={l.d} className="flow stroke-grain" strokeWidth={3} strokeLinecap="round" />}
+                    {l.lit && <path d={l.d} className="flow stroke-leaf" strokeWidth={3} strokeLinecap="round" />}
                   </g>
                 ))}
               </svg>
@@ -96,7 +96,7 @@ export default function DocsDiagram({ source, title, still = false }: { source: 
         </div>
         {!still && noted.length > 0 && chosen && (
           <figcaption aria-live="polite" className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <p className="display text-xl">{chosen.text}</p>
+            <p className="display text-lg">{chosen.text}</p>
             <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{chosen.note ?? tr('Nothing more is written about this step.', 'এই ধাপ নিয়ে আর কিছু লেখা নেই।')}</p>
           </figcaption>
         )}

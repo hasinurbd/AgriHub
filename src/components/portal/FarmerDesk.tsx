@@ -117,7 +117,7 @@ export default function FarmerDesk({ user, records }: { user: any; records: Reco
         user={user}
         run={run}
         busy={busy}
-        title={n ? <>{tr(`${n} ${n === 1 ? 'thing needs' : 'things need'} you`, `${formatNumber(n, 'bn')}টি কাজ`)} <em className="text-grain">{tr('today', 'আজ')}</em></> : <>{tr('All clear', 'আজ সব')} <em className="text-grain">{tr('for today', 'গোছানো')}</em></>}
+        title={n ? <>{tr(`${n} ${n === 1 ? 'thing needs' : 'things need'} you`, `${formatNumber(n, 'bn')}টি কাজ`)} {tr('today', 'আজ')}</> : <>{tr('All clear', 'আজ সব')} {tr('for today', 'গোছানো')}</>}
         tabs={[
           { id: 'today', label: tr('Today', 'আজ'), count: n, panel: today },
           { id: 'lots', label: tr('My lots', 'আমার লট'), count: live.length, panel: <Lots lots={lots} blocked={blocked} busy={busy} add={add} onEdit={setForm} save={saveLot} /> },
@@ -147,7 +147,7 @@ function Freshness({ lots }: { lots: OfflineProduct[] }) {
   const left = (l: OfflineProduct) => -(daysSince(l.expiryDate) ?? 0);
   return (
     <section className="mt-12" aria-labelledby="fresh-h">
-      <h2 id="fresh-h" className="display text-3xl">{tr('Time left to sell', 'বিক্রির সময় বাকি')}</h2>
+      <h2 id="fresh-h" className="display text-2xl">{tr('Time left to sell', 'বিক্রির সময় বাকি')}</h2>
       <ul className="mt-4 border-t border-line">
         {[...lots].sort((a, b) => left(a) - left(b)).slice(0, 6).map((l) => {
           const gone = daysSince(l.harvestDate) ?? 0, days = left(l), at = Math.max(0, Math.min(1, gone / Math.max(1, gone + days))), soon = days <= 3;
@@ -170,18 +170,18 @@ function MoneyFlow({ held, paid, due, counts }: { held: number; paid: number; du
   const total = held + paid + due;
   const rows = [
     { label: tr('Paid to you', 'আপনি পেয়েছেন'), v: paid, c: counts[2], tone: 'bg-leaf', say: tr('delivered', 'পৌঁছেছে') },
-    { label: tr('Held until delivery', 'পৌঁছানো পর্যন্ত আটকে'), v: held, c: counts[1], tone: 'bg-mustard', say: tr('on the way', 'চলছে') },
+    { label: tr('Held until delivery', 'পৌঁছানো পর্যন্ত আটকে'), v: held, c: counts[1], tone: 'bg-bright', say: tr('on the way', 'চলছে') },
     { label: tr('Not paid yet', 'এখনও দেওয়া হয়নি'), v: due, c: counts[0], tone: 'bg-ink-3', say: tr('payment to come', 'টাকা আসবে') }
   ];
   return (
     <section aria-labelledby="money-h">
-      <h2 id="money-h" className="display text-3xl">{tr('Your money', 'আপনার টাকা')}</h2>
+      <h2 id="money-h" className="display text-2xl">{tr('Your money', 'আপনার টাকা')}</h2>
       <div aria-hidden className="mt-5 flex h-3 gap-px bg-sunken">{total > 0 && rows.map((r) => r.v > 0 && <span key={r.label} className={`${r.tone} transition-[flex-grow] duration-700`} style={{ flexGrow: r.v / total }} />)}</div>
       <dl className="mt-3">
         {rows.map((r) => (
           <div key={r.label} className="flex items-baseline justify-between gap-4 border-b border-line py-3">
             <dt className="flex items-baseline gap-2.5"><span aria-hidden className={`size-2.5 shrink-0 ${r.tone}`} /><span>{r.label}<span className="block text-sm text-ink-3">{tr(`${r.c} ${r.c === 1 ? 'order' : 'orders'}, ${r.say}`, `${formatNumber(r.c, 'bn')}টি অর্ডার, ${r.say}`)}</span></span></dt>
-            <dd className="display shrink-0 text-2xl tabular-nums">{formatCurrency(Math.round(r.v), language)}</dd>
+            <dd className="display shrink-0 text-xl tabular-nums">{formatCurrency(Math.round(r.v), language)}</dd>
           </div>
         ))}
       </dl>
@@ -207,7 +207,7 @@ function Lots({ lots, blocked, busy, add, onEdit, save }: { lots: OfflineProduct
       </div>
       {archived.length > 0 && (
         <div className="mt-5 flex gap-2">
-          {[false, true].map((k) => <button key={String(k)} type="button" aria-pressed={old === k} onClick={() => setOld(k)} className={`min-h-11 border px-4 font-semibold ${old === k ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-2 hover:border-ink-3'}`}>{k ? tr('Taken off', 'সরানো') : tr('On sale', 'বিক্রিতে')} <span className="font-mono text-sm">{formatNumber(k ? archived.length : live.length, language)}</span></button>)}
+          {[false, true].map((k) => <button key={String(k)} type="button" aria-pressed={old === k} onClick={() => setOld(k)} className={`rounded-xl min-h-11 border px-4 font-semibold ${old === k ? 'border-leaf bg-leaf text-on-leaf' : 'border-line text-ink-2 hover:border-ink-3'}`}>{k ? tr('Taken off', 'সরানো') : tr('On sale', 'বিক্রিতে')} <span className="font-mono text-sm">{formatNumber(k ? archived.length : live.length, language)}</span></button>)}
         </div>
       )}
       {shown.length === 0 ? (
@@ -218,9 +218,9 @@ function Lots({ lots, blocked, busy, add, onEdit, save }: { lots: OfflineProduct
             const name = lotTitle(l.title, language), wait = busy === `lot-${l.id}`, open = unsent(l.id);
             return (
               <li key={l.id} className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line py-5 transition-opacity lg:grid-cols-[6rem_minmax(0,1fr)_10rem_10rem_auto] lg:items-center lg:gap-x-6 ${wait ? 'opacity-60' : ''}`}>
-                <div className="aspect-square overflow-hidden"><CropArt title={l.title} category={l.category} imageUrl={l.imageUrl} /></div>
+                <div className="rounded-xl aspect-square overflow-hidden"><CropArt title={l.title} category={l.category} imageUrl={l.imageUrl} /></div>
                 <div className="min-w-0">
-                  <h2 className="display text-xl leading-tight sm:text-2xl"><Link to={`/marketplace/${l.batchNumber}`} className="underline-offset-4 hover:underline">{name}</Link></h2>
+                  <h2 className="display text-lg leading-tight sm:text-xl"><Link to={`/marketplace/${l.batchNumber}`} className="underline-offset-4 hover:underline">{name}</Link></h2>
                   <p className="mt-1 break-all font-mono text-sm text-ink-3">{l.batchNumber}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
                     <span>{tr('Harvested', 'তোলা')} {formatDate(l.harvestDate, language, { year: false })}</span>{Number.isFinite(l.storageTempCelsius) && <span>{formatTemp(l.storageTempCelsius, language)}</span>}
@@ -263,7 +263,7 @@ function Editable({ blocked, label, caption, value, show, min, step, onSave }: {
     return (
       <button type="button" disabled={blocked} onClick={() => setText(String(value))} className="group min-h-11 justify-self-start text-left">
         <span className="block text-sm text-ink-3">{caption}</span>
-        <span className="display border-b border-dashed border-ink-3 text-xl tabular-nums group-hover:border-solid group-hover:border-grain group-hover:text-grain">{show}</span>
+        <span className="display border-b border-dashed border-ink-3 text-lg tabular-nums group-hover:border-solid group-hover:border-leaf group-hover:text-leaf">{show}</span>
         <span className="sr-only">, {label}. {tr('Change', 'বদলান')}</span>
       </button>
     );
@@ -272,9 +272,9 @@ function Editable({ blocked, label, caption, value, show, min, step, onSave }: {
     <form onSubmit={submit} noValidate className="max-lg:col-span-2" onKeyDown={(e) => e.key === 'Escape' && setText(null)}>
       <span className="block text-sm text-ink-3">{caption}</span>
       <span className="mt-1 flex">
-        <button type="button" aria-label={tr('Less', 'কম')} onClick={() => nudge(-step)} className="min-h-11 w-11 shrink-0 border border-r-0 border-ink-3 text-lg hover:bg-sunken">−</button>
+        <button type="button" aria-label={tr('Less', 'কম')} onClick={() => nudge(-step)} className="min-h-11 w-11 shrink-0 rounded-l-xl border border-r-0 border-line bg-surface text-lg hover:bg-sunken">−</button>
         <input autoFocus onFocus={(e) => e.target.select()} aria-label={label} aria-invalid={bad || undefined} value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" className="agri-input min-w-0 rounded-none! px-1! text-center font-mono" />
-        <button type="button" aria-label={tr('More', 'বেশি')} onClick={() => nudge(step)} className="min-h-11 w-11 shrink-0 border border-l-0 border-ink-3 text-lg hover:bg-sunken">+</button>
+        <button type="button" aria-label={tr('More', 'বেশি')} onClick={() => nudge(step)} className="min-h-11 w-11 shrink-0 rounded-r-xl border border-l-0 border-line bg-surface text-lg hover:bg-sunken">+</button>
       </span>
       {bad && <p role="alert" className="mt-1 text-sm text-chili">{min > 0 ? tr('Above zero, please.', 'শূন্যের বেশি দিন।') : tr('Enter a number.', 'সংখ্যা লিখুন।')}</p>}
       <span className="mt-1 flex gap-1"><button type="submit" disabled={bad} className="agri-btn agri-btn-primary agri-btn-sm min-h-11! flex-1">{tr('Save', 'রাখুন')}</button><button type="button" onClick={() => setText(null)} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11!">{tr('Cancel', 'বাদ')}</button></span>
@@ -295,7 +295,7 @@ function Orders({ orders, step, money }: { orders: Mine[]; step: (o: Mine) => Re
           <li key={order.id} className="grid gap-x-10 gap-y-5 border-b border-line py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-ink-3"><span className="font-mono">{order.orderNumber}</span><span>{formatDate(order.createdAt, language)}</span></p>
-              <h2 className="display mt-1 text-2xl">{personText(order.buyerName, language)}</h2>
+              <h2 className="display mt-1 text-xl">{personText(order.buyerName, language)}</h2>
               <ul className="mt-2">{o.lines.map((l) => <li key={l.batch} className="flex items-baseline justify-between gap-4 py-1"><span>{lotTitle(l.title, language)}, <span className="text-ink-2">{formatQuantity(l.quantity, l.unit, language)}</span></span><span className="shrink-0 font-mono text-sm">{money(l.total)}</span></li>)}</ul>
               {o.shared && <p className="mt-1 text-sm text-ink-3">{tr('This order also has goods from other growers.', 'এই অর্ডারে অন্য চাষির পণ্যও আছে।')}</p>}
               {order.deliveryAddress && <p className="mt-2 text-ink-2">{tr('Goes to', 'যাবে')} {order.deliveryAddress}</p>}

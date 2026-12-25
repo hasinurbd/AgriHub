@@ -15,11 +15,9 @@
     "check": "tsc --noEmit && vitest run src && vite build"
   },
   "dependencies": {
-    "@fontsource-variable/anek-bangla": "^5.3.1",
-    "@fontsource-variable/anek-latin": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/tiro-bangla": "^5.3.1",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",

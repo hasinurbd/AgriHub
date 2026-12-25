@@ -5,7 +5,7 @@ import { open, prefs, sideways, watch } from './helpers';
 const PUBLIC = [
   '/', '/marketplace', '/marketplace/BATCH-2026-VEG-105', '/track', '/track/AGRI-ORD-2026-081', '/how-it-works',
   '/network', '/contact', '/docs', '/login', '/register', '/forgot-password', '/farmer', '/buyer', '/logistics',
-  '/portal', '/admin/login', '/nothing-here'
+  '/portal', '/credits', '/admin/login', '/nothing-here'
 ];
 
 for (const path of PUBLIC) {
@@ -54,4 +54,34 @@ test('every internal link leads to a real page', async ({ page }) => {
   }
   expect(seen.size).toBeGreaterThan(10);
   expect(problems()).toEqual([]);
+});
+
+test('the login page signs nobody in by name', async ({ page }) => {
+  await prefs(page);
+  await open(page, '/login');
+  await expect(page.getByText(/Tariq|Rafiqul/)).toHaveCount(0);
+  // Only a button that says so opens a sample account.
+  await expect(page.getByRole('button', { name: /Try it as a/ })).toHaveCount(3);
+  for (const role of ['Farmer', 'Buyer', 'Carrier']) await page.getByRole('heading', { name: role }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('form').getByRole('button', { name: 'Sign in' })).toBeVisible();
+});
+
+test('home search leads to the crop, and every picture loads', async ({ page }) => {
+  await prefs(page);
+  await open(page, '/');
+  await page.getByRole('combobox').first().fill('guava');
+  await page.getByRole('option').first().click();
+  await expect(page).toHaveURL(/\/marketplace/);
+  await expect(page.getByRole('heading', { name: /guava/i }).first()).toBeVisible();
+
+  for (const path of ['/', '/marketplace', '/credits']) {
+    await open(page, path);
+    const broken = await page.evaluate(async () => {
+      const urls = [...document.querySelectorAll('img')].flatMap((i) => [i.src, ...i.srcset.split(',').map((s) => s.trim().split(' ')[0])]).filter(Boolean);
+      const checked = await Promise.all([...new Set(urls)].map(async (u) => ((await fetch(u)).headers.get('content-type')?.startsWith('image/') ? '' : u)));
+      return checked.filter(Boolean);
+    });
+    expect(broken, path).toEqual([]);
+  }
 });

@@ -37,7 +37,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     return (
       <main role="alert" className="flex min-h-dvh flex-col justify-between overflow-hidden bg-canvas text-ink">
         <div className="mx-auto w-full max-w-4xl px-4 pt-16 sm:px-6 lg:pt-28">
-          <h1 className="display text-balance text-[clamp(2.6rem,7vw,5rem)]">{tr('This page', 'এই পাতাটি')} <em className="text-grain">{tr('stopped working.', 'থেমে গেছে।')}</em></h1>
+          <h1 className="display text-balance text-3xl sm:text-5xl">{tr('This page', 'এই পাতাটি')} {tr('stopped working.', 'থেমে গেছে।')}</h1>
           <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">
             {tr('Your account, cart and orders are still saved. Reloading usually fixes it. If it stops again, go to the home page and take another way in.', 'আপনার অ্যাকাউন্ট, কার্ট ও অর্ডার ঠিকই আছে। আবার লোড করলে সাধারণত ঠিক হয়ে যায়। আবার থেমে গেলে হোম থেকে অন্য পথে ঢুকুন।')}
           </p>

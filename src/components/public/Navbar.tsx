@@ -12,14 +12,14 @@ export function portalPathFor(role?: string): string {
   return role === 'admin' ? '/admin/dashboard' : role === 'farmer' ? '/farmer' : role === 'supplier' ? '/logistics' : '/buyer';
 }
 
-const icon = 'grid size-11 place-items-center text-ink-2 transition-colors hover:bg-sunken hover:text-ink';
+const icon = 'rounded-xl grid size-11 place-items-center text-ink-2 transition-colors hover:bg-sunken hover:text-ink';
 
 export function LanguageSwitch() {
   const { language, setLanguage, tr } = useLanguage();
   return (
     <div className="flex text-sm font-semibold" role="group" aria-label={tr('Language', 'ভাষা')}>
       {(['en', 'bn'] as const).map((l) => (
-        <button key={l} type="button" lang={l} onClick={() => setLanguage(l)} aria-pressed={language === l} className={`min-h-11 px-2 underline-offset-8 transition-colors ${language === l ? 'text-ink underline decoration-grain decoration-2' : 'text-ink-3 hover:text-ink'}`}>
+        <button key={l} type="button" lang={l} onClick={() => setLanguage(l)} aria-pressed={language === l} className={`min-h-11 px-2 underline-offset-8 transition-colors ${language === l ? 'text-leaf underline decoration-bright decoration-2' : 'text-ink-3 hover:text-ink'}`}>
           {l === 'en' ? 'EN' : 'বাংলা'}
         </button>
       ))}
@@ -77,7 +77,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="shrink-0 text-ink" aria-label={tr('AgriHub, home', 'অ্যাগ্রিহাব, হোম')}>
           <Logo size={32} />
@@ -85,7 +85,7 @@ export default function Navbar() {
 
         <nav aria-label={tr('Main', 'প্রধান')} className="hidden items-center lg:flex">
           {links.map(([to, label]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-16 items-center px-3.5 text-[15px] font-medium transition-colors after:absolute after:inset-x-3.5 after:bottom-0 after:h-[2px] after:origin-left after:bg-grain after:transition-transform after:duration-300 ${isActive ? 'text-ink after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
+            <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-16 items-center px-3.5 text-[15px] font-semibold transition-colors after:absolute after:inset-x-3.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:origin-left after:bg-leaf after:transition-transform after:duration-300 ${isActive ? 'text-leaf after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
               {label}
             </NavLink>
           ))}
@@ -96,25 +96,25 @@ export default function Navbar() {
           <div className="hidden sm:block"><ThemeButton /></div>
           <button type="button" onClick={openCartDrawer} className={`relative ${icon}`} aria-label={`${tr('Open cart', 'কার্ট খুলুন')} (${cartCount})`}>
             <ShoppingCart className="size-[18px]" strokeWidth={1.6} />
-            {cartCount > 0 && <span key={cartCount} className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-mustard px-1 text-[11px] font-bold text-night">{cartCount}</span>}
+            {cartCount > 0 && <span key={cartCount} className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-leaf px-1 text-[11px] font-bold text-on-leaf">{cartCount}</span>}
           </button>
 
           {currentUser ? (
             <div className="relative ml-1 hidden lg:block" ref={accountRef}>
-              <button type="button" onClick={() => setAccount(!account)} aria-expanded={account} aria-haspopup="menu" className="flex min-h-11 items-center gap-2 px-2 text-left hover:bg-sunken">
+              <button type="button" onClick={() => setAccount(!account)} aria-expanded={account} aria-haspopup="menu" className="rounded-lg flex min-h-11 items-center gap-2 px-2 text-left hover:bg-sunken">
                 <span className="grid size-8 place-items-center rounded-full bg-leaf text-sm font-semibold text-on-leaf">{currentUser.full_name?.charAt(0) || 'A'}</span>
                 <span className="max-w-[9rem] truncate text-sm font-semibold">{currentUser.full_name}</span>
                 <ChevronDown className="size-4 text-ink-3" strokeWidth={1.75} />
               </button>
               {account && (
-                <div role="menu" className="absolute right-0 mt-1 w-64 border border-line bg-surface p-1.5 shadow-lg">
+                <div role="menu" className="rounded-xl absolute right-0 mt-1 w-64 border border-line bg-surface p-1.5 shadow-xl">
                   <div className="px-3 py-2">
                     <p className="font-semibold">{currentUser.full_name}</p>
                     <p className="truncate text-sm text-ink-3">{currentUser.email}</p>
                     <p className="text-sm capitalize text-leaf">{translateRole(currentUser.role, language)}</p>
                   </div>
-                  <Link role="menuitem" to={portal} className="flex min-h-11 items-center gap-2.5 px-3 text-sm font-semibold hover:bg-sunken"><LayoutDashboard className="size-4" strokeWidth={1.75} />{tr('My workspace', 'আমার ওয়ার্কস্পেস')}</Link>
-                  <button role="menuitem" type="button" onClick={signOut} className="flex min-h-11 w-full items-center gap-2.5 px-3 text-sm font-semibold text-chili hover:bg-chili-soft"><LogOut className="size-4" strokeWidth={1.75} />{tr('Sign out', 'সাইন আউট')}</button>
+                  <Link role="menuitem" to={portal} className="rounded-lg flex min-h-11 items-center gap-2.5 px-3 text-sm font-semibold hover:bg-sunken"><LayoutDashboard className="size-4" strokeWidth={1.75} />{tr('My workspace', 'আমার ওয়ার্কস্পেস')}</Link>
+                  <button role="menuitem" type="button" onClick={signOut} className="rounded-lg flex min-h-11 w-full items-center gap-2.5 px-3 text-sm font-semibold text-chili hover:bg-chili-soft"><LogOut className="size-4" strokeWidth={1.75} />{tr('Sign out', 'সাইন আউট')}</button>
                 </div>
               )}
             </div>
@@ -129,12 +129,12 @@ export default function Navbar() {
       </div>
 
       {menu && (
-        <div id="mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-canvas px-4 pb-6 lg:hidden">
+        <div id="mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-6 lg:hidden">
           <nav aria-label={tr('Mobile', 'মোবাইল')} className="divide-y divide-line">
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => `display flex min-h-14 items-center text-2xl ${isActive ? 'text-grain' : ''}`}>{label}</NavLink>
+              <NavLink key={to} to={to} className={({ isActive }) => `display flex min-h-14 items-center text-xl ${isActive ? 'text-leaf' : ''}`}>{label}</NavLink>
             ))}
-            {currentUser && <Link to={portal} className="display flex min-h-14 items-center text-2xl">{tr('My workspace', 'আমার ওয়ার্কস্পেস')}</Link>}
+            {currentUser && <Link to={portal} className="display flex min-h-14 items-center text-xl">{tr('My workspace', 'আমার ওয়ার্কস্পেস')}</Link>}
           </nav>
           <div className="mt-4 flex items-center justify-between sm:hidden"><LanguageSwitch /><ThemeButton /></div>
           {currentUser ? (

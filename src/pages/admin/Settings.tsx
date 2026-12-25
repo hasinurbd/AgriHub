@@ -48,7 +48,7 @@ export default function Settings() {
 
 function Section({ id, title, about, children }: { id: string; title: string; about?: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-20 gap-x-8 gap-y-4 border border-line bg-surface p-4 sm:p-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <section id={id} aria-labelledby={`${id}-h`} className="rounded-xl grid scroll-mt-20 gap-x-8 gap-y-4 border border-line bg-surface p-4 sm:p-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
       <div><h2 id={`${id}-h`} className="text-lg font-semibold">{title}</h2>{about && <p className="mt-1 text-sm text-ink-3">{about}</p>}</div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -59,8 +59,8 @@ function Pick<K extends string>({ label, value, items, onPick }: { label: string
   return (
     <div>
       <p className="mb-1.5 text-sm font-semibold">{label}</p>
-      <div role="group" aria-label={label} className="inline-flex border border-line">
-        {items.map(([k, text]) => <button key={k} type="button" aria-pressed={value === k} onClick={(e) => value !== k && onPick(k, e)} className={`min-h-11 px-5 text-sm transition-colors ${value === k ? 'bg-ink font-semibold text-canvas' : 'text-ink-2 hover:bg-sunken'}`}>{text}</button>)}
+      <div role="group" aria-label={label} className="rounded-xl inline-flex border border-line">
+        {items.map(([k, text]) => <button key={k} type="button" aria-pressed={value === k} onClick={(e) => value !== k && onPick(k, e)} className={`rounded-lg min-h-11 px-5 text-sm transition-colors ${value === k ? 'bg-leaf font-semibold text-on-leaf' : 'text-ink-2 hover:bg-sunken'}`}>{text}</button>)}
       </div>
     </div>
   );
@@ -95,13 +95,13 @@ function Limits() {
     <div className="space-y-7">
       <div className={row}>
         <label htmlFor="warm" className="text-sm font-semibold">{tr('A load is warm above its target by', 'লক্ষ্যের চেয়ে এতটা বেশি হলে চালান গরম')}</label>
-        <output htmlFor="warm" className="display text-3xl">{formatNumber(settings.warmMargin, language)}°C</output>
+        <output htmlFor="warm" className="display text-2xl">{formatNumber(settings.warmMargin, language)}°C</output>
         <input id="warm" type="range" min={0.5} max={8} step={0.5} value={settings.warmMargin} onChange={(e) => set({ ...settings, warmMargin: Number(e.target.value) })} aria-valuetext={`${settings.warmMargin}°C`} className="col-span-2 h-11 w-full accent-leaf" />
         <p className="col-span-2 text-sm text-ink-3">{warm ? tr(`${warm} ${warm === 1 ? 'load counts' : 'loads count'} as warm right now.`, `এই মুহূর্তে ${formatNumber(warm, 'bn')}টি চালান গরম হিসেবে ধরা হচ্ছে।`) : tr('No load counts as warm right now.', 'এই মুহূর্তে কোনো চালান গরম নয়।')}</p>
       </div>
       <div className={row}>
         <label htmlFor="low" className="text-sm font-semibold">{tr('A lot is low at', 'এতটা বা কম থাকলে লট “কম আছে”')}</label>
-        <output htmlFor="low" className="display text-3xl">{formatNumber(settings.lowStock, language)}</output>
+        <output htmlFor="low" className="display text-2xl">{formatNumber(settings.lowStock, language)}</output>
         <input id="low" type="range" min={0} max={2000} step={20} value={settings.lowStock} onChange={(e) => set({ ...settings, lowStock: Number(e.target.value) })} className="col-span-2 h-11 w-full accent-leaf" />
         <p className="col-span-2 text-sm text-ink-3">{tr(`${low} ${low === 1 ? 'lot is' : 'lots are'} low right now. The figure is in each lot’s own unit.`, `এখন ${formatNumber(low, 'bn')}টি লট কম আছে। হিসাব প্রতিটি লটের নিজের এককে।`)}</p>
       </div>

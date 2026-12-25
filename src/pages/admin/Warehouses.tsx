@@ -46,7 +46,7 @@ export default function Warehouses() {
       </Head>
       <div className="mb-3 flex"><SearchBox value={q} onChange={setQ} label={tr('Name, code, place or manager', 'নাম, কোড, স্থান বা ব্যবস্থাপক')} /></div>
       {rows.length ? (
-        <ul className="divide-y divide-line border border-line bg-surface">
+        <ul className="rounded-xl divide-y divide-line border border-line bg-surface">
           {rows.map((w) => {
             const full = fullness(w);
             const loads = loadsAt(desk, w);
@@ -58,7 +58,7 @@ export default function Warehouses() {
                   <p className="font-mono text-xs text-ink-3">{w.code}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="flex items-baseline justify-between gap-3 text-sm"><span>{t(w.occupiedTons)} <span className="text-ink-3">{tr('of', '/')} {t(w.capacityTons)}</span></span><span className="display text-2xl">{formatNumber(Math.round(full), language)}%</span></p>
+                  <p className="flex items-baseline justify-between gap-3 text-sm"><span>{t(w.occupiedTons)} <span className="text-ink-3">{tr('of', '/')} {t(w.capacityTons)}</span></span><span className="display text-xl">{formatNumber(Math.round(full), language)}%</span></p>
                   <div className="mt-2"><Meter value={full} tone={full >= 95 ? 'chili' : full >= 80 ? 'grain' : 'leaf'} label={tr(`${w.name}: how full`, `${placeText(w.name, 'bn')}: কতটা ভরা`)} /></div>
                 </div>
                 <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">

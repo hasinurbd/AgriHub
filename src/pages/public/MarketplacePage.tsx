@@ -8,7 +8,6 @@ import { useCart } from '../../context/CartContext';
 import { useConsoleSettings } from '../../lib/consoleSettings';
 import { matching, NO_FILTERS, readFilters, sorted, writeFilters, type Filters, type Sort } from '../../components/market/filters';
 import DistrictMap from '../../components/market/DistrictMap';
-import HarvestTape from '../../components/market/HarvestTape';
 import Ledger from '../../components/market/Ledger';
 import LotCard from '../../components/market/LotCard';
 import PriceRange from '../../components/market/PriceRange';
@@ -76,7 +75,6 @@ export default function MarketplacePage() {
   const shownFilters = useDeferredValue(filters);
   const list = useMemo(() => sorted(matching(lots ?? [], shownFilters), shownFilters.sort), [lots, shownFilters]);
   const base = useMemo(() => matching(lots ?? [], shownFilters, 'category'), [lots, shownFilters]);
-  const forTape = useMemo(() => matching(lots ?? [], shownFilters, 'fresh'), [lots, shownFilters]);
   const forPrice = useMemo(() => (lots ?? []).filter((l) => l.quantityAvailable > 0), [lots]);
   const districts = useMemo(() => {
     const by = new Map<string, number>();
@@ -89,7 +87,7 @@ export default function MarketplacePage() {
   const selling = useMemo(() => (lots ?? []).filter((l) => l.quantityAvailable > 0), [lots]);
   const farms = useMemo(() => new Set(selling.map((l) => farmOf(l.farmerName, 'en').farm || l.farmerName)).size, [selling]);
 
-  /* Two-way hover: a card lights its district and its day; a district lights its cards. */
+  /* Two-way hover: a card lights its district; a district lights its cards. */
   const [hotLot, setHotLot] = useState<number | null>(null);
   const [hotDistrict, setHotDistrict] = useState<string | null>(null);
   const lit = (lot: ProductItem) => lot.id === hotLot || (hotDistrict !== null && districtOf(lot.farmLocation) === hotDistrict);
@@ -147,18 +145,26 @@ export default function MarketplacePage() {
         </label>
       </div>
 
-      <div role="group" aria-label={tr('Category', 'ধরন')} className="border-t border-ink">
+      <div role="group" aria-label={tr('Category', 'ধরন')} className="border-t border-line">
         {[{ id: 0, name: '' }, ...categories].map((c) => {
           const on = c.name ? c === category : !filters.category;
           const count = c.name ? base.filter((l) => l.category.toLowerCase() === c.name.toLowerCase()).length : base.length;
           return (
-            <button key={c.id} type="button" aria-pressed={on} onClick={() => set({ category: c.name })} className={`flex min-h-11 w-full items-center justify-between gap-3 border-b border-line pr-2 text-left text-[15px] transition-[padding,background-color] duration-200 hover:bg-sunken hover:pl-3 ${on ? 'bg-leaf-soft pl-3 font-semibold text-leaf' : ''}`}>
+            <button key={c.id} type="button" aria-pressed={on} onClick={() => set({ category: c.name })} className={`rounded-lg flex min-h-11 w-full items-center justify-between gap-3 border-b border-line pr-2 text-left text-[15px] transition-[padding,background-color] duration-200 hover:bg-sunken hover:pl-3 ${on ? 'bg-leaf-soft pl-3 font-semibold text-leaf' : ''}`}>
               <span>{c.name ? translateCategoryName(c.name, language) : tr('Everything', 'সব পণ্য')}</span>
               <span className="font-mono text-sm tabular-nums">{n(count)}</span>
             </button>
           );
         })}
       </div>
+
+      <label className="block text-[15px]">
+        <span className="mb-1.5 block font-semibold">{tr('Harvested', 'কবে তোলা')}</span>
+        <select value={filters.fresh ?? ''} onChange={(e) => set({ fresh: e.target.value ? Number(e.target.value) : null })} className="agri-input">
+          <option value="">{tr('Any time', 'যেকোনো সময়')}</option>
+          {[...new Set([1, 3, 7, 14, ...(filters.fresh === null ? [] : [filters.fresh])])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d === 0 ? tr('Today', 'আজ') : d === 1 ? tr('Since yesterday', 'গতকাল থেকে') : tr(`In the last ${d} days`, `গত ${n(d)} দিনে`)}</option>)}
+        </select>
+      </label>
 
       <PriceRange lots={forPrice} min={filters.min} max={filters.max} onChange={(min, max) => slide({ min, max })} />
 
@@ -171,14 +177,14 @@ export default function MarketplacePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-      <header className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1fr_22rem]">
-        <h1 className="display text-balance text-[clamp(2.6rem,6.6vw,5.2rem)]">
-          {language === 'bn' ? <>মাঠ থেকে আসা <em className="text-leaf">প্রতিটি লট</em></> : <>Every lot, by the day it <em className="text-leaf">left the field</em></>}
+      <header>
+        <h1 className="display text-balance text-3xl sm:text-5xl">
+          {tr('The market', 'বাজার')}
         </h1>
-        <p className="pb-1 text-[1.05rem] leading-relaxed text-ink-2">
+        <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-ink-2">
           {lots
-            ? tr(`${selling.length} lots from ${farms} farms. Each farm sets its own price, and every lot keeps its batch number to your door.`, `${n(farms)}টি খামারের ${n(selling.length)}টি লট। দাম ঠিক করে খামার নিজেই, আর ব্যাচ নম্বর থাকে আপনার দরজা পর্যন্ত।`)
-            : tr('Each farm sets its own price, and every lot keeps its batch number to your door.', 'দাম ঠিক করে খামার নিজেই, আর ব্যাচ নম্বর থাকে আপনার দরজা পর্যন্ত।')}
+            ? tr(`${selling.length} lots from ${farms} farms. Each farm sets its own price.`, `${n(farms)}টি খামারের ${n(selling.length)}টি লট। দাম ঠিক করে খামার নিজেই।`)
+            : tr('Each farm sets its own price.', 'দাম ঠিক করে খামার নিজেই।')}
         </p>
       </header>
 
@@ -188,8 +194,6 @@ export default function MarketplacePage() {
         <Loading />
       ) : (
         <>
-          <div className="mt-10 border-t border-line pt-5"><HarvestTape lots={forTape} fresh={filters.fresh} hot={hotLot} onHot={setHotLot} onFresh={(fresh) => slide({ fresh })} /></div>
-
           <div className="mt-10 grid gap-x-10 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
             {desktop && <aside aria-label={tr('Filters', 'ফিল্টার')} className="sticky top-20 max-h-[calc(100dvh-6rem)] self-start overflow-y-auto overscroll-contain pb-4 pr-1">{controls}</aside>}
 
@@ -199,7 +203,7 @@ export default function MarketplacePage() {
                   <span className="sr-only">{tr('Search the market', 'বাজারে খুঁজুন')}</span>
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-ink-3" strokeWidth={1.75} aria-hidden />
                   <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} enterKeyHint="search" placeholder={tr('Crop, farm, district or batch', 'ফসল, খামার, জেলা বা ব্যাচ')} className="agri-input pl-10! [&::-webkit-search-cancel-button]:hidden" />
-                  {typed && <button type="button" onClick={() => setTyped('')} aria-label={tr('Clear the search', 'খোঁজা মুছুন')} className="absolute right-0 top-0 grid size-11 place-items-center text-ink-3 hover:text-ink"><X className="size-4" strokeWidth={1.75} /></button>}
+                  {typed && <button type="button" onClick={() => setTyped('')} aria-label={tr('Clear the search', 'খোঁজা মুছুন')} className="rounded-xl absolute right-0 top-0 grid size-11 place-items-center text-ink-3 hover:text-ink"><X className="size-4" strokeWidth={1.75} /></button>}
                 </label>
                 {!desktop && <button type="button" onClick={() => setSheet(true)} className="agri-btn agri-btn-secondary"><SlidersHorizontal className="size-4" strokeWidth={1.75} />{tr('Filters', 'ফিল্টার')}{chips.length > 0 && ` (${n(chips.length)})`}</button>}
                 <label className="min-w-0 flex-1 sm:flex-none">
@@ -208,9 +212,9 @@ export default function MarketplacePage() {
                     {(Object.keys(sorts) as Sort[]).map((s) => <option key={s} value={s}>{sorts[s]}</option>)}
                   </select>
                 </label>
-                <div role="group" aria-label={tr('View', 'দেখার ধরন')} className="flex border border-ink/35">
+                <div role="group" aria-label={tr('View', 'দেখার ধরন')} className="rounded-xl flex border border-line bg-surface">
                   {([['grid', LayoutGrid, tr('Cards', 'কার্ড')], ['ledger', Rows3, tr('Table', 'তালিকা')]] as const).map(([v, Icon, label]) => (
-                    <button key={v} type="button" aria-pressed={filters.view === v} aria-label={label} title={label} onClick={() => set({ view: v })} className={`grid size-[42px] place-items-center ${filters.view === v ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-sunken'}`}><Icon className="size-[18px]" strokeWidth={1.75} /></button>
+                    <button key={v} type="button" aria-pressed={filters.view === v} aria-label={label} title={label} onClick={() => set({ view: v })} className={`rounded-lg grid size-[42px] place-items-center ${filters.view === v ? 'bg-leaf text-on-leaf' : 'text-ink-2 hover:bg-sunken'}`}><Icon className="size-[18px]" strokeWidth={1.75} /></button>
                   ))}
                 </div>
               </div>
@@ -218,7 +222,7 @@ export default function MarketplacePage() {
               <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2">
                 <p role="status" className="mr-2 text-[15px] font-semibold tabular-nums">{list.length === 1 ? tr('1 lot', '১টি লট') : tr(`${list.length} lots`, `${n(list.length)}টি লট`)}</p>
                 {chips.map(([label, off]) => (
-                  <button key={label} type="button" onClick={() => { if ('q' in off) setTyped(''); set(off); }} aria-label={tr(`Remove filter: ${label}`, `ফিল্টার সরান: ${label}`)} className="group/chip relative inline-flex h-8 max-w-60 items-center gap-1.5 bg-leaf-soft px-2.5 text-sm font-semibold text-leaf after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-leaf hover:text-on-leaf"><span className="truncate">{label}</span><X className="size-3.5 shrink-0" strokeWidth={2} /></button>
+                  <button key={label} type="button" onClick={() => { if ('q' in off) setTyped(''); set(off); }} aria-label={tr(`Remove filter: ${label}`, `ফিল্টার সরান: ${label}`)} className="rounded-lg group/chip relative inline-flex h-8 max-w-60 items-center gap-1.5 bg-leaf-soft px-2.5 text-sm font-semibold text-leaf after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-leaf hover:text-on-leaf"><span className="truncate">{label}</span><X className="size-3.5 shrink-0" strokeWidth={2} /></button>
                 ))}
                 {chips.length > 0 && <button type="button" onClick={clear} className="min-h-11 px-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">{tr('Clear all', 'সব মুছুন')}</button>}
                 {refreshing && <span className="ml-auto text-sm text-ink-3">{tr('Checking for new lots…', 'নতুন লট দেখা হচ্ছে…')}</span>}
@@ -265,11 +269,10 @@ function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean)
 function Loading() {
   const { tr } = useLanguage();
   return (
-    <div role="status" className="mt-10 border-t border-line pt-5">
+    <div role="status" className="mt-10">
       <span className="sr-only">{tr('Opening the market…', 'বাজার খোলা হচ্ছে…')}</span>
       <div aria-hidden className="animate-pulse motion-reduce:animate-none">
-        <div className="h-32 bg-sunken" />
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:ml-[20rem] xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-96 bg-sunken" />)}</div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:ml-[20rem] xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-96 rounded-2xl bg-sunken" />)}</div>
       </div>
     </div>
   );

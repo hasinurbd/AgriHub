@@ -76,7 +76,7 @@ function wordsOf(lot: ProductItem): string {
   return w;
 }
 
-export type Facet = 'category' | 'district' | 'price' | 'fresh';
+export type Facet = 'category' | 'district' | 'price';
 
 /** Lots that pass every filter; `except` leaves one out, for the counts beside its own control. */
 export function matching(lots: ProductItem[], f: Filters, except?: Facet): ProductItem[] {
@@ -87,7 +87,7 @@ export function matching(lots: ProductItem[], f: Filters, except?: Facet): Produ
     if (except !== 'category' && !inCategory(lot, f.category)) return false;
     if (except !== 'district' && f.district && districtOf(lot.farmLocation) !== f.district) return false;
     if (except !== 'price' && ((f.min !== null && lot.unitPrice < f.min) || (f.max !== null && lot.unitPrice > f.max))) return false;
-    if (except !== 'fresh' && f.fresh !== null && (ageOf(lot) ?? Infinity) > f.fresh) return false;
+    if (f.fresh !== null && (ageOf(lot) ?? Infinity) > f.fresh) return false;
     return terms.every((t) => wordsOf(lot).includes(t));
   });
 }

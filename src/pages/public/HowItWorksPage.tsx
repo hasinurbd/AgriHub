@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -36,13 +36,13 @@ export default function HowItWorksPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24" aria-labelledby="faq-h">
         <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <h2 id="faq-h" className="display text-balance text-[clamp(2.2rem,4.4vw,3.4rem)]">{tr('Questions people ask', 'যা অনেকে জানতে চান')}</h2>
+          <h2 id="faq-h" className="display text-balance text-2xl sm:text-4xl">{tr('Questions people ask', 'যা অনেকে জানতে চান')}</h2>
           <div className="border-t border-line">
             {faqs.map(([q, a], i) => (
               <details key={i} name="faq" open={i === 0} className="group border-b border-line">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span aria-hidden className="relative size-4 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-[2px] before:-translate-y-1/2 before:bg-grain after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:bg-grain after:transition-transform group-open:after:scale-y-0" />
+                  <span aria-hidden className="relative size-4 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-[2px] before:-translate-y-1/2 before:bg-leaf after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:bg-leaf after:transition-transform group-open:after:scale-y-0" />
                 </summary>
                 <p className="max-w-2xl pb-6 leading-relaxed text-ink-2">{a}</p>
               </details>
@@ -51,23 +51,23 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      <section data-theme="dark" className="bg-canvas text-ink" aria-labelledby="next-h">
+      <section className="bg-canvas text-ink" aria-labelledby="next-h">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <h2 id="next-h" className="display text-[clamp(2.2rem,4.4vw,3.4rem)]">{tr('Your first step', 'আপনার প্রথম কাজ')}</h2>
+          <h2 id="next-h" className="display text-2xl sm:text-4xl">{tr('Your first step', 'আপনার প্রথম কাজ')}</h2>
           <ul className="mt-8 border-t border-line">
             {([
               ['farmer', tr('I grow', 'আমি ফলাই'), tr('Open an account and add one lot: crop, kilos, price and harvest date.', 'অ্যাকাউন্ট খুলে একটি লট দিন: ফসল, পরিমাণ, দাম ও তোলার তারিখ।'), '/register?role=farmer', tr('Join as a grower', 'চাষি হিসেবে যোগ দিন')],
               ['buyer', tr('I buy', 'আমি কিনি'), tr('Look through the market. You only need an account when you order.', 'আগে বাজার ঘুরে দেখুন। অ্যাকাউন্ট লাগবে অর্ডারের সময়।'), '/marketplace', tr('Open the market', 'বাজার খুলুন')],
               ['supplier', tr('I drive', 'আমি পরিবহন করি'), tr('Register your company, then take the runs growers book with you.', 'প্রতিষ্ঠান নিবন্ধন করুন, তারপর চাষিরা যে ট্রিপ বুক করেন তা চালান।'), '/register?role=supplier', tr('Join as a carrier', 'পরিবহনকারী হিসেবে যোগ দিন')]
             ] as const).map(([k, who, say, to, go]) => (
-              <li key={k} className="grid items-center gap-x-10 gap-y-3 border-b border-line py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
-                <span className="display text-3xl text-mustard">{who}</span>
+              <li key={k} className="grid items-center gap-x-10 gap-y-3 border-b border-line py-6 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
+                <span className="display text-2xl text-leaf">{who}</span>
                 <span className="text-[1.05rem] text-ink-2">{say}</span>
                 <Link to={to} className={`agri-btn ${k === 'buyer' ? 'agri-btn-accent' : 'agri-btn-secondary'} justify-self-start`}>{go}</Link>
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-ink-2">{tr('Something else on your mind?', 'অন্য কিছু জানতে চান?')} <Link to="/contact" className="font-semibold text-mustard underline underline-offset-4">{tr('Write to us', 'আমাদের লিখুন')}</Link></p>
+          <p className="mt-6 text-ink-2">{tr('Something else on your mind?', 'অন্য কিছু জানতে চান?')} <Link to="/contact" className="font-semibold text-leaf underline underline-offset-4">{tr('Write to us', 'আমাদের লিখুন')}</Link></p>
         </div>
       </section>
     </div>
@@ -78,38 +78,15 @@ function Walkthrough() {
   const { language, tr } = useLanguage();
   const bn = language === 'bn', warm = formatNumber(readSettings().warmMargin, language);
   const reduce = useReducedMotion();
-  const tall = useMedia('(min-height: 740px)');
   const wide = useMedia('(min-width: 1024px)');
-  const scrolls = !reduce && tall;
   const [stage, setStage] = useState(0);
-  const host = useRef<HTMLElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  useEffect(() => {
-    if (!scrolls) return;
-    const on = () => {
-      const el = host.current!, room = el.offsetHeight - window.innerHeight;
-      setStage(Math.max(0, Math.min(3, Math.floor(((-el.getBoundingClientRect().top + 64) / room) * 4))));
-    };
-    on();
-    window.addEventListener('scroll', on, { passive: true });
-    window.addEventListener('resize', on);
-    return () => {
-      window.removeEventListener('scroll', on);
-      window.removeEventListener('resize', on);
-    };
-  }, [scrolls]);
-
-  const go = (i: number) => {
-    if (!scrolls) return setStage(i);
-    const el = host.current!, room = el.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: el.offsetTop - 64 + (room * (i + 0.5)) / 4, behavior: 'smooth' });
-  };
   const onKey = (e: KeyboardEvent) => {
     const to = e.key === 'ArrowRight' ? Math.min(3, stage + 1) : e.key === 'ArrowLeft' ? Math.max(0, stage - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 3 : -1;
     if (to < 0) return;
     e.preventDefault();
-    go(to);
+    setStage(to);
     tabs.current[to]?.focus({ preventScroll: true });
   };
 
@@ -140,7 +117,7 @@ function Walkthrough() {
       title: [tr('The truck keeps', 'ট্রাক রাখে'), tr('it cold', 'ঠান্ডা')],
       rows: [
         [tr('Carrier', 'পরিবহন'), tr(`Records each stop and the temperature. More than ${warm}°C over target raises a warning.`, `প্রতিটি বিরতি ও তাপমাত্রা লেখেন। লক্ষ্যের চেয়ে ${warm}°C বেশি হলেই সতর্কতা।`)],
-        [tr('Buyer', 'ক্রেতা'), <>{tr('Follows the truck with a tracking code.', 'ট্র্যাকিং কোড দিয়ে ট্রাক দেখেন।')} <Link to={`/track/${RUN.trackingCode}`} className="whitespace-nowrap font-mono text-sm text-mustard underline underline-offset-4">{code}</Link></>],
+        [tr('Buyer', 'ক্রেতা'), <>{tr('Follows the truck with a tracking code.', 'ট্র্যাকিং কোড দিয়ে ট্রাক দেখেন।')} <Link to={`/track/${RUN.trackingCode}`} className="whitespace-nowrap font-mono text-sm text-leaf underline underline-offset-4">{code}</Link></>],
         [tr('Grower', 'চাষি'), tr('Sees the same page.', 'একই পাতা দেখেন।')]
       ]
     },
@@ -161,26 +138,27 @@ function Walkthrough() {
   const size = wide ? 168 : 72;
 
   return (
-    <section ref={host} data-theme="dark" className="bg-canvas text-ink" style={scrolls ? { height: '360vh' } : undefined} aria-labelledby="how-h">
-      <div className={`flex flex-col ${scrolls ? 'sticky top-16 h-[calc(100dvh-4rem)]' : ''}`}>
+    <section className="bg-canvas pb-6 text-ink lg:pb-10" aria-labelledby="how-h">
+      <div>
         <div className="mx-auto w-full max-w-7xl px-4 pt-7 sm:px-6 lg:px-8 lg:pt-12">
-          <h1 id="how-h" className="text-sm text-ink-2 sm:text-base">{tr(`How it works, followed through one order: ${kilos} of Bogura tomatoes`, `যেভাবে চলে, একটি অর্ডার ধরে: বগুড়ার ${kilos} টমেটো`)}</h1>
-          <motion.h2 key={stage} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="display mt-2 text-[clamp(2.3rem,6.4vw,5.2rem)]">{s.title[0]} <em className="text-mustard">{s.title[1]}</em></motion.h2>
+          <h1 id="how-h" className="display text-3xl sm:text-5xl">{tr('How it works', 'যেভাবে চলে')}</h1>
+          <p className="mt-3 text-[1.05rem] text-ink-2">{tr(`Follow one order: ${kilos} of tomatoes from Bogura. Press a step.`, `একটি অর্ডার দেখুন: বগুড়ার ${kilos} টমেটো। একটি ধাপে চাপ দিন।`)}</p>
+          <motion.h2 key={stage} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="display mt-8 text-2xl text-leaf sm:text-3xl">{s.title[0]} {s.title[1]}</motion.h2>
         </div>
 
         <div className="mx-auto mt-6 w-full max-w-7xl px-4 sm:px-6 lg:mt-10 lg:px-8" role="img" aria-label={tr(`The goods are with: ${holders[GOODS_AT[stage]]}. The money is with: ${holders[MONEY_AT[stage]]}.`, `পণ্য আছে: ${holders[GOODS_AT[stage]]}। টাকা আছে: ${holders[MONEY_AT[stage]]}।`)}>
           <div className="grid grid-cols-4 border-b border-line text-center">
             {holders.map((h, i) => <span key={h} className={`pb-2 text-sm font-semibold transition-colors duration-500 sm:text-base ${GOODS_AT[stage] === i || MONEY_AT[stage] === i ? 'text-ink' : 'text-ink-3'}`}>{h}</span>)}
           </div>
-          <div className="furrows relative overflow-clip" style={{ height: size + 90 }}>
+          <div className="relative overflow-clip" style={{ height: size + 90 }}>
             {[1, 2, 3].map((i) => <span key={i} className="absolute inset-y-0 w-px bg-line" style={{ left: `${i * 25}%` }} />)}
             <span className="absolute inset-x-0 border-t border-dashed border-ink-3/60" style={{ top: 14 + size / 2 }} />
             <span className="absolute inset-x-0 border-t border-dashed border-ink-3/60" style={{ top: size + 54 }} />
-            <motion.span className="absolute top-3.5 overflow-hidden border-2 border-paper bg-surface" style={{ width: size, height: size, marginLeft: -size / 2 }} initial={false} animate={{ left: x(GOODS_AT[stage]), rotate: stage === 2 ? -3 : 0 }} transition={reduce ? { duration: 0 } : move}>
+            <motion.span className="absolute top-3.5 overflow-hidden rounded-2xl border-4 border-surface bg-surface shadow-lg" style={{ width: size, height: size, marginLeft: -size / 2 }} initial={false} animate={{ left: x(GOODS_AT[stage]), rotate: stage === 2 ? -3 : 0 }} transition={reduce ? { duration: 0 } : move}>
               <CropArt title={ORDER.productTitle} />
             </motion.span>
             <motion.span className="absolute" style={{ top: size + 54 }} initial={false} animate={{ left: x(MONEY_AT[stage]) }} transition={reduce ? { duration: 0 } : { ...move, delay: 0.12 }}>
-              <span className={`block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-1.5 font-mono text-[12.5px] font-semibold transition-colors duration-500 sm:px-4 sm:text-base ${stage === 1 || stage === 2 ? 'bg-canvas text-mustard outline-2 outline-dashed outline-mustard' : 'bg-mustard text-night'}`}>{total}</span>
+              <span className={`block rounded-full -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-1.5 font-mono text-[12.5px] font-semibold transition-colors duration-500 sm:px-4 sm:text-base ${stage === 1 || stage === 2 ? 'bg-canvas text-leaf outline-2 outline-dashed outline-bright' : 'bg-bright text-night'}`}>{total}</span>
             </motion.span>
           </div>
         </div>
@@ -188,8 +166,8 @@ function Walkthrough() {
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div role="tablist" aria-label={tr('Four stages', 'চার ধাপ')} onKeyDown={onKey} className="grid grid-cols-4 border-y border-line">
           {stages.map((q, i) => (
-            <button key={q.name} ref={(el) => { tabs.current[i] = el; }} role="tab" id={`stage-${i}`} aria-selected={i === stage} aria-controls="stage-panel" tabIndex={i === stage ? 0 : -1} type="button" onClick={() => go(i)} className={`relative min-h-12 text-sm font-semibold transition-colors sm:text-base ${i === stage ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
-              <span aria-hidden className="absolute inset-x-0 -top-px h-[3px] origin-left bg-mustard transition-transform duration-500" style={{ transform: `scaleX(${i <= stage ? 1 : 0})` }} />
+            <button key={q.name} ref={(el) => { tabs.current[i] = el; }} role="tab" id={`stage-${i}`} aria-selected={i === stage} aria-controls="stage-panel" tabIndex={i === stage ? 0 : -1} type="button" onClick={() => setStage(i)} className={`relative min-h-12 text-sm font-semibold transition-colors sm:text-base ${i === stage ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
+              <span aria-hidden className="absolute inset-x-0 -top-px h-[3px] origin-left bg-bright transition-transform duration-500" style={{ transform: `scaleX(${i <= stage ? 1 : 0})` }} />
               <span className="font-mono text-[12px] text-ink-3">{formatNumber(i + 1, language)}</span> {q.name}
             </button>
           ))}
@@ -200,7 +178,7 @@ function Walkthrough() {
           <dl className="lg:grid lg:grid-cols-3 lg:gap-x-10">
             {s.rows.map(([who, what]) => (
               <div key={who} className="grid grid-cols-[4.6rem_minmax(0,1fr)] gap-x-3 border-b border-line py-3 last:border-b-0 lg:block lg:border-b-0 lg:py-6">
-                <dt className="font-semibold text-mustard lg:text-lg">{who}</dt>
+                <dt className="font-semibold text-leaf lg:text-lg">{who}</dt>
                 <dd className="leading-snug text-ink-2 lg:mt-1.5 lg:text-[1.05rem] lg:leading-relaxed">{what}</dd>
               </div>
             ))}
@@ -225,15 +203,15 @@ function Costs() {
     [tr('Delivery', 'ডেলিভারি'), b.shipping ? money(b.shipping) : tr('Free', 'ফ্রি'), b.shipping ? undefined : 'text-leaf'],
     [tr(`VAT, ${pct}%`, `ভ্যাট, ${pct}%`), money(b.tax)]
   ];
-  const pill = (on: boolean) => `min-h-11 border px-4 font-semibold transition-colors ${on ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`;
+  const pill = (on: boolean) => `min-h-11 rounded-xl border px-4 font-semibold transition-colors ${on ? 'border-leaf bg-leaf text-on-leaf' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`;
   return (
     <section className="border-b border-line bg-surface" aria-labelledby="cost-h">
       <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:px-8 lg:py-24">
         <div>
-          <h2 id="cost-h" className="display text-balance text-[clamp(2.2rem,4.4vw,3.4rem)]">{tr('What it costs, and', 'খরচ কত, আর')} <em className="text-grain">{tr('who pays', 'দেন কে')}</em></h2>
+          <h2 id="cost-h" className="display text-balance text-2xl sm:text-4xl">{tr('What it costs, and', 'খরচ কত, আর')} {tr('who pays', 'দেন কে')}</h2>
           <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">{tr('The buyer pays for the produce, delivery and VAT. Growers and carriers are charged nothing to use AgriHub.', 'ক্রেতা দেন পণ্যের দাম, ডেলিভারি ও কর। অ্যাগ্রিহাব ব্যবহারে চাষি ও পরিবহনকারীর কোনো ফি নেই।')}</p>
           <div className="mt-9">
-            <label htmlFor="value" className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">{tr('Produce worth', 'পণ্যের দাম')} <span className="display text-3xl font-normal">{money(value)}</span></label>
+            <label htmlFor="value" className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">{tr('Produce worth', 'পণ্যের দাম')} <span className="display text-2xl">{money(value)}</span></label>
             <input id="value" type="range" min={1000} max={150000} step={1000} value={value} onChange={(e) => setValue(+e.target.value)} aria-valuetext={money(value)} className="mt-2 h-11 w-full cursor-ew-resize accent-leaf" />
             <p className="text-sm text-ink-3" aria-live="polite">{value >= FREE_SHIPPING_THRESHOLD ? tr('Delivery is free at this size.', 'এই পরিমাণে ডেলিভারি ফ্রি।') : tr(`Delivery becomes free at ${money(FREE_SHIPPING_THRESHOLD)}.`, `${money(FREE_SHIPPING_THRESHOLD)} হলে ডেলিভারি ফ্রি।`)}</p>
           </div>
@@ -253,10 +231,10 @@ function Costs() {
             </fieldset>
           </div>
         </div>
-        <div className="self-end border border-line bg-canvas p-5 sm:p-7">
+        <div className="rounded-xl self-end border border-line bg-canvas p-5 sm:p-7">
           <dl aria-live="polite">
             {rows.map(([k, v, tone]) => <div key={k} className="flex items-baseline justify-between gap-4 border-b border-line py-3"><dt className="text-ink-2">{k}</dt><dd className={`font-mono tabular-nums ${tone ?? ''}`}>{v}</dd></div>)}
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 pt-5"><dt className="font-semibold">{tr('The buyer pays', 'ক্রেতা দেন')}</dt><dd className="display text-4xl tabular-nums">{money(b.grandTotal)}</dd></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 pt-5"><dt className="font-semibold">{tr('The buyer pays', 'ক্রেতা দেন')}</dt><dd className="display text-3xl tabular-nums">{money(b.grandTotal)}</dd></div>
           </dl>
         </div>
       </div>

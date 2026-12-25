@@ -415,7 +415,7 @@ flowchart
 | Part | Tools |
 | :--- | :--- |
 | Pages | React 19, TypeScript, Vite, Tailwind CSS, React Router |
-| Movement | Motion, and SVG drawn from the records |
+| Movement | Motion, and SVG maps and charts drawn from the records |
 | Records on the device | IndexedDB through Dexie |
 | Invoices and files | jsPDF, html-to-image, CSV |
 | Assistant endpoint | A Node function, with Google's Gen AI library |
@@ -625,7 +625,8 @@ npm start
       'Releases',
       'What changed, newest first.',
       `
-- **2.0** New design, the story on the home page, a page for every lot, live maps on tracking, a rebuilt office console, and stricter rules on the PHP server.
+- **2.1** A shorter home page with search, real crop photos, and the original colours and typeface again.
+- **2.0** New design, a page for every lot, live maps on tracking, a rebuilt office console, and stricter rules on the PHP server.
 - **1.3** These docs, with visiting hours and versions.
 - **1.2** Records on the device, the waiting list, and the screen that settles two edits.
 - **1.1** English and Bangla, cart and checkout, PDF invoices, the assistant.

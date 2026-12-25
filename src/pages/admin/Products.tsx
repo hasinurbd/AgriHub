@@ -49,7 +49,7 @@ export default function Products() {
   const columns: Column<OfflineProduct>[] = [
     {
       key: 'lot', head: tr('Lot', 'লট'), sort: (p) => p.title,
-      cell: (p) => <span className="flex items-center gap-3"><span className="size-10 shrink-0 overflow-hidden bg-sunken"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} /></span><Two a={lotTitle(p.title, language)} b={<span className="font-mono">{p.batchNumber}</span>} /></span>
+      cell: (p) => <span className="flex items-center gap-3"><span className="size-10 shrink-0 overflow-hidden bg-sunken rounded-lg"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} /></span><Two a={lotTitle(p.title, language)} b={<span className="font-mono">{p.batchNumber}</span>} /></span>
     },
     { key: 'grower', head: tr('Grower', 'কৃষক'), from: 'lg', sort: (p) => p.farmerName, cell: (p) => { const f = farmOf(p.farmerName, language); return <Two a={<span className="font-normal">{f.person}</span>} b={f.farm} />; } },
     { key: 'cat', head: tr('Category', 'ক্যাটাগরি'), from: '2xl', sort: (p) => p.category, cell: (p) => translateCategoryName(p.category, language) },
@@ -83,7 +83,7 @@ export default function Products() {
         resetKey={status + category + q}
         card={(p) => (
           <div className="flex gap-3">
-            <span className="size-16 shrink-0 overflow-hidden bg-sunken"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} /></span>
+            <span className="size-16 shrink-0 overflow-hidden bg-sunken rounded-lg"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2"><Two a={lotTitle(p.title, language)} b={<span className="font-mono">{p.batchNumber}</span>} /><Chip tone={lotWords.tone(stateOf(p))}>{lotWords.text(stateOf(p), language)}</Chip></div>
               <div className="mt-1 flex min-h-11 items-center justify-between gap-3 text-sm"><span>{stock(p)} <span className="text-ink-3">· {formatCurrency(p.unitPrice, language)}/{formatUnit(p.unitType, language)}</span></span><button type="button" className="agri-btn agri-btn-secondary agri-btn-sm min-h-11" onClick={() => setEdit(String(p.id))}>{tr('Edit', 'সম্পাদনা')}</button></div>
@@ -122,11 +122,11 @@ function LotSheet({ lot: p, onClose, onEdit, onDelete }: { lot: OfflineProduct; 
         <button type="button" className="agri-btn agri-btn-ghost text-chili" onClick={onDelete}>{tr('Delete', 'মুছুন')}</button>
       </div>
     }>
-      <div className="-mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden bg-sunken"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} label={lotTitle(p.title, language)} /></div>
+      <div className="rounded-xl -mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden bg-sunken"><CropArt title={p.title} category={p.category} imageUrl={p.imageUrl} label={lotTitle(p.title, language)} /></div>
       <div className="flex items-center justify-between gap-3"><p className="font-mono text-sm text-ink-3">{p.batchNumber}</p><Chip tone={lotWords.tone(state)}>{lotWords.text(state, language)}</Chip></div>
-      <div className="mt-4 grid grid-cols-2 border border-line">
-        <div className="border-r border-line p-4"><p className="label text-ink-3">{tr('In stock', 'মজুত')}</p><p className="display mt-1 text-3xl">{formatQuantity(p.quantityAvailable, p.unitType, language)}</p></div>
-        <div className="p-4"><p className="label text-ink-3">{tr('Price', 'দাম')}</p><p className="display mt-1 text-3xl">{formatCurrency(p.unitPrice, language)}</p><p className="text-xs text-ink-3">{tr(`per ${p.unitType}`, `প্রতি ${formatUnit(p.unitType, 'bn')}`)}</p></div>
+      <div className="rounded-xl mt-4 grid grid-cols-2 border border-line">
+        <div className="border-r border-line p-4"><p className="label text-ink-3">{tr('In stock', 'মজুত')}</p><p className="display mt-1 text-2xl">{formatQuantity(p.quantityAvailable, p.unitType, language)}</p></div>
+        <div className="p-4"><p className="label text-ink-3">{tr('Price', 'দাম')}</p><p className="display mt-1 text-2xl">{formatCurrency(p.unitPrice, language)}</p><p className="text-xs text-ink-3">{tr(`per ${p.unitType}`, `প্রতি ${formatUnit(p.unitType, 'bn')}`)}</p></div>
       </div>
       <SheetTitle>{tr('Details', 'বিস্তারিত')}</SheetTitle>
       <Facts rows={[
@@ -141,7 +141,7 @@ function LotSheet({ lot: p, onClose, onEdit, onDelete }: { lot: OfflineProduct; 
       <SheetTitle>{tr('Orders for this lot', 'এই লটের অর্ডার')}</SheetTitle>
       {orders.length ? (
         <ul className="divide-y divide-line border-y border-line text-sm">
-          {orders.map((o) => <li key={o.id}><button type="button" onClick={() => navigate(recordPath('orders', o.orderNumber))} className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left hover:bg-sunken/50"><span className="min-w-0"><span className="block truncate font-semibold">{o.buyerName}</span><span className="font-mono text-xs text-ink-3">{o.orderNumber}</span></span><Chip tone={orderWords.tone(o.orderStatus)}>{orderWords.text(o.orderStatus, language)}</Chip></button></li>)}
+          {orders.map((o) => <li key={o.id}><button type="button" onClick={() => navigate(recordPath('orders', o.orderNumber))} className="rounded-lg flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left hover:bg-sunken/50"><span className="min-w-0"><span className="block truncate font-semibold">{o.buyerName}</span><span className="font-mono text-xs text-ink-3">{o.orderNumber}</span></span><Chip tone={orderWords.tone(o.orderStatus)}>{orderWords.text(o.orderStatus, language)}</Chip></button></li>)}
         </ul>
       ) : <p className="text-sm text-ink-3">{tr('None yet.', 'এখনও নেই।')}</p>}
       <button type="button" className="agri-btn agri-btn-ghost mt-4 w-full" onClick={() => navigate(`/marketplace/${encodeURIComponent(p.batchNumber)}`)}>{tr('See it on the marketplace', 'মার্কেটপ্লেসে দেখুন')}</button>

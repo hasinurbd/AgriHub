@@ -22,7 +22,7 @@ export function Bars({ data, label }: { data: Bar[]; label: string }) {
               <motion.span className="block h-full origin-left rounded-r-[4px] bg-leaf transition-opacity group-hover:opacity-80" initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: i * 0.05, ease: [0.2, 0.7, 0.2, 1] }} style={{ width: `${max ? Math.max((d.value / max) * 100, d.value ? 1 : 0) : 0}%` }} />
             </span>
             {d.more && (
-              <span className="pointer-events-none absolute bottom-full right-2 z-10 hidden -translate-y-0.5 border border-line bg-canvas px-3 py-2 text-xs text-ink-2 shadow-lg group-hover:block group-focus-visible:block">
+              <span className="rounded-xl pointer-events-none absolute bottom-full right-2 z-10 hidden -translate-y-0.5 border border-line bg-canvas px-3 py-2 text-xs text-ink-2 shadow-lg group-hover:block group-focus-visible:block">
                 {d.more.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
               </span>
             )}
@@ -116,13 +116,13 @@ export function Steps({ data, label }: { data: Stage[]; label: string }): ReactN
       <span aria-hidden className="absolute bottom-6 left-[5px] top-6 border-l border-line" />
       {data.map((d, i) => (
         <li key={d.key}>
-          <button type="button" onClick={d.onClick} className="group grid min-h-14 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-1.5 text-left hover:bg-sunken/50">
+          <button type="button" onClick={d.onClick} className="rounded-lg group grid min-h-14 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 py-1.5 text-left hover:bg-sunken/50">
             <span aria-hidden className={`relative size-[11px] rounded-full border-2 ${d.count ? 'border-leaf bg-leaf' : 'border-line bg-surface'}`} />
             <span className="min-w-0">
               <span className="flex items-baseline gap-2 text-sm"><span className="font-semibold">{d.label}</span><span className="truncate text-xs text-ink-3">{d.note}</span></span>
               <span className="mt-1.5 block h-2 bg-sunken"><motion.span className="block h-full origin-left rounded-r-[4px] bg-leaf" initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.7, delay: i * 0.06 }} style={{ width: `${(d.count / max) * 100}%` }} /></span>
             </span>
-            <span className="display w-8 text-right text-2xl tabular-nums">{d.text}</span>
+            <span className="display w-8 text-right text-xl tabular-nums">{d.text}</span>
           </button>
         </li>
       ))}

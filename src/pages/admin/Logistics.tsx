@@ -140,9 +140,9 @@ function ShipmentSheet({ s, onClose }: { s: OfflineShipment; onClose: () => void
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-mono text-sm text-ink-3">{s.trackingCode}</p><Chip tone={shipmentWords.tone(s.status)}>{shipmentWords.text(s.status, language)}</Chip></div>
-      <div className="mt-5 grid grid-cols-2 border border-line">
-        <div className="border-r border-line p-4"><p className="label text-ink-3">{tr('Reading', 'তাপমাত্রা')}</p><p className={`display mt-1 text-4xl ${trouble === 'warm' || trouble === 'late_warm' ? 'text-chili' : ''}`}>{formatTemp(s.currentTempCelsius, language)}</p><p className="mt-1 text-xs text-ink-3">{tr(`target ${formatTemp(s.targetTempCelsius)}`, `লক্ষ্য ${formatTemp(s.targetTempCelsius, 'bn')}`)}{over > 0.05 ? tr(`, ${formatNumber(over, 'en', { maximumFractionDigits: 1 })}° over`, `, ${formatNumber(over, 'bn', { maximumFractionDigits: 1 })}° বেশি`) : ''}</p></div>
-        <div className="p-4"><p className="label text-ink-3">{s.status === 'delivered' ? tr('Status', 'অবস্থা') : tr('Due', 'পৌঁছাবে')}</p><p className="display mt-1 text-2xl leading-tight">{etaText(s as Run, language)}</p></div>
+      <div className="rounded-xl mt-5 grid grid-cols-2 border border-line">
+        <div className="border-r border-line p-4"><p className="label text-ink-3">{tr('Reading', 'তাপমাত্রা')}</p><p className={`display mt-1 text-3xl ${trouble === 'warm' || trouble === 'late_warm' ? 'text-chili' : ''}`}>{formatTemp(s.currentTempCelsius, language)}</p><p className="mt-1 text-xs text-ink-3">{tr(`target ${formatTemp(s.targetTempCelsius)}`, `লক্ষ্য ${formatTemp(s.targetTempCelsius, 'bn')}`)}{over > 0.05 ? tr(`, ${formatNumber(over, 'en', { maximumFractionDigits: 1 })}° over`, `, ${formatNumber(over, 'bn', { maximumFractionDigits: 1 })}° বেশি`) : ''}</p></div>
+        <div className="p-4"><p className="label text-ink-3">{s.status === 'delivered' ? tr('Status', 'অবস্থা') : tr('Due', 'পৌঁছাবে')}</p><p className="display mt-1 text-xl leading-tight">{etaText(s as Run, language)}</p></div>
       </div>
 
       <SheetTitle>{tr('Stops', 'থামার তালিকা')}</SheetTitle>

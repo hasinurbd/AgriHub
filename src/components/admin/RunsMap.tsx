@@ -37,7 +37,7 @@ export function RunsMap({ shipments, warehouses, margin, onOpen }: { shipments: 
 
   return (
     <div className="grid h-full min-w-0 sm:grid-cols-2">
-      <div className="furrows flex items-center justify-center border-b border-line p-3 sm:border-b-0 sm:border-r">
+      <div className="flex items-center justify-center border-b border-line p-3 sm:border-b-0 sm:border-r">
         <svg viewBox="-10 0 720 974" className="h-auto max-h-[25rem] w-full" role="img" aria-label={tr('Map of Bangladesh with the trucks now booked or on the road', 'বাংলাদেশের মানচিত্রে এখন ঠিক করা বা পথে থাকা ট্রাক')}>
           <path d={MAP_PATH} className="fill-sunken stroke-line" strokeWidth={2.5} />
           {hubs.map(({ w, xy }) => <rect key={w.id} x={xy[0] - 6} y={xy[1] - 6} width={12} height={12} className="fill-surface stroke-ink-3" strokeWidth={2.5}><title>{placeText(w.name, language)}</title></rect>)}
@@ -60,7 +60,7 @@ export function RunsMap({ shipments, warehouses, margin, onOpen }: { shipments: 
         {spots.length === 0 && <li className="p-4 text-sm text-ink-3">{tr('No truck is booked or on the road.', 'এখন কোনো ট্রাক পথে নেই।')}</li>}
         {spots.map(({ s, tone }) => (
           <li key={s.id}>
-            <button type="button" onClick={() => onOpen(s)} onPointerEnter={() => setHover(s.id)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(s.id)} onBlur={() => setHover(null)} className={`block w-full px-4 py-3 text-left transition-colors hover:bg-sunken/60 ${hover === s.id ? 'bg-sunken/60' : ''}`}>
+            <button type="button" onClick={() => onOpen(s)} onPointerEnter={() => setHover(s.id)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(s.id)} onBlur={() => setHover(null)} className={`rounded-lg block w-full px-4 py-3 text-left transition-colors hover:bg-sunken/60 ${hover === s.id ? 'bg-sunken/60' : ''}`}>
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 text-sm font-semibold leading-snug">{lotTitle(loadName(s), language)}</span>
                 <span className={`shrink-0 font-mono text-[13px] ${tone === 'chili' ? 'font-semibold text-chili' : 'text-ink-2'}`}>{formatTemp(s.currentTempCelsius, language)}</span>

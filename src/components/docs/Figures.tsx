@@ -11,7 +11,7 @@ export default function Figures({ figures }: { figures: DocsFigures | null }) {
       {figureRows(figures, tr, language).map(([k, v]) => (
         <div key={k} className="flex flex-col-reverse justify-end py-4">
           <dt className="mt-1 text-sm leading-snug text-ink-3">{k}</dt>
-          <dd className="display text-4xl tabular-nums">{v}</dd>
+          <dd className="display text-3xl tabular-nums">{v}</dd>
         </div>
       ))}
     </dl>

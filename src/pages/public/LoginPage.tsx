@@ -58,14 +58,14 @@ export default function LoginPage() {
     <div className={`grid min-h-[calc(100dvh-4rem)] ${samples ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
       <section className="flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-12 xl:px-20">
         <div className="mx-auto w-full max-w-md">
-          <h1 className="display text-[clamp(2.6rem,6vw,4rem)]">
+          <h1 className="display text-3xl sm:text-4xl">
             {next ? tr('Sign in to', 'সাইন ইন করে') : tr('Good to see you', 'আবার দেখা হয়ে')}{' '}
-            <em className="text-grain">{next ? tr('carry on', 'এগিয়ে যান') : tr('again', 'ভালো লাগল')}</em>
+            {next ? tr('carry on', 'এগিয়ে যান') : tr('again', 'ভালো লাগল')}
           </h1>
           {next && <p className="mt-3 text-ink-2">{tr('You will go straight back to the page you were opening.', 'যে পাতা খুলছিলেন, সরাসরি সেখানেই ফিরবেন।')}</p>}
 
           <form ref={form} onSubmit={submit} noValidate className="mt-9 space-y-5">
-            {failed && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili">{failed}</p>}
+            {failed && <p role="alert" className="rounded-lg bg-chili-soft px-4 py-3 text-chili">{failed}</p>}
             <Field label={tr('E-mail', 'ইমেইল')} error={errors.email}>
               {(p) => <input {...p} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email && setErrors((x) => ({ ...x, email: emailError(email, tr) }))} className="agri-input" />}
             </Field>

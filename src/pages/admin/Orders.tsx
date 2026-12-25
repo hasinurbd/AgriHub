@@ -155,7 +155,7 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
     >
       <p className="font-mono text-sm text-ink-3">{o.orderNumber} · {full(o.createdAt, language)}</p>
       {o.orderStatus === 'cancelled' ? (
-        <p className="mt-4 border-l-2 border-chili bg-chili-soft px-3 py-2 text-sm">{tr('Cancelled. The goods went back into stock.', 'বাতিল। পণ্য মজুতে ফেরত গেছে।')}</p>
+        <p className="rounded-lg mt-4 bg-chili-soft px-3 py-2 text-sm">{tr('Cancelled. The goods went back into stock.', 'বাতিল। পণ্য মজুতে ফেরত গেছে।')}</p>
       ) : (
         <ol className="mt-5 grid grid-cols-5 gap-1" aria-label={tr('Progress', 'অগ্রগতি')}>
           {PATH.map((k, i) => (
@@ -181,7 +181,7 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
       </ul>
       <dl className="mt-2 text-sm">
         {([[tr('Discount', 'ছাড়'), -invoice.discount], [tr('Delivery', 'ডেলিভারি'), invoice.shipping], [tr('VAT', 'ভ্যাট'), invoice.tax]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between py-1 text-ink-2"><dt>{k}{k === tr('Discount', 'ছাড়') && o.couponCode ? ` (${o.couponCode})` : ''}</dt><dd className="font-mono text-[13px]">{formatCurrency(v, language)}</dd></div>)}
-        <div className="flex items-baseline justify-between pt-1.5"><dt className="font-semibold">{tr('Total', 'মোট')}</dt><dd className="display text-2xl">{formatCurrency(o.totalAmount, language)}</dd></div>
+        <div className="flex items-baseline justify-between pt-1.5"><dt className="font-semibold">{tr('Total', 'মোট')}</dt><dd className="display text-xl">{formatCurrency(o.totalAmount, language)}</dd></div>
       </dl>
       <div className="mt-4 grid grid-cols-3 gap-2">
         <button type="button" className="agri-btn agri-btn-secondary agri-btn-sm min-h-11 whitespace-normal" onClick={() => openInvoice(o)}><FileText className="size-4 shrink-0" strokeWidth={1.6} />{tr('Invoice', 'ইনভয়েস')}</button>
@@ -191,12 +191,12 @@ function OrderSheet({ order: o, onClose }: { order: OfflineOrder; onClose: () =>
 
       <SheetTitle>{tr('Truck', 'ট্রাক')}</SheetTitle>
       {load ? (
-        <button type="button" onClick={() => navigate(recordPath('logistics', load.trackingCode))} className="flex w-full items-center gap-3 border border-line px-3 py-3 text-left text-sm hover:border-ink-3">
+        <button type="button" onClick={() => navigate(recordPath('logistics', load.trackingCode))} className="rounded-xl flex w-full items-center gap-3 border border-line px-3 py-3 text-left text-sm hover:border-ink-3">
           <Truck className="size-5 shrink-0 text-ink-3" strokeWidth={1.5} />
           <span className="min-w-0 flex-1"><span className="block font-semibold">{load.driverName}, {load.vehicleNumber}</span><span className="block text-xs text-ink-3">{load.trackingCode} · {formatTemp(load.currentTempCelsius, language)}</span></span>
           <Chip tone={shipmentWords.tone(load.status)}>{shipmentWords.text(load.status, language)}</Chip>
         </button>
-      ) : <p className="text-sm text-ink-3">{o.orderStatus === 'placed' ? tr('Confirm the order, then book a truck.', 'অর্ডার নিশ্চিত করে ট্রাক ঠিক করুন।') : o.orderStatus === 'confirmed' ? <button type="button" className="min-h-11 font-semibold text-ink underline decoration-grain decoration-2 underline-offset-4" onClick={() => start({ kind: 'truck', order: o })}>{tr('Book a truck now', 'এখনই ট্রাক ঠিক করুন')}</button> : tr('No truck was booked here for this order.', 'এই অর্ডারের জন্য এখানে কোনো ট্রাক ঠিক করা হয়নি।')}</p>}
+      ) : <p className="text-sm text-ink-3">{o.orderStatus === 'placed' ? tr('Confirm the order, then book a truck.', 'অর্ডার নিশ্চিত করে ট্রাক ঠিক করুন।') : o.orderStatus === 'confirmed' ? <button type="button" className="min-h-11 font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-4" onClick={() => start({ kind: 'truck', order: o })}>{tr('Book a truck now', 'এখনই ট্রাক ঠিক করুন')}</button> : tr('No truck was booked here for this order.', 'এই অর্ডারের জন্য এখানে কোনো ট্রাক ঠিক করা হয়নি।')}</p>}
 
       <SheetTitle>{tr('Details', 'বিস্তারিত')}</SheetTitle>
       <Facts

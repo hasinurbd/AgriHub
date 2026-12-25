@@ -20,7 +20,7 @@ export default function OpenLoads({ orders, user, run, busy, blocked }: { orders
   const place = (p: string) => (p ? placeText(p, language) : tr('a district not given', 'জেলা দেওয়া নেই'));
   return (
     <section className="mt-12" aria-labelledby="loads-h">
-      <h2 id="loads-h" className="display text-3xl">{tr('Loads without a truck', 'ট্রাক ছাড়া মাল')}</h2>
+      <h2 id="loads-h" className="display text-2xl">{tr('Loads without a truck', 'ট্রাক ছাড়া মাল')}</h2>
       <ul className="mt-4 border-t border-line">
         {orders.map((o) => {
           const r = o.openRun!;

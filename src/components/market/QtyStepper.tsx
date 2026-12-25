@@ -50,7 +50,7 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
   }, [over, odd]);
 
   const h = size === 'sm' ? 'h-11 sm:h-10' : 'h-12';
-  const btn = `grid ${h} w-11 shrink-0 place-items-center text-ink-2 transition-colors hover:bg-ink hover:text-canvas disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-2 touch-manipulation select-none`;
+  const btn = `grid rounded-xl ${h} w-11 shrink-0 place-items-center text-ink-2 transition-colors hover:bg-leaf hover:text-on-leaf disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-2 touch-manipulation select-none`;
   const press = (d: 1 | -1) => ({
     type: 'button' as const,
     className: btn,
@@ -65,7 +65,7 @@ export default function QtyStepper({ value, max, unit, onChange, name, size = 'm
 
   return (
     <div className={`min-w-0 ${className}`}>
-      <div className={`flex w-full items-stretch border border-ink/35 bg-surface focus-within:border-grain ${h}`}>
+      <div className={`rounded-xl flex w-full items-stretch border border-line bg-surface focus-within:border-leaf ${h}`}>
         <button {...press(-1)} disabled={value <= 1} aria-label={tr(`Less ${name}`, `${name} কমান`)}><Minus className="size-4" strokeWidth={1.75} /></button>
         <label className="flex min-w-0 flex-1 cursor-text items-center justify-center gap-1 border-x border-line px-1.5">
           <span className="sr-only">{tr(`Quantity of ${name}, in ${unit}`, `${name}, পরিমাণ (${formatUnit(unit, 'bn')})`)}</span>

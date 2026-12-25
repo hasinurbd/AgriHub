@@ -64,11 +64,11 @@ export function ImageField({ value, onChange, title, category }: { value: string
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files?.[0]); }}
-        className={`flex items-center gap-4 border p-3 transition-colors ${over ? 'border-leaf bg-leaf-soft' : 'border-dashed border-ink-3'}`}
+        className={`rounded-xl flex items-center gap-4 border p-3 transition-colors ${over ? 'border-leaf bg-leaf-soft' : 'border-dashed border-ink-3'}`}
       >
-        <div className="size-24 shrink-0 overflow-hidden bg-sunken"><CropArt title={title} category={category} imageUrl={value || undefined} label={value ? tr('Picture of this lot', 'এই লটের ছবি') : undefined} /></div>
+        <div className="size-24 shrink-0 overflow-hidden rounded-lg bg-sunken"><CropArt title={title} category={category} imageUrl={value || undefined} label={value ? tr('Picture of this lot', 'এই লটের ছবি') : undefined} /></div>
         <div className="min-w-0 text-sm">
-          <p className="text-ink-2">{value ? tr('This picture is shown to buyers.', 'ক্রেতারা এই ছবিটি দেখেন।') : tr('Drop a picture here. Without one, buyers see the drawing.', 'এখানে ছবি ছেড়ে দিন। না দিলে ক্রেতারা আঁকা ছবিটি দেখবেন।')}</p>
+          <p className="text-ink-2">{value ? tr('This picture is shown to buyers.', 'ক্রেতারা এই ছবিটি দেখেন।') : tr('Drop a picture here. Without one, buyers see our photo of the crop.', 'এখানে ছবি ছেড়ে দিন। না দিলে ক্রেতারা ফসলের সাধারণ ছবিটি দেখবেন।')}</p>
           <div className="mt-1 flex flex-wrap gap-x-4">
             <button type="button" disabled={busy} onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-line underline-offset-4 hover:decoration-ink"><ImagePlus className="size-4" strokeWidth={1.6} />{busy ? tr('Opening', 'খোলা হচ্ছে') : value ? tr('Change', 'বদলান') : tr('Choose a file', 'ফাইল বাছুন')}</button>
             <button type="button" onClick={() => setLink(link === null ? '' : null)} aria-expanded={link !== null} className="min-h-11 text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">{tr('Use a web address', 'ওয়েব ঠিকানা দিন')}</button>

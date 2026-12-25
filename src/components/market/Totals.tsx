@@ -21,7 +21,7 @@ export default function Totals({ b, compact = false }: { b: Pick<OrderPricingBre
         <dt className="text-ink-2">{tr(`VAT, ${formatNumber(b.taxRate * 100, 'en')}%`, `ভ্যাট, ${formatNumber(b.taxRate * 100, 'bn')}%`)}</dt>
         <dd>{money(b.tax)}</dd>
       </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-ink pt-3">
+      <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-3">
         <dt className="font-semibold">{tr('Total', 'মোট')}</dt>
         <dd className="display text-[1.75rem] tabular-nums leading-none" data-testid="grand-total">{formatCurrency(b.grandTotal, language)}</dd>
       </div>

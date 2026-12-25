@@ -58,7 +58,7 @@ function AdminBar({ sight, setSight }: { sight: Sight; setSight: (s: Sight) => v
       <div className={`${WRAP} flex flex-wrap items-center gap-x-6 gap-y-1 py-1.5 text-sm`}>
         <p className="mr-auto py-1.5 font-semibold">{accessText(access, tr, language)}</p>
         <div role="group" aria-label={tr('What to look at', 'কোনটি দেখবেন')} className="flex gap-x-4">
-          {views.map(([s, name]) => <button key={s} type="button" aria-pressed={sight === s} onClick={() => setSight(s)} className={`min-h-11 underline-offset-8 ${sight === s ? 'font-semibold underline decoration-grain decoration-2' : 'text-ink-2 hover:text-ink'}`}>{name}</button>)}
+          {views.map(([s, name]) => <button key={s} type="button" aria-pressed={sight === s} onClick={() => setSight(s)} className={`min-h-11 underline-offset-8 ${sight === s ? 'font-semibold underline decoration-leaf decoration-2' : 'text-ink-2 hover:text-ink'}`}>{name}</button>)}
         </div>
         <div className="flex gap-2 py-1">
           <button type="button" className="agri-btn agri-btn-secondary agri-btn-sm max-sm:min-h-11" onClick={() => setAccess({ mode: access.open ? 'closed' : 'open' }, access.open ? tr('Closed', 'বন্ধ') : tr('Open', 'খোলা'))}>{access.open ? tr('Close to visitors', 'দর্শকদের জন্য বন্ধ করুন') : tr('Open to visitors', 'দর্শকদের জন্য খুলুন')}</button>
@@ -77,10 +77,10 @@ function Closed() {
   const a = docs.access, bn = language === 'bn';
   const title = (bn ? a.titleBn : a.title).trim(), message = (bn ? a.messageBn : a.message).trim();
   return (
-    <section className="furrows">
+    <section>
       <div className={`${WRAP} flex min-h-[72vh] flex-col justify-center py-20`}>
-        <h1 className="display max-w-4xl text-balance text-[clamp(2.8rem,8vw,6.5rem)]">
-          {title || <>{tr('The docs are', 'ডকুমেন্টেশন')} <em className="text-leaf">{tr('closed', 'আপাতত বন্ধ')}</em>{tr(' for now', '')}</>}
+        <h1 className="display max-w-4xl text-balance text-3xl sm:text-5xl">
+          {title || <>{tr('The docs are', 'ডকুমেন্টেশন')} {tr('closed', 'আপাতত বন্ধ')}{tr(' for now', '')}</>}
         </h1>
         <p className="mt-6 max-w-xl whitespace-pre-line text-lg leading-relaxed text-ink-2">
           {message || tr('The team opens this page from time to time. Everything else on AgriHub is open.', 'দল মাঝে মাঝে এই পাতা খুলে দেয়। AgriHub-এর বাকি সব খোলা আছে।')}
@@ -192,7 +192,7 @@ function Reader({ content }: { content: DocsContent }) {
             <ul className="border-l border-line">
               {mates.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.slug}`} onClick={(e) => { e.preventDefault(); jump(s.slug); }} aria-current={here === s.slug ? 'location' : undefined} className={`-ml-px flex min-h-11 items-center border-l-2 py-1.5 pl-4 text-[15px] leading-snug transition-colors lg:min-h-9 ${here === s.slug ? 'border-grain font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'}`}>{wordsOf(s, language).title}</a>
+                  <a href={`#${s.slug}`} onClick={(e) => { e.preventDefault(); jump(s.slug); }} aria-current={here === s.slug ? 'location' : undefined} className={`-ml-px flex min-h-11 items-center border-l-2 py-1.5 pl-4 text-[15px] leading-snug transition-colors lg:min-h-9 ${here === s.slug ? 'border-leaf font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'}`}>{wordsOf(s, language).title}</a>
                 </li>
               ))}
             </ul>
@@ -204,10 +204,10 @@ function Reader({ content }: { content: DocsContent }) {
 
   return (
     <>
-      <motion.div aria-hidden="true" style={{ scaleX: scrollYProgress }} className="fixed inset-x-0 top-16 z-40 h-[2px] origin-left bg-grain" />
-      <header className="furrows border-b border-line">
+      <motion.div aria-hidden="true" style={{ scaleX: scrollYProgress }} className="fixed inset-x-0 top-16 z-40 h-[2px] origin-left bg-leaf" />
+      <header className="border-b border-line">
         <div className={`${WRAP} pb-10 pt-12 sm:pt-16`}>
-          <h1 className="display max-w-4xl text-balance text-[clamp(2.6rem,7vw,5.6rem)]">{tr('What AgriHub is,', 'AgriHub কী,')} <em className="text-leaf">{tr('and how it is built', 'আর কীভাবে তৈরি')}</em></h1>
+          <h1 className="display max-w-4xl text-balance text-3xl sm:text-5xl">{tr('What AgriHub is,', 'AgriHub কী,')} {tr('and how it is built', 'আর কীভাবে তৈরি')}</h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">{tr('For partners, investors and developers: the reason it exists, the way it works, and how to run it.', 'সহযোগী, বিনিয়োগকারী ও ডেভেলপারদের জন্য: কেন তৈরি, কীভাবে কাজ করে, আর কীভাবে চালাতে হয়।')}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" className="agri-btn agri-btn-primary" onClick={() => window.print()}>{tr('Print or save as PDF', 'প্রিন্ট বা পিডিএফ')}</button>
@@ -239,8 +239,8 @@ function Reader({ content }: { content: DocsContent }) {
                 {first && <p className="label border-b border-line pb-2 pt-12 text-ink-3">{groupName(s.group, tr)}</p>}
                 <section id={s.slug} data-doc tabIndex={-1} aria-labelledby={`${s.slug}-h`} className={`scroll-mt-32 outline-none lg:scroll-mt-20 ${first ? 'pt-9' : 'border-t border-line pt-12'} pb-12`}>
                   <div className="flex items-start justify-between gap-4">
-                    <h2 id={`${s.slug}-h`} className="display text-balance text-[clamp(2rem,4.4vw,3.1rem)]"><Marked text={w.title} find={find} /></h2>
-                    <button type="button" onClick={() => void copy(s.slug)} title={tr('Copy a link to this section', 'এই অংশের লিংক কপি করুন')} aria-label={copied === s.slug ? tr('Link copied', 'লিংক কপি হয়েছে') : tr(`Copy a link to: ${w.title}`, `লিংক কপি করুন: ${w.title}`)} className="grid size-11 shrink-0 place-items-center text-ink-3 hover:text-ink">{copied === s.slug ? <Check className="size-[18px] text-leaf" /> : <Link2 className="size-[18px]" strokeWidth={1.75} />}</button>
+                    <h2 id={`${s.slug}-h`} className="display text-balance text-2xl sm:text-4xl"><Marked text={w.title} find={find} /></h2>
+                    <button type="button" onClick={() => void copy(s.slug)} title={tr('Copy a link to this section', 'এই অংশের লিংক কপি করুন')} aria-label={copied === s.slug ? tr('Link copied', 'লিংক কপি হয়েছে') : tr(`Copy a link to: ${w.title}`, `লিংক কপি করুন: ${w.title}`)} className="rounded-xl grid size-11 shrink-0 place-items-center text-ink-3 hover:text-ink">{copied === s.slug ? <Check className="size-[18px] text-leaf" /> : <Link2 className="size-[18px]" strokeWidth={1.75} />}</button>
                   </div>
                   {w.summary && <p className="mt-3 max-w-2xl text-pretty text-xl leading-relaxed text-ink"><Marked text={w.summary} find={find} /></p>}
                   <div className="mt-6"><DocsMarkdown markdown={w.body} find={find} blocks={blocks} /></div>
@@ -266,12 +266,12 @@ function Paper({ sections, heading, blocks }: { sections: DocSection[]; heading:
     <div id="docs-paper" data-theme="light" className="text-ink">
       <style>{`#docs-paper{position:absolute;left:-10000px;width:700px}
 @media print{html{background:#fff!important;color-scheme:light!important}body>*:not(#docs-paper){display:none!important}#docs-paper,#docs-paper *{visibility:visible!important}#docs-paper{position:static;width:auto;padding-top:4mm}#docs-paper h2,#docs-paper h3{break-after:avoid}#docs-paper li,#docs-paper tr,#docs-paper figure{break-inside:avoid}}`}</style>
-      <h1 className="display text-5xl">{heading}</h1>
+      <h1 className="display text-4xl">{heading}</h1>
       {sections.map((s) => {
         const w = wordsOf(s, language);
         return (
           <section key={s.id} className="mt-10 border-t border-line pt-6">
-            <h2 className="display text-3xl">{w.title}</h2>
+            <h2 className="display text-2xl">{w.title}</h2>
             <p className="mt-2 text-lg">{w.summary}</p>
             <div className="mt-4"><DocsMarkdown markdown={w.body} blocks={blocks} /></div>
             {w.diagram && <DocsDiagram source={w.diagram} title={w.title} still />}
