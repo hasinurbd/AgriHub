@@ -429,7 +429,7 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   let before = live.s, picked = -1;
   const lookAt = new Vector3(), v3 = new Vector3();
   const draw = (now: number) => {
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)), f = dt * 60;
+    const dt = Math.min(0.12, Math.max(0.001, (now - last) / 1000)), f = dt * 60;
     last = now;
     clock += dt;
     const s = live.s, scrolled = Math.abs(s - before) > 0.0004;
@@ -440,8 +440,9 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
     else for (const k of ['x', 'y', 'z', 'az', 'pol'] as const) eye[k] += (to[k] - eye[k]) * e;
     eye.d *= Math.pow(to.d / eye.d, e);
     // turned by hand; the next scroll brings the view back
-    hand.yaw += hand.spin * f;
-    hand.spin *= Math.pow(0.93, f);
+    const left = Math.pow(0.93, f); // the same swing at any frame rate
+    hand.yaw += hand.spin * (1 - left) / 0.0726;
+    hand.spin *= left;
     if (scrolled && !hand.down) { hand.yaw *= Math.pow(0.9, f); hand.pitch *= Math.pow(0.9, f); }
     hand.tx += ((hand.on && !small ? hand.x / W - 0.5 : 0) - hand.tx) * 0.06 * f;
     hand.ty += ((hand.on && !small ? hand.y / H - 0.5 : 0) - hand.ty) * 0.06 * f;
@@ -567,23 +568,41 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   };
 
   /* ---------- Running, and noticing when the device struggles ---------- */
-  let frames = 0, spent = 0;
-  const loop = (now: number) => {
-    raf = requestAnimationFrame(loop);
-    const gap = now - last;
-    draw(now);
-    if (gap > 250 || clock < 1.2) return;
-    spent += gap;
-    if (++frames < 50) return;
-    const mean = spent / frames;
-    frames = spent = 0;
+  // Each step makes the picture cheaper. When none is left, or it is hopeless from the start, the flat map takes over.
+  const savings = [
+    () => { ratio = Math.min(ratio, 1); layout(); },
+    () => { sun.castShadow = false; },
+    () => { ratio = 0.7; field.instanceCount = Math.ceil(grains.length / 2); layout(); }
+  ];
+  if (small) savings.splice(1, 1);
+  if (ratio <= 1) savings.shift();
+  let frames = 0, since = 0, crawling = 0, rest = 0;
+  const judge = (now: number) => {
+    if (!since) since = now + 700; // the first moments belong to loading
+    if (now < since) return;
+    frames++;
+    const time = now - since;
+    if (time < 1000 || frames < 4) return;
+    const mean = time / frames;
+    frames = 0;
+    since = now;
+    crawling = mean > 110 ? crawling + 1 : 0;
+    if (crawling > 1 && onSlow) return onSlow();
     if (mean < 26) return;
-    if (ratio > 1) { ratio = 1; renderer.setPixelRatio(1); renderer.setSize(W, H, false); }
-    else if (sun.castShadow) sun.castShadow = false;
+    if (savings.length) savings.shift()!();
     else if (mean > 48) onSlow?.();
   };
-  const start = () => { if (!still && !raf && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  const loop = (now: number) => {
+    draw(now);
+    judge(now);
+    if (!raf) return; // stopped meanwhile
+    // Drawing never takes more than about half the time: the page itself has to answer too.
+    const cost = performance.now() - now;
+    if (cost > 24) rest = window.setTimeout(() => { raf = requestAnimationFrame(loop); }, cost);
+    else raf = requestAnimationFrame(loop);
+  };
+  const start = () => { if (!still && !raf && seen && !document.hidden) { last = performance.now(); since = frames = 0; raf = requestAnimationFrame(loop); } };
+  const stop = () => { cancelAnimationFrame(raf); clearTimeout(rest); raf = 0; };
   const redraw = () => { if (still) draw(performance.now()); };
 
   const point = (e: PointerEvent) => {
@@ -597,7 +616,7 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
     hand.ly = e.clientY;
     hand.moved += Math.abs(dx) + Math.abs(dy);
     hand.yaw -= dx * 0.0065;
-    hand.spin = -dx * 0.0022;
+    hand.spin = Math.min(0.07, Math.max(-0.07, -dx * 0.0022)); // a slow device reports many moves as one big one
     if (e.pointerType === 'mouse') hand.pitch = Math.min(0.45, Math.max(-0.5, hand.pitch - dy * 0.003));
     redraw();
   };
@@ -631,8 +650,8 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   const lost = (e: Event) => { e.preventDefault(); stop(); onLost?.(); };
   canvas.addEventListener('webglcontextlost', lost);
   layout();
+  draw(performance.now()); // so the labels are in place before they are shown
   start();
-  redraw();
 
   return {
     redraw,

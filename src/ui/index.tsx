@@ -68,26 +68,33 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
   const [ok, setOk] = useState(false);
   const [early, setEarly] = useState(false);
   const raf = useRef(0);
+  const since = useRef(0);
   const { tr } = useLanguage();
-  const stop = () => {
-    if (raf.current) setEarly(true); // let go too soon: say what to do instead of doing nothing
+  const finish = () => {
     cancelAnimationFrame(raf.current);
     raf.current = 0;
-    setP((v) => (v >= 1 ? 1 : 0));
+    setP(1);
+    setOk(true);
+    onConfirm();
   };
-  const start = () => {
+  const stop = (e: { timeStamp: number }) => {
+    if (!raf.current) return;
+    // A slow phone may not have drawn the full bar yet; what counts is how long it was held.
+    if (e.timeStamp - since.current >= ms) return finish();
+    setEarly(true); // let go too soon: say what to do instead of doing nothing
+    cancelAnimationFrame(raf.current);
+    raf.current = 0;
+    setP(0);
+  };
+  const start = (e: { timeStamp: number }) => {
     if (disabled || ok || raf.current) return;
     setEarly(false);
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const v = Math.min(1, (now - t0) / ms);
-      setP(v);
-      if (v < 1) raf.current = requestAnimationFrame(step);
-      else {
-        raf.current = 0;
-        setOk(true);
-        onConfirm();
-      }
+    since.current = e.timeStamp;
+    const step = () => {
+      const v = (performance.now() - since.current) / ms;
+      if (v >= 1) return finish();
+      setP(Math.max(0, v));
+      raf.current = requestAnimationFrame(step);
     };
     raf.current = requestAnimationFrame(step);
   };
@@ -106,11 +113,11 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
       onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start())}
-      onKeyUp={(e) => { e.preventDefault(); stop(); }}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start(e))}
+      onKeyUp={(e) => { e.preventDefault(); stop(e); }}
       onBlur={stop}
       // A screen reader sends a bare click with nothing to hold; let it run the full second.
-      onClick={(e) => e.detail === 0 && start()}
+      onClick={(e) => e.detail === 0 && start(e)}
       className={`rounded-xl relative min-h-12 select-none touch-none overflow-hidden border border-bright px-5 py-3 text-left text-sm font-semibold ${className}`}
     >
       <span aria-hidden className="absolute inset-0 origin-left bg-bright" style={{ transform: `scaleX(${p})` }} />
