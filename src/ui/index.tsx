@@ -108,9 +108,12 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
     <button
       type="button"
       disabled={disabled}
-      onPointerDown={start}
+      onPointerDown={(e) => {
+        // Keep the pointer until it is let go: a page still moving, or a shaky hand, is not a release.
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+        start(e);
+      }}
       onPointerUp={stop}
-      onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start(e))}

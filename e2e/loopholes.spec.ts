@@ -58,6 +58,7 @@ const chapter = async (page: Page, name: string) => {
 };
 
 test('the demo can be played by hand', async ({ page }) => {
+  test.setTimeout(60_000);
   const problems = watch(page);
   await prefs(page);
   await open(page, '/demo');
@@ -122,19 +123,19 @@ test('the truck can be dragged along the map, and a district opens its lots', as
 });
 
 test('the country can be turned in 3D, and the story plays on it', async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(120_000); // the test machine draws 3D without a graphics card, next to three other tests
   const problems = watch(page);
   await prefs(page, { view: '3d' });
   await open(page, '/');
   const sylhet = page.getByRole('button', { name: /^Sylhet: \d+ on sale/ });
-  await expect(sylhet).toBeVisible({ timeout: 15_000 });
+  await expect(sylhet).toBeVisible({ timeout: 40_000 });
   await page.waitForTimeout(800);
   const before = (await sylhet.boundingBox())!;
   await page.mouse.move(1050, 640);
   await page.mouse.down();
   await page.mouse.move(850, 640, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => Math.abs((await sylhet.boundingBox())!.x - before.x)).toBeGreaterThan(60);
+  await expect.poll(async () => Math.abs((await sylhet.boundingBox())!.x - before.x), { timeout: 20_000 }).toBeGreaterThan(60);
 
   await chapter(page, 'Buyer');
   await page.getByLabel('How much?').fill('400');

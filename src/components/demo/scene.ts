@@ -77,14 +77,23 @@ export const smoothstep = (v: number) => {
 /** How tall a district's light column is on the 3D map, for a number of lots. */
 export const pillarHeight = (n: number) => 0.14 + Math.min(n, 8) * 0.055;
 
-function inside(x: number, y: number) {
-  let c = false;
+/** Where a horizontal line crosses the border, west to east: inside is between the 1st and 2nd, the 3rd and 4th, and so on. */
+function crossings(y: number) {
+  const out: number[] = [];
   for (const ring of MAP_RINGS)
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
       const [xi, yi] = ring[i], [xj, yj] = ring[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      if (yi > y !== yj > y) out.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
     }
-  return c;
+  return out.sort((a, b) => a - b);
+}
+const ROWS = 1200; // lines across the map, about half a unit apart; each is worked out once, when first needed
+const rows: number[][] = [];
+function inside(x: number, y: number) {
+  const r = Math.floor((y / MAP_H) * ROWS), row = (rows[r] ??= crossings(((r + 0.5) / ROWS) * MAP_H));
+  let n = 0;
+  while (n < row.length && row[n] < x) n++;
+  return n % 2 === 1;
 }
 
 /** colour: 0 leaf, 1 pale, 2 grain. */

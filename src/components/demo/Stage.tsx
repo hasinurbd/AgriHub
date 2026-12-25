@@ -126,9 +126,9 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
     host.current!.append(canvas);
     let gone = false;
     const flat = () => { if (!gone) setView('flat'); };
-    const begin = (s: Scene) => { scene.current = s; setReady(true); };
-    if (view === 'flat') begin(runScene(canvas, box.current!, live, pins, reduce));
-    else import('./world').then(({ runWorld }) => { if (!gone) begin(runWorld(canvas, box.current!, live, pins, reduce, { onLost: flat, onSlow: chosen.current ? undefined : flat })); }).catch(flat);
+    const onReady = () => { if (!gone) setReady(true); };
+    if (view === 'flat') { scene.current = runScene(canvas, box.current!, live, pins, reduce); onReady(); }
+    else import('./world').then(({ runWorld }) => { if (!gone) scene.current = runWorld(canvas, box.current!, live, pins, reduce, { onLost: flat, onSlow: chosen.current ? undefined : flat, onReady }); }).catch(flat);
     return () => {
       gone = true;
       scene.current?.end();
