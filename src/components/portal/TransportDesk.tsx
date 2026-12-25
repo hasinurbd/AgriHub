@@ -58,7 +58,7 @@ export default function TransportDesk({ user, records }: { user: any; records: R
     return (
       <li key={t.trackingCode} className="border-b border-line">
         <button type="button" aria-pressed={t === trip} onClick={() => { setCode(t.trackingCode); if (window.innerWidth < 1024) setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} className={`relative block w-full px-4 py-3.5 text-left transition-colors ${t === trip ? 'bg-surface' : 'hover:bg-surface/60'}`}>
-          {t === trip && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-mustard" />}
+          {t === trip && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-bright" />}
           <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{goodsName(t.product, language)}</span><span className="font-mono text-sm text-ink-3">{t.trackingCode.slice(-4)}</span></span>
           <span className={`mt-0.5 block text-sm ${bad ? 'text-chili' : 'text-ink-2'}`}>{tr(...RUN_STATUS[t.status])}{warm && `, ${tr('warm', 'গরম')}`}{t.status !== 'delivered' && `, ${etaText(t, language)}`}</span>
         </button>
@@ -69,7 +69,7 @@ export default function TransportDesk({ user, records }: { user: any; records: R
   const runs = !trip ? (
     <EmptyState title={tr('No runs yet', 'এখনও কোনো ট্রিপ নেই')}>{tr('When a grower books you for a packed order, the run appears here with its road and target temperature.', 'কোনো চাষি আপনাকে বুক করলে ট্রিপটি পথ ও লক্ষ্য তাপমাত্রাসহ এখানে আসবে।')}</EmptyState>
   ) : (
-    <div data-theme="dark" className="border border-line bg-canvas text-ink lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="rounded-xl border border-line bg-canvas text-ink lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <nav aria-label={tr('Your runs', 'আপনার ট্রিপ')} className="border-b border-line lg:border-b-0 lg:border-r">
         <ul>{open.map(row)}</ul>
         {done.length > 0 && <details className="group" open={!open.length}><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-ink-2">{tr(`Delivered, ${done.length}`, `পৌঁছেছে, ${formatNumber(done.length, 'bn')}টি`)}</summary><ul className="border-t border-line">{done.map(row)}</ul></details>}
@@ -84,7 +84,7 @@ export default function TransportDesk({ user, records }: { user: any; records: R
         user={user}
         run={run}
         busy={busy}
-        title={alarms ? <>{tr(`${alarms} ${alarms === 1 ? 'run needs' : 'runs need'}`, `${formatNumber(alarms, 'bn')}টি ট্রিপে`)} <em className="text-chili">{tr('attention', 'নজর দিন')}</em></> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'run' : 'runs'}`, `${formatNumber(open.length, 'bn')}টি ট্রিপ`)} <em className="text-grain">{tr('in hand', 'হাতে আছে')}</em></> : <>{tr('The road is', 'পথ এখন')} <em className="text-grain">{tr('clear', 'ফাঁকা')}</em></>}
+        title={alarms ? <>{tr(`${alarms} ${alarms === 1 ? 'run needs' : 'runs need'}`, `${formatNumber(alarms, 'bn')}টি ট্রিপে`)} {tr('attention', 'নজর দিন')}</> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'run' : 'runs'}`, `${formatNumber(open.length, 'bn')}টি ট্রিপ`)} {tr('in hand', 'হাতে আছে')}</> : <>{tr('The road is', 'পথ এখন')} {tr('clear', 'ফাঁকা')}</>}
         tabs={[
           { id: 'runs', label: tr('Runs', 'ট্রিপ'), count: open.length, panel: <>{runs}<OpenLoads orders={loads} user={user} run={run} busy={busy} blocked={blocked} /></> },
           { id: 'profile', label: tr('Profile', 'প্রোফাইল'), panel: <ProfilePanel run={run} busy={busy} /> }
@@ -123,10 +123,10 @@ function OneRun({ trip, save, busy }: { trip: OfflineShipment; save: Save; busy:
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-4 sm:px-6">
         <div>
-          <h2 className="display text-2xl sm:text-3xl">{placeText(trip.originHub, language)} <span className="text-ink-3">{tr('to', 'থেকে')}</span> {placeText(trip.destinationHub, language)}</h2>
+          <h2 className="display text-xl sm:text-2xl">{placeText(trip.originHub, language)} <span className="text-ink-3">{tr('to', 'থেকে')}</span> {placeText(trip.destinationHub, language)}</h2>
           <p className="mt-1 text-ink-2">{goodsText(trip.product, language)}</p>
         </div>
-        <Link to={`/track/${trip.trackingCode}`} className="inline-flex min-h-11 items-center font-mono text-sm text-mustard underline-offset-4 hover:underline">{trip.trackingCode}</Link>
+        <Link to={`/track/${trip.trackingCode}`} className="inline-flex min-h-11 items-center font-mono text-sm text-leaf underline-offset-4 hover:underline">{trip.trackingCode}</Link>
       </div>
 
       <div ref={stage}><RouteMap run={view} route={route} t={t} className="h-72 border-b border-line sm:h-80" /></div>
@@ -137,7 +137,7 @@ function OneRun({ trip, save, busy }: { trip: OfflineShipment; save: Save; busy:
           [tr('Still to go', 'বাকি পথ'), trip.status === 'delivered' ? tr('None', 'নেই') : tr(`about ${Math.round(route.km * (1 - here))} km`, `প্রায় ${formatNumber(Math.round(route.km * (1 - here)), 'bn')} কিমি`), ''],
           [tr('Inside', 'ভেতরে'), trip.status === 'assigned' ? tr('Not loaded', 'বোঝাই হয়নি') : temp(trip.currentTempCelsius), warm ? 'text-chili' : ''],
           [tr('Keep at', 'রাখতে হবে'), temp(trip.targetTempCelsius), '']
-        ] as const).map(([k, v, tone], i) => <div key={k} className={`px-4 py-3 sm:px-6 ${i % 2 ? 'border-l border-line' : ''} ${i > 1 ? 'max-sm:border-t' : ''} ${i === 2 ? 'sm:border-l' : ''} border-line`}><dt className="text-sm text-ink-3">{k}</dt><dd className={`display mt-0.5 text-xl ${tone}`}>{v}</dd></div>)}
+        ] as const).map(([k, v, tone], i) => <div key={k} className={`px-4 py-3 sm:px-6 ${i % 2 ? 'border-l border-line' : ''} ${i > 1 ? 'max-sm:border-t' : ''} ${i === 2 ? 'sm:border-l' : ''} border-line`}><dt className="text-sm text-ink-3">{k}</dt><dd className={`display mt-0.5 text-lg ${tone}`}>{v}</dd></div>)}
       </dl>
 
       {warm && (
@@ -149,7 +149,7 @@ function OneRun({ trip, save, busy }: { trip: OfflineShipment; save: Save; busy:
       <div className="grid lg:grid-cols-2">
         <div className="border-b border-line p-4 sm:p-6 lg:border-b-0 lg:border-r">
           {trip.status === 'assigned' ? <StartForm trip={trip} save={save} busy={busy} /> : trip.status === 'delivered' ? (
-            <><h3 className="display text-2xl">{tr('This run is finished', 'ট্রিপটি শেষ')}</h3><p className="mt-2 text-ink-2">{tr('The buyer has the goods and the order is closed.', 'ক্রেতা পণ্য পেয়েছেন, অর্ডার শেষ হয়েছে।')}</p></>
+            <><h3 className="display text-xl">{tr('This run is finished', 'ট্রিপটি শেষ')}</h3><p className="mt-2 text-ink-2">{tr('The buyer has the goods and the order is closed.', 'ক্রেতা পণ্য পেয়েছেন, অর্ডার শেষ হয়েছে।')}</p></>
           ) : (
             <>
               <StopForm trip={trip} save={save} busy={busy} />
@@ -163,9 +163,9 @@ function OneRun({ trip, save, busy }: { trip: OfflineShipment; save: Save; busy:
           )}
         </div>
         <div className="p-4 sm:p-6">
-          <h3 className="display text-2xl">{tr('Temperature', 'তাপমাত্রা')}</h3>
+          <h3 className="display text-xl">{tr('Temperature', 'তাপমাত্রা')}</h3>
           <div className="mt-3"><TempTrace run={view} height={150} /></div>
-          <h3 className="display mt-7 text-2xl">{tr('Log', 'লেখা আছে')}</h3>
+          <h3 className="display mt-7 text-xl">{tr('Log', 'লেখা আছে')}</h3>
           <ol className="mt-3 border-t border-line">
             {[...view.checkpoints].reverse().map((c, i) => {
               const r = readingOf(c);
@@ -196,9 +196,9 @@ function TempField({ value, onChange, error, target }: { value: string; onChange
     <Field label={tr('Temperature inside, °C', 'ভেতরের তাপমাত্রা, °C')} error={error} hint={hot ? <span className="text-chili">{tr(`More than ${temp(target + warmMargin)}: saving this raises a warning.`, `${temp(target + warmMargin)}-এর বেশি: রাখলে সতর্কতা উঠবে।`)}</span> : tr(`Target ${temp(target)}`, `লক্ষ্য ${temp(target)}`)}>
       {(p) => (
         <span className="flex">
-          <button type="button" aria-label={tr('Colder', 'কম')} onClick={() => nudge(-0.1)} className="min-h-12 w-12 shrink-0 border border-r-0 border-ink-3 text-xl hover:bg-sunken">−</button>
+          <button type="button" aria-label={tr('Colder', 'কম')} onClick={() => nudge(-0.1)} className="min-h-12 w-12 shrink-0 rounded-l-xl border border-r-0 border-line bg-surface text-xl hover:bg-sunken">−</button>
           <input {...p} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" className={`agri-input min-h-12! min-w-0 rounded-none! text-center font-mono text-xl! ${hot ? 'text-chili!' : ''}`} />
-          <button type="button" aria-label={tr('Warmer', 'বেশি')} onClick={() => nudge(0.1)} className="min-h-12 w-12 shrink-0 border border-l-0 border-ink-3 text-xl hover:bg-sunken">+</button>
+          <button type="button" aria-label={tr('Warmer', 'বেশি')} onClick={() => nudge(0.1)} className="min-h-12 w-12 shrink-0 rounded-r-xl border border-l-0 border-line bg-surface text-xl hover:bg-sunken">+</button>
         </span>
       )}
     </Field>
@@ -224,7 +224,7 @@ function StartForm({ trip, save, busy }: { trip: OfflineShipment; save: Save; bu
   };
   return (
     <div>
-      <h3 className="display text-2xl">{tr('Load and leave', 'বোঝাই করে রওনা দিন')}</h3>
+      <h3 className="display text-xl">{tr('Load and leave', 'বোঝাই করে রওনা দিন')}</h3>
       <div className="mt-4 space-y-5">
         <TempField value={reading} onChange={setReading} error={errors.reading} target={trip.targetTempCelsius} />
         <Field label={tr('Truck number plate', 'ট্রাকের নম্বর')} error={errors.truck}>{(p) => <input {...p} value={truck} onChange={(e) => setTruck(e.target.value)} autoCapitalize="characters" className="agri-input font-mono" />}</Field>
@@ -261,7 +261,7 @@ function StopForm({ trip, save, busy }: { trip: OfflineShipment; save: Save; bus
   };
   return (
     <form onSubmit={submit} noValidate>
-      <h3 className="display text-2xl">{tr('Write a stop', 'বিরতি লিখুন')}</h3>
+      <h3 className="display text-xl">{tr('Write a stop', 'বিরতি লিখুন')}</h3>
       <div className="mt-4 space-y-5">
         <TempField value={reading} onChange={setReading} error={errors.reading} target={trip.targetTempCelsius} />
         <Field label={tr('Where are you?', 'কোথায় আছেন?')}>

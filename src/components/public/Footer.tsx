@@ -27,34 +27,34 @@ export default function Footer() {
     ]]
   ];
   return (
-    <footer data-theme="dark" className="furrows bg-canvas text-ink">
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-16 sm:px-6 lg:px-8">
+    <footer className="border-t border-line bg-surface text-ink">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
           <div>
-            <Logo size={44} />
-            <p className="display mt-6 max-w-sm text-2xl text-ink-2">
-              {tr('From the field to the buyer, on one record.', 'মাঠ থেকে ক্রেতা, এক খাতায়।')}
+            <Logo size={36} />
+            <p className="mt-4 max-w-sm text-ink-2">
+              {tr('Fresh crops from Bangladeshi farms, delivered cold.', 'বাংলাদেশের খামারের তাজা ফসল, ঠান্ডা রেখে পৌঁছে দেওয়া।')}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {groups.map(([title, links]) => (
               <nav key={title} aria-label={title}>
-                <p className="text-sm font-semibold text-ink-3">{title}</p>
+                <p className="font-bold">{title}</p>
                 <ul className="mt-2">
                   {links.map(([to, label]) => (
-                    <li key={to}><Link to={to} className="inline-flex min-h-10 items-center underline-offset-4 hover:text-mustard hover:underline">{label}</Link></li>
+                    <li key={to}><Link to={to} className="inline-flex min-h-10 items-center text-ink-2 underline-offset-4 hover:text-leaf hover:underline">{label}</Link></li>
                   ))}
                   {links.some(([to]) => to === '/contact') && (
-                    <li><button type="button" onClick={() => window.dispatchEvent(new Event('agrihub:ask'))} className="inline-flex min-h-10 items-center underline-offset-4 hover:text-mustard hover:underline">{tr('Ask the assistant', 'সহায়ককে জিজ্ঞাসা করুন')}</button></li>
+                    <li><button type="button" onClick={() => window.dispatchEvent(new Event('agrihub:ask'))} className="inline-flex min-h-10 items-center text-ink-2 underline-offset-4 hover:text-leaf hover:underline">{tr('Ask the assistant', 'সহায়ককে জিজ্ঞাসা করুন')}</button></li>
                   )}
                 </ul>
               </nav>
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 text-sm text-ink-3">
+        <div className="mt-10 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 text-sm text-ink-3">
           <p>© {new Date().getFullYear()} AgriHub</p>
-          <p>{tr('The lots, people and orders shown here are sample data. Map: Natural Earth.', 'এখানে দেখানো লট, মানুষ ও অর্ডার নমুনা তথ্য। মানচিত্র: Natural Earth।')}</p>
+          <p>{tr('The lots, people and orders shown here are sample data. Map: Natural Earth.', 'এখানে দেখানো লট, মানুষ ও অর্ডার নমুনা তথ্য। মানচিত্র: Natural Earth।')} <Link to="/credits" className="underline underline-offset-4 hover:text-leaf">{tr('Photo credits', 'ছবির কৃতজ্ঞতা')}</Link></p>
         </div>
       </div>
     </footer>

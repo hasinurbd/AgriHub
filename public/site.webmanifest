@@ -1,11 +1,11 @@
 {
   "name": "AgriHub",
   "short_name": "AgriHub",
-  "description": "Growers, cold-chain transport and wholesale buyers across Bangladesh, on one record.",
+  "description": "Buy fresh crops by the kilo from farms across Bangladesh, delivered by cold truck.",
   "start_url": "/marketplace",
   "display": "standalone",
-  "background_color": "#0d140d",
-  "theme_color": "#0d140d",
+  "background_color": "#f7faf8",
+  "theme_color": "#047857",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }

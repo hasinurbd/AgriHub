@@ -494,10 +494,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-4 bottom-4 z-[90] sm:right-auto sm:w-[25rem]">
         <AnimatePresence>
           {toast && !drawerOpen && (
-            <motion.div key={toast.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12, position: 'absolute' }} transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }} data-theme="dark" className="pointer-events-auto flex w-full items-center gap-3 border border-line bg-canvas pr-1 text-ink shadow-xl">
-              <span className="size-16 shrink-0 overflow-hidden"><CropArt title={toast.title} category={toast.category} /></span>
+            <motion.div key={toast.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12, position: 'absolute' }} transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }} data-theme="dark" className="rounded-xl pointer-events-auto flex w-full items-center gap-3 border border-line bg-canvas pr-1 text-ink shadow-xl">
+              <span className="size-16 shrink-0 overflow-hidden rounded-lg"><CropArt title={toast.title} category={toast.category} /></span>
               <p className="min-w-0 flex-1 py-2 text-sm leading-snug">{toast.text}</p>
-              <button type="button" onClick={openCartDrawer} className="min-h-11 shrink-0 px-3 text-sm font-semibold text-grain hover:underline">{tr('View cart', 'কার্ট দেখুন')}</button>
+              <button type="button" onClick={openCartDrawer} className="min-h-11 shrink-0 px-3 text-sm font-semibold text-leaf hover:underline">{tr('View cart', 'কার্ট দেখুন')}</button>
             </motion.div>
           )}
         </AnimatePresence>

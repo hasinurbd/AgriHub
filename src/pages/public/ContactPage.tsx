@@ -90,7 +90,7 @@ export default function ContactPage() {
         <section aria-live="polite">
           {sent ? (
             <div ref={done} tabIndex={-1} className="outline-none">
-              <h1 className="display text-[clamp(2.6rem,6vw,4.6rem)]">{tr('Written down,', 'লিখে রাখা হলো,')} <em className="text-grain">{tr('and saved.', 'হারাবে না।')}</em></h1>
+              <h1 className="display text-3xl sm:text-5xl">{tr('Written down,', 'লিখে রাখা হলো,')} {tr('and saved.', 'হারাবে না।')}</h1>
               <dl className="mt-8 border-y border-line">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-4">
                   <dt className="text-ink-2">{tr('Your reference', 'আপনার রেফারেন্স')}</dt>
@@ -111,10 +111,10 @@ export default function ContactPage() {
             </div>
           ) : (
             <form ref={form} onSubmit={submit} noValidate>
-              <h1 className="display text-[clamp(2.6rem,6vw,4.6rem)]">{tr('Hello, I am', 'আমি একজন')} <em className="text-grain">{now.label}</em></h1>
+              <h1 className="display text-3xl sm:text-5xl">{tr('Hello, I am', 'আমি একজন')} {now.label}</h1>
               <div role="radiogroup" aria-label={tr('Who are you?', 'আপনি কে?')} className="mt-6 grid grid-cols-2 border-l border-t border-line sm:grid-cols-4">
                 {people.map((p) => (
-                  <label key={p.id} className={`flex min-h-12 cursor-pointer items-center justify-center whitespace-nowrap border-b border-r border-line px-4 font-semibold transition-colors focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-grain ${who === p.id ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-sunken'}`}>
+                  <label key={p.id} className={`rounded-lg flex min-h-12 cursor-pointer items-center justify-center whitespace-nowrap border-b border-r border-line px-4 font-semibold transition-colors focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-leaf ${who === p.id ? 'bg-leaf text-on-leaf' : 'text-ink-2 hover:bg-sunken'}`}>
                     <input type="radio" name="who" className="sr-only" checked={who === p.id} onChange={() => setWho(p.id)} />
                     {{ farmer: tr('Grower', 'চাষি'), buyer: tr('Buyer', 'ক্রেতা'), supplier: tr('Carrier', 'পরিবহন'), other: tr('Someone else', 'অন্য কেউ') }[p.id]}
                   </label>
@@ -122,8 +122,8 @@ export default function ContactPage() {
               </div>
 
               <div className="mt-8 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-                {failed && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili sm:col-span-2">{tr('Your message was not saved: this browser is blocking storage or is full. Copy it, free some space or leave private browsing, and press Send again.', 'বার্তাটি রাখা যায়নি: এই ব্রাউজার তথ্য রাখতে দিচ্ছে না বা জায়গা শেষ। লেখাটি কপি করুন, জায়গা খালি করুন বা প্রাইভেট মোড থেকে বেরিয়ে আবার পাঠান।')}</p>}
-                <Field className="sm:col-span-2" label={<span className="display text-2xl font-normal">{now.ask}</span>} error={errors.message} hint={now.hint}>
+                {failed && <p role="alert" className="rounded-lg bg-chili-soft px-4 py-3 text-chili sm:col-span-2">{tr('Your message was not saved: this browser is blocking storage or is full. Copy it, free some space or leave private browsing, and press Send again.', 'বার্তাটি রাখা যায়নি: এই ব্রাউজার তথ্য রাখতে দিচ্ছে না বা জায়গা শেষ। লেখাটি কপি করুন, জায়গা খালি করুন বা প্রাইভেট মোড থেকে বেরিয়ে আবার পাঠান।')}</p>}
+                <Field className="sm:col-span-2" label={<span className="display text-xl font-normal">{now.ask}</span>} error={errors.message} hint={now.hint}>
                   {(p) => <textarea {...p} {...field('message')} rows={5} maxLength={2000} className="agri-input resize-y" />}
                 </Field>
                 <Field label={tr('Name', 'নাম')} error={errors.name}>{(p) => <input {...p} {...field('name')} autoComplete="name" className="agri-input" />}</Field>
@@ -140,7 +140,7 @@ export default function ContactPage() {
         </section>
 
         <aside className="lg:pt-4">
-          <CountryMap className="h-64 border border-line bg-canvas" focus={[at('jamuna'), at('bhanga'), at('cumilla')]} label={tr('Our office is in Tejgaon, Dhaka', 'আমাদের অফিস তেজগাঁও, ঢাকায়')}>
+          <CountryMap className="rounded-xl h-64 border border-line bg-canvas" focus={[at('jamuna'), at('bhanga'), at('cumilla')]} label={tr('Our office is in Tejgaon, Dhaka', 'আমাদের অফিস তেজগাঁও, ঢাকায়')}>
             <OfficePin name={tr('Tejgaon, Dhaka', 'তেজগাঁও, ঢাকা')} />
           </CountryMap>
           <dl className="divide-y divide-line border-b border-line">
@@ -168,8 +168,8 @@ function OfficePin({ name }: { name: string }) {
   const k = useScale(), [x, y] = at('dhaka');
   return (
     <g>
-      <circle cx={x} cy={y} r={16 * k} fill="var(--color-mustard)" opacity="0.35" className="pulse-dot" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-      <rect x={x - 6 * k} y={y - 6 * k} width={12 * k} height={12 * k} fill="var(--color-mustard)" stroke="var(--ink)" strokeWidth={1.6 * k} />
+      <circle cx={x} cy={y} r={16 * k} fill="var(--color-bright)" opacity="0.35" className="pulse-dot" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+      <rect x={x - 6 * k} y={y - 6 * k} width={12 * k} height={12 * k} rx={6 * k} fill="var(--leaf)" stroke="var(--surface)" strokeWidth={1.6 * k} />
       <MapLabel x={x} y={y} dx={14} dy={5} size={14}>{name}</MapLabel>
     </g>
   );

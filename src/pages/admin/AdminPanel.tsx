@@ -97,7 +97,7 @@ function Console() {
 
   if (!view) return <Navigate to={`/admin/${ALIAS[asked] ?? 'dashboard'}${search}`} replace />;
   const Screen = view.screen;
-  const badge = (id: string, on = false) => counts[id] > 0 && <span className={`ml-auto font-mono text-xs ${on ? 'text-ink' : 'text-grain'}`}>{formatNumber(counts[id], language)}</span>;
+  const badge = (id: string, on = false) => counts[id] > 0 && <span className={`ml-auto font-mono text-xs ${on ? 'text-ink' : 'text-leaf'}`}>{formatNumber(counts[id], language)}</span>;
   const tabs = ['dashboard', 'orders', 'logistics', 'products'].map((id) => VIEWS.find((v) => v.id === id)!);
 
   return (
@@ -111,7 +111,7 @@ function Console() {
             const on = v.id === view.id;
             return (
               <Link key={v.id} to={`/admin/${v.id}`} aria-current={on ? 'page' : undefined} className={`relative flex min-h-10 items-center gap-3 px-5 text-[15px] transition-colors ${v.group !== VIEWS[i - 1]?.group && i ? 'mt-3' : ''} ${on ? 'bg-sunken font-semibold text-ink' : 'text-ink-2 hover:text-ink'}`}>
-                {on && <motion.span layoutId="rail-mark" className="absolute inset-y-0 left-0 w-[3px] bg-grain" />}
+                {on && <motion.span layoutId="rail-mark" className="absolute inset-y-0 left-0 w-[3px] bg-leaf" />}
                 <v.icon className="size-[17px] shrink-0" strokeWidth={1.6} />
                 <span className="truncate">{name(v)}</span>
                 {badge(v.id, on)}
@@ -127,7 +127,7 @@ function Console() {
           <div className="flex h-16 items-center gap-1 px-4 lg:px-6">
             <Link to="/" className="mr-auto lg:hidden" aria-label={tr('AgriHub, public site', 'অ্যাগ্রিহাব, মূল সাইট')}><Logo size={26} /></Link>
             <Clock />
-            <button type="button" onClick={() => setSearching(true)} aria-label={tr('Search', 'খুঁজুন')} aria-keyshortcuts="Control+K Meta+K" className="flex size-11 items-center justify-center gap-3 text-ink-2 hover:bg-sunken hover:text-ink md:mr-2 md:h-10 md:w-72 md:justify-start md:border md:border-line md:bg-surface md:px-3">
+            <button type="button" onClick={() => setSearching(true)} aria-label={tr('Search', 'খুঁজুন')} aria-keyshortcuts="Control+K Meta+K" className="rounded-lg flex size-11 items-center justify-center gap-3 text-ink-2 hover:bg-sunken hover:text-ink md:mr-2 md:h-10 md:w-72 md:justify-start md:border md:border-line md:bg-surface md:px-3">
               <Search className="size-[18px] shrink-0" strokeWidth={1.6} />
               <span className="hidden truncate text-sm text-ink-3 md:block">{tr('Search everything', 'সবকিছুতে খুঁজুন')}</span>
               <kbd className="ml-auto hidden font-mono text-xs text-ink-3 md:block">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
@@ -135,9 +135,9 @@ function Console() {
             <div className="hidden md:block"><LanguageSwitch /></div>
             <div className="hidden md:block"><ThemeButton /></div>
             <Notices needs={needs} />
-            <button type="button" onClick={() => setMenu(true)} aria-label={tr('Menu', 'মেনু')} className="hidden size-11 place-items-center text-ink-2 hover:bg-sunken md:grid lg:hidden"><Menu className="size-5" strokeWidth={1.6} /></button>
+            <button type="button" onClick={() => setMenu(true)} aria-label={tr('Menu', 'মেনু')} className="rounded-xl hidden size-11 place-items-center text-ink-2 hover:bg-sunken md:grid lg:hidden"><Menu className="size-5" strokeWidth={1.6} /></button>
           </div>
-          <span key={view.id} aria-hidden className="absolute -bottom-px left-0 h-[2px] w-full overflow-hidden"><motion.span className="block h-full w-1/3 bg-grain" initial={{ x: '-100%' }} animate={{ x: '320%' }} transition={{ duration: 0.7, ease: [0.5, 0, 0.2, 1] }} /></span>
+          <span key={view.id} aria-hidden className="absolute -bottom-px left-0 h-[2px] w-full overflow-hidden"><motion.span className="block h-full w-1/3 bg-leaf" initial={{ x: '-100%' }} animate={{ x: '320%' }} transition={{ duration: 0.7, ease: [0.5, 0, 0.2, 1] }} /></span>
         </header>
 
         <Strip />
@@ -145,8 +145,8 @@ function Console() {
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-6 outline-none lg:px-6 lg:pb-12">
           <div className="mx-auto max-w-[1400px]">
             {desk.failed ? (
-              <div className="border border-line bg-surface p-8 text-center">
-                <p className="display text-2xl">{tr('This browser is not letting the console keep records', 'এই ব্রাউজার কনসোলকে তথ্য রাখতে দিচ্ছে না')}</p>
+              <div className="rounded-xl border border-line bg-surface p-8 text-center">
+                <p className="display text-xl">{tr('This browser is not letting the console keep records', 'এই ব্রাউজার কনসোলকে তথ্য রাখতে দিচ্ছে না')}</p>
                 <p className="mx-auto mt-2 max-w-md text-ink-2">{tr('Private windows sometimes block storage. Open the console in a normal window and try again.', 'প্রাইভেট উইন্ডোতে তথ্য রাখা বন্ধ থাকতে পারে। সাধারণ উইন্ডোতে খুলে আবার চেষ্টা করুন।')}</p>
                 <button type="button" className="agri-btn agri-btn-primary mt-5" onClick={() => location.reload()}>{tr('Try again', 'আবার চেষ্টা করুন')}</button>
               </div>
@@ -162,17 +162,17 @@ function Console() {
           const on = v.id === view.id;
           return (
             <Link key={v.id} to={`/admin/${v.id}`} aria-current={on ? 'page' : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${on ? 'font-semibold text-ink' : 'text-ink-3'}`}>
-              {on && <motion.span layoutId="tab-mark" className="absolute inset-x-4 top-0 h-[2px] bg-grain" />}
+              {on && <motion.span layoutId="tab-mark" className="absolute inset-x-4 top-0 h-[2px] bg-leaf" />}
               <v.icon className="size-5" strokeWidth={1.6} />
               {name(v)}
-              {counts[v.id] > 0 && <span className="absolute right-[calc(50%-1.35rem)] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-mustard px-1 text-[11px] font-bold leading-none text-night">{formatNumber(counts[v.id], language)}</span>}
+              {counts[v.id] > 0 && <span className="absolute right-[calc(50%-1.35rem)] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-bright px-1 text-[11px] font-bold leading-none text-night">{formatNumber(counts[v.id], language)}</span>}
             </Link>
           );
         })}
         <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${tabs.includes(view) ? 'text-ink-3' : 'font-semibold text-ink'}`}>
           <PanelsTopLeft className="size-5" strokeWidth={1.6} />
           {tr('More', 'আরও')}
-          {counts.enquiries > 0 && <span className="absolute right-[calc(50%-1rem)] top-2 size-2 rounded-full bg-mustard" />}
+          {counts.enquiries > 0 && <span className="absolute right-[calc(50%-1rem)] top-2 size-2 rounded-full bg-bright" />}
         </button>
       </nav>
 
@@ -204,7 +204,7 @@ function Waiting() {
     <div role="status" className="space-y-3">
       <span className="sr-only">{tr('Loading', 'লোড হচ্ছে')}</span>
       <div className="h-12 w-52 animate-pulse bg-sunken" />
-      {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse border border-line bg-surface" />)}
+      {[0, 1, 2].map((i) => <div key={i} className="rounded-xl h-28 animate-pulse border border-line bg-surface" />)}
     </div>
   );
 }
@@ -244,7 +244,7 @@ function Foot() {
       <Link to="/admin/settings#sync" className="flex min-h-11 items-center gap-3 px-5 text-ink-3 hover:text-ink"><Icon className="size-4 shrink-0" strokeWidth={1.6} /><span className="min-w-0 leading-tight">{text}</span></Link>
       <div className="flex items-center border-t border-line pl-5">
         <Link to="/admin/settings#profile" className="min-w-0 flex-1 py-3 leading-tight hover:underline hover:underline-offset-4"><span className="block truncate font-semibold">{currentUser?.full_name}</span><span className="block truncate text-xs text-ink-3">{currentUser?.is_demo ? tr('Sample console', 'নমুনা কনসোল') : tr('Administrator', 'অ্যাডমিন')}</span></Link>
-        <button type="button" onClick={signOut} title={tr('Sign out', 'সাইন আউট')} aria-label={tr('Sign out', 'সাইন আউট')} className="grid size-14 shrink-0 place-items-center text-ink-3 hover:bg-sunken hover:text-ink"><LogOut className="size-[18px]" strokeWidth={1.6} /></button>
+        <button type="button" onClick={signOut} title={tr('Sign out', 'সাইন আউট')} aria-label={tr('Sign out', 'সাইন আউট')} className="rounded-lg grid size-14 shrink-0 place-items-center text-ink-3 hover:bg-sunken hover:text-ink"><LogOut className="size-[18px]" strokeWidth={1.6} /></button>
       </div>
     </div>
   );
@@ -264,7 +264,7 @@ function Strip() {
       <button
         type="button"
         disabled={checking}
-        className="min-h-9 font-semibold text-ink underline decoration-grain decoration-2 underline-offset-4"
+        className="min-h-9 font-semibold text-ink underline decoration-leaf decoration-2 underline-offset-4"
         onClick={async () => {
           if (signIn) return start({ kind: 'server' });
           setChecking(true);
@@ -328,12 +328,12 @@ function Notices({ needs }: { needs: ReturnType<typeof needsOf> }) {
   };
   return (
     <div ref={box}>
-      <button ref={button} type="button" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" aria-label={unread.length ? tr(`Notices, ${unread.length} new`, `নোটিশ, নতুন ${formatNumber(unread.length, 'bn')}টি`) : tr('Notices', 'নোটিশ')} className="relative grid size-11 place-items-center text-ink-2 hover:bg-sunken hover:text-ink">
+      <button ref={button} type="button" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" aria-label={unread.length ? tr(`Notices, ${unread.length} new`, `নোটিশ, নতুন ${formatNumber(unread.length, 'bn')}টি`) : tr('Notices', 'নোটিশ')} className="rounded-xl relative grid size-11 place-items-center text-ink-2 hover:bg-sunken hover:text-ink">
         <Bell className="size-[18px]" strokeWidth={1.6} />
-        {unread.length > 0 && <span className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-mustard px-1 text-[11px] font-bold text-night">{formatNumber(unread.length, language)}</span>}
+        {unread.length > 0 && <span className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bright px-1 text-[11px] font-bold text-night">{formatNumber(unread.length, language)}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label={tr('Notices', 'নোটিশ')} className="absolute inset-x-2 top-[calc(100%+0.25rem)] z-40 border border-line bg-surface shadow-xl sm:left-auto sm:right-4 sm:w-[30rem]">
+        <div role="dialog" aria-label={tr('Notices', 'নোটিশ')} className="rounded-xl absolute inset-x-2 top-[calc(100%+0.25rem)] z-40 border border-line bg-surface shadow-xl sm:left-auto sm:right-4 sm:w-[30rem]">
           <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4">
             <p className="label text-ink">{unread.length ? tr(`${unread.length} new`, `নতুন ${formatNumber(unread.length, 'bn')}টি`) : tr('Nothing new', 'নতুন কিছু নেই')}</p>
             {unread.length > 0 && <button type="button" onClick={markAll} className="min-h-10 text-sm font-semibold text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">{tr('Mark all as read', 'সব পড়া হয়েছে')}</button>}

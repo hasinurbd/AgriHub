@@ -52,18 +52,18 @@ export default function Dashboard() {
   return (
     <div className="space-y-3">
       <h1 className="sr-only">{tr('Today', 'আজ')}</h1>
-      <section aria-labelledby="needs" className="border border-line bg-surface">
+      <section aria-labelledby="needs" className="rounded-xl border border-line bg-surface">
         <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-4">
           <h2 id="needs" className="display text-[1.9rem] sm:text-[2.3rem]">
             {needs.length
-              ? language === 'bn' ? <>{n}টি কাজ <em className="text-grain">এখন</em> আপনার অপেক্ষায়</> : <>{n} {needs.length === 1 ? 'thing needs' : 'things need'} you <em className="text-grain">now</em></>
+              ? language === 'bn' ? <>{n}টি কাজ এখন আপনার অপেক্ষায়</> : <>{n} {needs.length === 1 ? 'thing needs' : 'things need'} you now</>
               : tr('Nothing is waiting for you', 'আপনার জন্য কিছু অপেক্ষায় নেই')}
           </h2>
           <p className="text-sm text-ink-3">{hello}{currentUser?.is_demo ? '' : `, ${currentUser?.full_name}`}</p>
         </header>
         {needs.length ? <NeedList needs={all ? needs : needs.slice(0, FIRST)} /> : <p className="px-4 py-8 text-ink-2">{tr('Orders are confirmed, trucks are on time and cold, and every member is checked.', 'সব অর্ডার নিশ্চিত, ট্রাক সময়মতো ও ঠান্ডা আছে, সব সদস্য যাচাই করা।')}</p>}
         {needs.length > FIRST && (
-          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="min-h-11 w-full border-t border-line text-sm font-semibold text-ink-2 hover:bg-sunken hover:text-ink">
+          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="rounded-lg min-h-11 w-full border-t border-line text-sm font-semibold text-ink-2 hover:bg-sunken hover:text-ink">
             {all ? tr('Show the first six', 'প্রথম ছয়টি দেখুন') : tr(`Show ${needs.length - FIRST} more`, `আরও ${formatNumber(needs.length - FIRST, 'bn')}টি দেখুন`)}
           </button>
         )}
@@ -86,7 +86,7 @@ export default function Dashboard() {
           <ul className="divide-y divide-line border-t border-line">
             {orders.slice(0, 3).map((o) => (
               <li key={o.id}>
-                <button type="button" onClick={() => navigate(recordPath('orders', o.orderNumber))} className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-sunken/50">
+                <button type="button" onClick={() => navigate(recordPath('orders', o.orderNumber))} className="rounded-lg flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-sunken/50">
                   <span className="min-w-0"><span className="block truncate font-semibold">{o.buyerName}</span><span className="block truncate text-xs text-ink-3">{lotTitle(o.productTitle, language)}, {formatQuantity(o.quantity, o.unitType, language)}</span></span>
                   <Chip tone={orderWords.tone(o.orderStatus)}>{orderWords.text(o.orderStatus, language)}</Chip>
                 </button>

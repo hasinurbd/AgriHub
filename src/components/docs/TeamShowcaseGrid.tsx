@@ -9,7 +9,7 @@ export function TeamPhoto({ member, className = '' }: { member: Pick<TeamMember,
   return member.avatarUrl && !failed ? (
     <img src={member.avatarUrl} alt="" loading="lazy" onError={() => setFailed(true)} className={`aspect-square object-cover ${className}`} />
   ) : (
-    <span aria-hidden="true" className={`furrows display grid aspect-square place-items-center bg-sunken text-2xl text-ink-2 ${className}`}>{initials || '?'}</span>
+    <span aria-hidden="true" className={`display grid aspect-square place-items-center bg-sunken text-xl text-ink-2 ${className}`}>{initials || '?'}</span>
   );
 }
 

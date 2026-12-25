@@ -41,9 +41,9 @@ export function Desk({ user, title, tabs, run, busy }: { user: any; title: React
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pt-12">
       <p className="text-ink-2">{personText(user.full_name, language)}{user.business_name && <span className="text-ink-3">, {personText(user.business_name, language)}</span>}</p>
-      <h1 className="display mt-1.5 text-balance text-[clamp(2.2rem,5.4vw,4rem)]">{title}</h1>
+      <h1 className="display mt-1.5 text-balance text-3xl sm:text-5xl">{title}</h1>
       {!verified && (
-        <p className="mt-4 max-w-2xl border-l-2 border-grain pl-4 text-ink-2">
+        <p className="mt-4 max-w-2xl border-l-2 border-leaf pl-4 text-ink-2">
           {onServer ? (
             <>
               <strong className="block text-ink">{tr('We are checking your papers', 'আপনার কাগজপত্র দেখা হচ্ছে')}</strong>
@@ -59,8 +59,8 @@ export function Desk({ user, title, tabs, run, busy }: { user: any; title: React
         {tabs.map((t) => (
           <button key={t.id} ref={(el) => { buttons.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t === open} aria-controls="desk-panel" tabIndex={t === open ? 0 : -1} onClick={() => go(t.id)} className={`relative flex min-h-12 shrink-0 items-center gap-2 font-semibold transition-colors ${t === open ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}>
             {t.label}
-            {!!t.count && <span className={`font-mono text-sm ${t === open ? 'text-grain' : ''}`}>{formatNumber(t.count, language)}</span>}
-            {t === open && <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[3px] bg-grain" transition={{ type: 'spring', stiffness: 420, damping: 38 }} />}
+            {!!t.count && <span className={`font-mono text-sm ${t === open ? 'text-leaf' : ''}`}>{formatNumber(t.count, language)}</span>}
+            {t === open && <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[3px] bg-leaf" transition={{ type: 'spring', stiffness: 420, damping: 38 }} />}
           </button>
         ))}
       </div>
@@ -119,7 +119,7 @@ export function useActions(): { busy: string | null; run: Run; note: ReactNode }
     <div aria-live="polite" className="pointer-events-none fixed inset-x-4 top-[4.75rem] z-[130] flex justify-center lg:bottom-5 lg:left-8 lg:top-auto lg:justify-start">
       <AnimatePresence>
         {said && (
-          <motion.p key={said.key} initial={reduce ? false : { y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`max-w-md border-l-4 px-5 py-3 font-semibold shadow-lg ${said.bad ? 'border-chili bg-chili-soft text-chili' : 'border-leaf bg-ink text-canvas'}`}>
+          <motion.p key={said.key} initial={reduce ? false : { y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} className={`rounded-lg max-w-md border-l-4 px-5 py-3 font-semibold shadow-lg ${said.bad ? 'border-chili bg-chili-soft text-chili' : 'border-leaf bg-ink text-canvas'}`}>
             {said.text}
           </motion.p>
         )}
@@ -138,7 +138,7 @@ export function Tasks({ tasks, waiting = [], clear }: { tasks: Task[]; waiting?:
   const reduce = useReducedMotion();
   const row = (t: Task, i: number | null) => (
     <motion.li key={t.key} layout={!reduce} exit={reduce ? undefined : { opacity: 0, x: 40 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-b border-line py-4 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:gap-x-4">
-      <span aria-hidden className={`grid size-8 place-items-center self-start border font-mono text-sm sm:self-center ${i === null ? 'border-line text-ink-3' : { chili: 'border-chili text-chili', grain: 'border-grain text-grain', leaf: 'border-leaf text-leaf' }[t.tone]}`}>{i === null ? '…' : formatNumber(i + 1, language)}</span>
+      <span aria-hidden className={`rounded-xl grid size-8 place-items-center self-start border font-mono text-sm sm:self-center ${i === null ? 'border-line text-ink-3' : { chili: 'border-chili text-chili', grain: 'border-grain text-grain', leaf: 'border-leaf text-leaf' }[t.tone]}`}>{i === null ? '…' : formatNumber(i + 1, language)}</span>
       <span className="min-w-0">
         <span className={`block text-[1.05rem] font-semibold leading-snug ${i === null ? 'text-ink-2' : ''}`}>{t.ask}</span>
         {t.detail && <span className="mt-0.5 block text-ink-2">{t.detail}</span>}
@@ -170,7 +170,7 @@ export function Figures({ items }: { items: { label: string; value: ReactNode; n
       {items.map((f, i) => (
         <div key={f.label} className={`min-w-0 flex-1 border-b border-line py-4 sm:px-5 sm:first:pl-0 ${items.length % 2 && i === 0 ? 'max-sm:col-span-2' : ''}`}>
           <dt className="text-sm text-ink-3">{f.label}</dt>
-          <dd className={`display mt-1 text-[clamp(1.5rem,2.6vw,2.1rem)] tabular-nums ${f.tone ?? ''}`}>{f.value}</dd>
+          <dd className={`display mt-1 text-xl sm:text-2xl tabular-nums ${f.tone ?? ''}`}>{f.value}</dd>
           {f.note && <dd className="text-sm text-ink-3">{f.note}</dd>}
         </div>
       ))}

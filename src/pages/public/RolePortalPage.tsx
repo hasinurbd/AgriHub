@@ -45,7 +45,7 @@ function Workspace({ user, role }: { user: any; role: Role }) {
   if (records instanceof Error) {
     return (
       <div role="alert" className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-        <h1 className="display text-4xl">{tr('Your records did not open', 'আপনার তথ্য খোলা যায়নি')}</h1>
+        <h1 className="display text-3xl">{tr('Your records did not open', 'আপনার তথ্য খোলা যায়নি')}</h1>
         <p className="mt-4 text-ink-2">{tr('This browser is not letting the site keep data. Leave private browsing or allow storage, then reload.', 'এই ব্রাউজার সাইটকে তথ্য রাখতে দিচ্ছে না। প্রাইভেট মোড বন্ধ করুন বা অনুমতি দিন, তারপর আবার লোড করুন।')}</p>
         <button type="button" onClick={() => window.location.reload()} className="agri-btn agri-btn-primary mt-6">{tr('Reload', 'আবার লোড করুন')}</button>
       </div>
@@ -83,13 +83,13 @@ function SignedOut({ role, name }: { role: Role; name: string }) {
       <div className="h-44 overflow-hidden sm:h-64 lg:order-2 lg:h-auto"><CropArt title={a.crop} /></div>
       <div className="px-4 py-10 sm:px-8 lg:flex lg:flex-col lg:justify-center lg:px-14 xl:pl-24">
         <p className="text-ink-2">{name}</p>
-        <h1 className="display mt-1.5 text-[clamp(2.6rem,6vw,4.8rem)]">{a.title[0]} <em className="text-grain">{a.title[1]}</em></h1>
+        <h1 className="display mt-1.5 text-3xl sm:text-5xl">{a.title[0]} {a.title[1]}</h1>
         <ul className="mt-7 max-w-lg border-t border-line">{a.points.map((p) => <li key={p} className="border-b border-line py-3 text-[1.05rem]">{p}</li>)}</ul>
         <div className="mt-8 flex flex-wrap gap-2">
           <Link to={`/login${next}`} className="agri-btn agri-btn-primary agri-btn-lg">{tr('Sign in', 'সাইন ইন')}</Link>
-          {samples && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg whitespace-normal!">{tr(`Look around as ${person.full_name}`, `${personText(person.full_name, language)} হয়ে ঘুরে দেখুন`)}</button>}
+          {samples && <button type="button" onClick={() => loginDemoRole(role)} className="agri-btn agri-btn-secondary agri-btn-lg whitespace-normal!">{tr('Try the sample account', 'নমুনা অ্যাকাউন্টে দেখুন')}</button>}
         </div>
-        <p className="mt-3 max-w-lg text-sm text-ink-3">{samples && tr('That is a sample account with sample orders. No password.', 'এটি নমুনা অর্ডারসহ একটি নমুনা অ্যাকাউন্ট। পাসওয়ার্ড লাগে না।')} <Link to={`/register?role=${role}`} className="font-semibold text-leaf underline underline-offset-4">{tr('Open your own account', 'নিজের অ্যাকাউন্ট খুলুন')}</Link></p>
+        <p className="mt-3 max-w-lg text-sm text-ink-3">{samples && tr(`The sample account belongs to ${person.full_name}, a made-up member. No password.`, `নমুনা অ্যাকাউন্টটি ${personText(person.full_name, language)} নামের এক কাল্পনিক সদস্যের। পাসওয়ার্ড লাগে না।`)} <Link to={`/register?role=${role}`} className="font-semibold text-leaf underline underline-offset-4">{tr('Open your own account', 'নিজের অ্যাকাউন্ট খুলুন')}</Link></p>
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ function OtherRole({ role, name }: { role: Role; name: string }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <p className="text-ink-2">{name}</p>
-      <h1 className="display mt-1.5 max-w-3xl text-balance text-[clamp(2.4rem,6vw,4.6rem)]">{tr('This desk belongs to', 'এই ডেস্ক')} <em className="text-grain">{tr('someone else', 'অন্য কারও')}</em></h1>
+      <h1 className="display mt-1.5 max-w-3xl text-balance text-3xl sm:text-5xl">{tr('This desk belongs to', 'এই ডেস্ক')} {tr('someone else', 'অন্য কারও')}</h1>
       <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">
         {tr(`You are signed in as ${currentUser.full_name}, ${mine}.`, `আপনি ${personText(currentUser.full_name, language)}, ${mine} হিসেবে সাইন ইন করেছেন।`)} {admin ? tr('The admin console shows the same records for everyone.', 'অ্যাডমিন কনসোলে সবার একই তথ্য দেখা যায়।') : tr('Each member sees only their own lots, orders and runs.', 'প্রত্যেক সদস্য শুধু নিজের লট, অর্ডার ও ট্রিপ দেখেন।')}
       </p>

@@ -12,9 +12,9 @@ import { usePageTitle } from '../../ui/hooks';
 import { formatNumber } from '../../utils/formatters';
 
 const PHOTO: Record<Role, { src: string; at: string }> = {
-  farmer: { src: 'harvest', at: 'object-[38%_50%]' },
-  buyer: { src: 'market', at: 'object-[50%_50%]' },
-  supplier: { src: 'harvest', at: 'object-[88%_0%]' }
+  farmer: { src: 'join-farmer', at: 'object-[60%_30%]' },
+  buyer: { src: 'join-buyer', at: 'object-[50%_30%]' },
+  supplier: { src: 'join-supplier', at: 'object-[50%_50%]' }
 };
 
 const EMPTY = { name: '', email: '', phone: '', business: '', licence: '', address: '', password: '' };
@@ -99,8 +99,8 @@ export default function RegisterPage() {
         <AnimatePresence initial={false}>
           <motion.img
             key={role}
-            src={`/photos/${PHOTO[role].src}-1200.webp`}
-            srcSet={`/photos/${PHOTO[role].src}-640.webp 640w, /photos/${PHOTO[role].src}-1200.webp 1200w`}
+            src={`/photos/${PHOTO[role].src}-1280.webp`}
+            srcSet={`/photos/${PHOTO[role].src}-640.webp 640w, /photos/${PHOTO[role].src}-1280.webp 1280w`}
             sizes="(min-width: 1024px) 60vw, 100vw"
             alt=""
             initial={reduce ? false : { opacity: 0, scale: 1.05 }}
@@ -133,7 +133,7 @@ export default function RegisterPage() {
                   setRole(roles[(i + step) % 3].id);
                   (e.currentTarget.parentElement!.children[(i + step) % 3] as HTMLElement).focus();
                 }}
-                className={`display min-h-14 border-b-2 ${language === 'bn' ? 'text-[clamp(1.35rem,5.6vw,2.6rem)]' : 'text-[clamp(1.6rem,6.6vw,3.5rem)]'} transition-colors ${role === r.id ? 'border-grain italic text-grain' : 'border-transparent text-ink-3 hover:text-ink'}`}
+                className={`display min-h-14 border-b-2 ${language === 'bn' ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl'} transition-colors ${role === r.id ? 'border-leaf text-leaf' : 'border-transparent text-ink-3 hover:text-ink'}`}
               >
                 {r.verb}
               </button>
@@ -141,7 +141,7 @@ export default function RegisterPage() {
           </div>
 
           <form ref={form} onSubmit={submit} noValidate className="mt-9 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            {failed && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili sm:col-span-2">{failed}</p>}
+            {failed && <p role="alert" className="rounded-lg bg-chili-soft px-4 py-3 text-chili sm:col-span-2">{failed}</p>}
             <Field label={tr('Full name', 'পুরো নাম')} error={errors.name}>
               {(p) => <input {...p} {...field('name')} autoComplete="name" className="agri-input" />}
             </Field>

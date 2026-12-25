@@ -107,7 +107,7 @@ export default function SectionEditor() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <div className="border border-line bg-surface lg:sticky lg:top-24">
+      <div className="rounded-xl border border-line bg-surface lg:sticky lg:top-24">
         <div className="flex items-center justify-between gap-3 border-b border-line py-1.5 pl-4 pr-1.5">
           <h2 className="label">{tr('Contents', 'সূচি')}</h2>
           <button type="button" className="agri-btn agri-btn-ghost agri-btn-sm" onClick={() => setAdding(true)}><Plus className="size-4" />{tr('New section', 'নতুন অংশ')}</button>
@@ -131,7 +131,7 @@ export default function SectionEditor() {
                         onDragEnd={() => { setDrag(null); setOver(null); }}
                         onDragOver={(e) => { if (drag) { e.preventDefault(); setOver(s.id); } }}
                         onDrop={(e) => drop(e, s)}
-                        className={`flex items-center border-b border-line ${on ? 'bg-leaf-soft' : ''} ${drag === s.id ? 'opacity-40' : ''} ${over === s.id && drag !== s.id ? 'outline outline-2 -outline-offset-2 outline-grain' : ''}`}
+                        className={`flex items-center border-b border-line ${on ? 'bg-leaf-soft' : ''} ${drag === s.id ? 'opacity-40' : ''} ${over === s.id && drag !== s.id ? 'outline outline-2 -outline-offset-2 outline-leaf' : ''}`}
                       >
                         <GripVertical aria-hidden="true" className="ml-1 hidden size-4 shrink-0 cursor-grab text-ink-3 lg:block" />
                         <button type="button" onClick={() => open(s.id)} aria-current={on || undefined} className={`min-h-11 min-w-0 flex-1 py-2 pl-3 text-left text-sm leading-snug lg:pl-1.5 ${s.visible ? '' : 'text-ink-3'}`}>
@@ -157,15 +157,15 @@ export default function SectionEditor() {
       </div>
 
       {section && text && (
-        <div ref={editor} className="min-w-0 scroll-mt-20 border border-line bg-surface">
+        <div ref={editor} className="rounded-xl min-w-0 scroll-mt-20 border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2">
             <div className="flex gap-x-5" role="group" aria-label={tr('Language of the text', 'লেখার ভাষা')}>
               {(['en', 'bn'] as const).map((l) => (
-                <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={`min-h-11 border-b-2 text-sm font-semibold ${lang === l ? 'border-grain text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{l === 'en' ? 'English' : 'বাংলা'}</button>
+                <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={`min-h-11 border-b-2 text-sm font-semibold ${lang === l ? 'border-leaf text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{l === 'en' ? 'English' : 'বাংলা'}</button>
               ))}
               <span className="my-2.5 w-px bg-line" />
               {(['write', 'read'] as const).map((v) => (
-                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-11 border-b-2 text-sm font-semibold ${view === v ? 'border-grain text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{v === 'write' ? tr('Write', 'লেখা') : tr('Preview', 'দেখা')}</button>
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-11 border-b-2 text-sm font-semibold ${view === v ? 'border-leaf text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{v === 'write' ? tr('Write', 'লেখা') : tr('Preview', 'দেখা')}</button>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-1">
@@ -180,14 +180,14 @@ export default function SectionEditor() {
 
           {view === 'read' ? (
             <div className="p-4 sm:p-7">
-              <h3 className="display text-4xl">{wordsOf(section, lang).title || tr('Untitled', 'শিরোনাম নেই')}</h3>
+              <h3 className="display text-3xl">{wordsOf(section, lang).title || tr('Untitled', 'শিরোনাম নেই')}</h3>
               <p className="mt-3 text-lg text-ink-2">{wordsOf(section, lang).summary}</p>
               <div className="mt-6"><DocsMarkdown markdown={wordsOf(section, lang).body} blocks={{ team: <TeamList team={docs.draft.team} />, figures: <Figures figures={figures} /> }} /></div>
               <DocsDiagram source={wordsOf(section, lang).diagram} title={wordsOf(section, lang).title} />
             </div>
           ) : (
             <div className="space-y-5 p-4 sm:p-6">
-              {lang === 'bn' && <p className="border-l-2 border-grain pl-3 text-sm text-ink-2">{tr('Anything left empty here is shown in English to Bangla readers.', 'এখানে যা খালি থাকবে, বাংলা পাঠক তা ইংরেজিতে দেখবেন।')}</p>}
+              {lang === 'bn' && <p className="border-l-2 border-leaf pl-3 text-sm text-ink-2">{tr('Anything left empty here is shown in English to Bangla readers.', 'এখানে যা খালি থাকবে, বাংলা পাঠক তা ইংরেজিতে দেখবেন।')}</p>}
               <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
                 <Field label={tr('Title', 'শিরোনাম')}>{(p) => <input {...p} lang={lang} className="agri-input" value={text.title} placeholder={lang === 'bn' ? section.en.title : ''} onChange={(e) => editText(section.id, lang, { title: e.target.value })} />}</Field>
                 <Field label={tr('Part of the docs', 'কোন ভাগে')}>{(p) => (
@@ -200,7 +200,7 @@ export default function SectionEditor() {
               <Field label={tr('Text', 'মূল লেখা')}>{(p) => (
                 <div className="border border-line">
                   <div role="toolbar" aria-label={tr('Formatting', 'সাজানো')} className="flex flex-wrap border-b border-line bg-sunken">
-                    {tools.map(([Icon, name, run]) => <button key={name} type="button" title={name} aria-label={name} onClick={run} className="grid size-11 place-items-center text-ink-2 hover:bg-surface hover:text-ink lg:size-10"><Icon className="size-4" strokeWidth={1.75} /></button>)}
+                    {tools.map(([Icon, name, run]) => <button key={name} type="button" title={name} aria-label={name} onClick={run} className="rounded-xl grid size-11 place-items-center text-ink-2 hover:bg-surface hover:text-ink lg:size-10"><Icon className="size-4" strokeWidth={1.75} /></button>)}
                     <button type="button" onClick={() => block('{{figures}}')} className="min-h-10 px-3 text-xs font-semibold text-ink-2 hover:bg-surface hover:text-ink">{tr('Site figures', 'সাইটের হিসাব')}</button>
                     <button type="button" onClick={() => block('{{team}}')} className="min-h-10 px-3 text-xs font-semibold text-ink-2 hover:bg-surface hover:text-ink">{tr('Team list', 'দলের তালিকা')}</button>
                   </div>

@@ -66,7 +66,7 @@ export default function BookTruck({ order, lots, goods, records, onClose, run, b
               {carriers.map((c) => {
                 const open = records.shipments.filter((s) => s.supplierName === (c.business_name || c.full_name) && s.status !== 'delivered').length;
                 return (
-                  <label key={c.id} className={`flex min-h-14 cursor-pointer items-center gap-3 border-b border-line px-2 py-2 ${carrier === String(c.id) ? 'bg-leaf-soft' : 'hover:bg-sunken'}`}>
+                  <label key={c.id} className={`rounded-lg flex min-h-14 cursor-pointer items-center gap-3 border-b border-line px-2 py-2 ${carrier === String(c.id) ? 'bg-leaf-soft' : 'hover:bg-sunken'}`}>
                     <input type="radio" name="carrier" checked={carrier === String(c.id)} onChange={() => setCarrier(String(c.id))} className="size-5 accent-leaf" />
                     <span><span className="block font-semibold">{personText(c.business_name || c.full_name, language)}</span><span className="text-sm text-ink-2">{personText(c.full_name, language)}{(open > 0 || !onServer) && ', '}{open ? tr(`${open} ${open === 1 ? 'run' : 'runs'} open`, `${formatNumber(open, 'bn')}টি ট্রিপ চলছে`) : onServer ? '' : tr('free now', 'এখন ফাঁকা')}</span></span>
                   </label>

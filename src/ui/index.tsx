@@ -16,20 +16,7 @@ const CHIP: Record<Tone, string> = {
 };
 
 export function Chip({ tone = 'plain', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 text-xs font-semibold ${CHIP[tone]} ${className}`}>{children}</span>;
-}
-
-/** Title block for a page or panel: serif heading, one line of context, actions on the right. */
-export function PageHead({ title, lead, children, as: H = 'h1' }: { title: ReactNode; lead?: ReactNode; children?: ReactNode; as?: 'h1' | 'h2' }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-      <div className="min-w-0 max-w-2xl">
-        <H className="display text-balance text-[clamp(2.1rem,4.6vw,3.6rem)]">{title}</H>
-        {lead && <p className="mt-3 max-w-xl text-pretty text-[1.05rem] leading-relaxed text-ink-2">{lead}</p>}
-      </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </div>
-  );
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHIP[tone]} ${className}`}>{children}</span>;
 }
 
 /** Rises into place once, when first seen. */
@@ -116,10 +103,10 @@ export function HoldButton({ children, done, onConfirm, ms = 1000, disabled, cla
       onBlur={stop}
       // A screen reader sends a bare click with nothing to hold; let it run the full second.
       onClick={(e) => e.detail === 0 && start()}
-      className={`relative min-h-12 select-none touch-none overflow-hidden border border-mustard px-5 py-3 text-left text-sm font-semibold ${className}`}
+      className={`rounded-xl relative min-h-12 select-none touch-none overflow-hidden border border-bright px-5 py-3 text-left text-sm font-semibold ${className}`}
     >
-      <span aria-hidden className="absolute inset-0 origin-left bg-mustard" style={{ transform: `scaleX(${p})` }} />
-      <span className="relative" style={{ color: p > 0.45 ? '#12190f' : undefined }}>{ok && done ? done : children}</span>
+      <span aria-hidden className="absolute inset-0 origin-left bg-bright" style={{ transform: `scaleX(${p})` }} />
+      <span className="relative" style={{ color: p > 0.45 ? '#04140d' : undefined }}>{ok && done ? done : children}</span>
       <span className="sr-only" aria-live="polite">{ok ? tr('Confirmed', 'নিশ্চিত হয়েছে') : tr('Press and hold', 'চেপে ধরে রাখুন')}</span>
     </button>
   );
@@ -174,11 +161,11 @@ export function Dialog({ open, onClose, title, children, footer, side = false, w
         initial={side ? { x: 60, opacity: 0 } : { y: 28, opacity: 0 }}
         animate={{ x: 0, y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }}
-        className={`flex w-full flex-col bg-surface text-ink outline-none ${side ? 'h-dvh max-w-[30rem]' : `max-h-[92dvh] ${wide ? 'sm:max-w-3xl' : 'sm:max-w-xl'}`}`}
+        className={`flex w-full flex-col bg-surface text-ink shadow-2xl outline-none ${side ? '' : 'overflow-hidden rounded-t-3xl sm:rounded-3xl'} ${side ? 'h-dvh max-w-[30rem]' : `max-h-[92dvh] ${wide ? 'sm:max-w-3xl' : 'sm:max-w-xl'}`}`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
-          <h2 id={id} className="display text-2xl">{title}</h2>
-          <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink" aria-label={tr('Close', 'বন্ধ করুন')}>
+          <h2 id={id} className="display text-xl">{title}</h2>
+          <button type="button" onClick={onClose} className="rounded-xl grid size-11 shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink" aria-label={tr('Close', 'বন্ধ করুন')}>
             <X className="size-5" strokeWidth={1.75} />
           </button>
         </div>
@@ -206,8 +193,8 @@ export function Field({ label, hint, error, children, className = '' }: { label:
 
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="border border-dashed border-line px-6 py-14 text-center">
-      <p className="display text-2xl">{title}</p>
+    <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
+      <p className="display text-xl">{title}</p>
       {children && <p className="mx-auto mt-2 max-w-md text-ink-2">{children}</p>}
       {action && <div className="mt-5 flex justify-center gap-2">{action}</div>}
     </div>

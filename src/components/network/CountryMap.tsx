@@ -1,8 +1,8 @@
 /* Bangladesh, drawn to fill whatever box it is given. Children are SVG in map units;
    `k` is how many map units make one screen pixel, so marks and labels keep their size at any zoom. */
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
-import { MAP_H, MAP_PATH, MAP_W, project } from '../../data/bangladeshMap';
+import { MAP_H, MAP_PATH, MAP_W } from '../../data/bangladeshMap';
 import type { Pt } from './geo';
 
 type Box = [number, number, number, number];
@@ -38,7 +38,6 @@ export default function CountryMap({ focus, pad = 24, label, children, className
   const [box, setBox] = useState<Box | null>(null);
   const now = useRef<Box | null>(null);
   const reduce = useReducedMotion();
-  const furrow = useId();
 
   useEffect(() => {
     const el = host.current!;
@@ -81,19 +80,8 @@ export default function CountryMap({ focus, pad = 24, label, children, className
     <div ref={host} className={`relative overflow-hidden ${className}`}>
       {box && (
         <svg viewBox={box.join(' ')} width={size[0]} height={size[1]} className="absolute inset-0 block" role="group" aria-label={label} onClick={(e) => e.target === e.currentTarget && onBackground?.()}>
-          <defs>
-            <pattern id={furrow} width={9 * k} height={9 * k} patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
-              <line x1="0" y1="0" x2="0" y2={9 * k} stroke="var(--line)" strokeWidth={k * 0.8} />
-            </pattern>
-          </defs>
-          {/* Whole degrees of latitude and longitude */}
-          <g stroke="var(--grid)" strokeWidth={k} pointerEvents="none">
-            {[21, 22, 23, 24, 25, 26].map((lat) => <line key={lat} x1={-3000} x2={4000} y1={project(90, lat)[1]} y2={project(90, lat)[1]} />)}
-            {[85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95].map((lon) => <line key={lon} y1={-3000} y2={4000} x1={project(lon, 24)[0]} x2={project(lon, 24)[0]} />)}
-          </g>
           <g pointerEvents="none">
-            <path d={MAP_PATH} fill="var(--surface)" stroke="var(--ink-3)" strokeWidth={k * 1.1} strokeLinejoin="round" />
-            <path d={MAP_PATH} fill={`url(#${furrow})`} opacity="0.55" />
+            <path d={MAP_PATH} fill="var(--land)" stroke="var(--shore)" strokeWidth={k * 1.2} strokeLinejoin="round" />
           </g>
           <Scale.Provider value={k}>{children}</Scale.Provider>
         </svg>
@@ -106,14 +94,14 @@ export default function CountryMap({ focus, pad = 24, label, children, className
 export function MapLabel({ x, y, dx = 0, dy = 0, anchor = 'start', size = 13, weight = 600, tone = 'var(--ink)', hit = false, children }: { x: number; y: number; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end'; size?: number; weight?: number; tone?: string; hit?: boolean; children: ReactNode }) {
   const k = useScale();
   return (
-    <text x={x + dx * k} y={y + dy * k} textAnchor={anchor} fontSize={size * k} fontWeight={weight} fill={tone} stroke="var(--surface)" strokeWidth={4 * k} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} pointerEvents={hit ? 'all' : 'none'} className="select-none">
+    <text x={x + dx * k} y={y + dy * k} textAnchor={anchor} fontSize={size * k} fontWeight={weight} fill={tone} stroke="var(--land)" strokeWidth={4 * k} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} pointerEvents={hit ? 'all' : 'none'} className="select-none">
       {children}
     </text>
   );
 }
 
 /** A lorry seen from above, pointing along the road. */
-export function Truck({ x, y, angle, tone = 'var(--color-mustard)', live = true }: { x: number; y: number; angle: number; tone?: string; live?: boolean }) {
+export function Truck({ x, y, angle, tone = 'var(--river)', live = true }: { x: number; y: number; angle: number; tone?: string; live?: boolean }) {
   const k = useScale();
   return (
     <g transform={`translate(${x} ${y})`} pointerEvents="none">

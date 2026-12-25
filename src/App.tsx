@@ -12,7 +12,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/public/Navbar';
 import Footer from './components/public/Footer';
 
-const StoryPage = lazy(() => import('./story/StoryPage'));
+const HomePage = lazy(() => import('./pages/public/HomePage'));
+const CreditsPage = lazy(() => import('./pages/public/CreditsPage'));
 const MarketplacePage = lazy(() => import('./pages/public/MarketplacePage'));
 const LotPage = lazy(() => import('./pages/public/LotPage'));
 const TrackPage = lazy(() => import('./pages/public/TrackPage'));
@@ -54,9 +55,9 @@ function ProtectedAdminRoute() {
 
   if (!isAdmin) {
     return (
-      <div className="furrows grid min-h-screen place-items-center bg-canvas p-5 text-ink">
+      <div className="grid min-h-screen place-items-center bg-canvas p-5 text-ink">
         <div className="max-w-lg">
-          <h1 className="display text-4xl">{tr('This is the operations desk', 'এটি পরিচালনা ডেস্ক')}</h1>
+          <h1 className="display text-3xl">{tr('This is the operations desk', 'এটি পরিচালনা ডেস্ক')}</h1>
           <p className="mt-4 text-ink-2">
             {tr(
               `You are signed in as ${currentUser.full_name} (${translateRole(currentUser.role, 'en')}). The console needs an administrator account.`,
@@ -117,13 +118,11 @@ function MainApp() {
       <ScrollToTop />
       <Suspense fallback={<RouteLoader />}>
         <Routes>
-          {/* The story has its own navigation */}
-          <Route path="/" element={<StoryPage />} />
-
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin/*" element={<ProtectedAdminRoute />} />
 
           <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/marketplace/:batch" element={<LotPage />} />
             <Route path="/track" element={<TrackPage />} />
@@ -132,6 +131,7 @@ function MainApp() {
             <Route path="/network" element={<NetworkPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/docs" element={<DocsPage />} />
+            <Route path="/credits" element={<CreditsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />

@@ -129,8 +129,8 @@ export default function CheckoutSheet(p: Props) {
         <Done order={p.placed} close={p.onClose} openInvoice={p.openInvoice} signedInEmail={p.signedInEmail} />
       ) : items.length === 0 ? (
         <div className="grid h-full content-center justify-items-start">
-          <div className="mb-6 aspect-[4/3] w-full max-w-xs overflow-hidden opacity-90"><CropArt title="Miniket rice" /></div>
-          <p className="display text-3xl">{tr('Nothing in the cart yet', 'কার্টে এখনও কিছু নেই')}</p>
+          <div className="rounded-xl mb-6 aspect-[4/3] w-full max-w-xs overflow-hidden opacity-90"><CropArt title="Miniket rice" /></div>
+          <p className="display text-2xl">{tr('Nothing in the cart yet', 'কার্টে এখনও কিছু নেই')}</p>
           <p className="mt-2 text-ink-2">{tr('Add a lot from the market and its price, delivery and VAT are worked out here.', 'বাজার থেকে লট যোগ করুন, দাম, ডেলিভারি ও ভ্যাটের হিসাব এখানেই দেখা যাবে।')}</p>
           <Link to="/marketplace" onClick={p.onClose} className="agri-btn agri-btn-primary mt-5">{tr('Go to the market', 'বাজারে যান')}</Link>
         </div>
@@ -142,14 +142,14 @@ export default function CheckoutSheet(p: Props) {
                 const note = p.notes[i.productId], name = lotTitle(i.title, language);
                 return (
                   <motion.li key={i.productId} layout exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.25 }} className="grid grid-cols-[4.5rem_1fr] gap-x-4 border-b border-line py-4">
-                    <Link to={`/marketplace/${encodeURIComponent(i.batchNumber)}`} onClick={p.onClose} tabIndex={-1} aria-hidden="true" className="block size-[4.5rem] overflow-hidden"><CropArt title={i.title} category={i.category} /></Link>
+                    <Link to={`/marketplace/${encodeURIComponent(i.batchNumber)}`} onClick={p.onClose} tabIndex={-1} aria-hidden="true" className="block size-[4.5rem] overflow-hidden rounded-xl"><CropArt title={i.title} category={i.category} /></Link>
                     <div className="min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <Link to={`/marketplace/${encodeURIComponent(i.batchNumber)}`} onClick={p.onClose} className="font-semibold leading-snug hover:underline">{name}</Link>
                           <p className="text-sm text-ink-3">{farmOf(i.farmerName, language).farm || farmOf(i.farmerName, language).person}</p>
                         </div>
-                        <button type="button" onClick={() => p.remove(i.productId)} aria-label={tr(`Remove ${name}`, `${name} সরান`)} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center text-ink-3 hover:bg-chili-soft hover:text-chili"><Trash2 className="size-4" strokeWidth={1.75} /></button>
+                        <button type="button" onClick={() => p.remove(i.productId)} aria-label={tr(`Remove ${name}`, `${name} সরান`)} className="rounded-xl -mr-2 -mt-2 grid size-11 shrink-0 place-items-center text-ink-3 hover:bg-chili-soft hover:text-chili"><Trash2 className="size-4" strokeWidth={1.75} /></button>
                       </div>
                       {note?.kind !== 'gone' && (
                         <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -195,8 +195,8 @@ export default function CheckoutSheet(p: Props) {
                 const on = b.couponApplied && b.couponCode === c.code;
                 return (
                   <li key={c.code}>
-                    <button type="button" aria-pressed={on} onClick={() => p.applyCoupon(on ? '' : c.code)} className="flex min-h-11 w-full items-center gap-3 text-left text-sm hover:bg-sunken">
-                      <span className={`w-24 shrink-0 border px-2 py-1 text-center font-mono text-[13px] ${on ? 'border-leaf bg-leaf text-on-leaf' : 'border-dashed border-ink-3 text-ink'}`}>{c.code}</span>
+                    <button type="button" aria-pressed={on} onClick={() => p.applyCoupon(on ? '' : c.code)} className="rounded-lg flex min-h-11 w-full items-center gap-3 text-left text-sm hover:bg-sunken">
+                      <span className={`rounded-xl w-24 shrink-0 border px-2 py-1 text-center font-mono text-[13px] ${on ? 'border-leaf bg-leaf text-on-leaf' : 'border-dashed border-ink-3 text-ink'}`}>{c.code}</span>
                       <span className="text-ink-2">{language === 'bn' ? c.labelBn : c.labelEn}</span>
                     </button>
                   </li>
@@ -212,8 +212,8 @@ export default function CheckoutSheet(p: Props) {
         </div>
       ) : (
         <div ref={form} className="space-y-7">
-          <button type="button" onClick={() => p.setStep('cart')} className="-ml-2 -mt-2 inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-ink-2 hover:bg-sunken hover:text-ink"><ArrowLeft className="size-4" strokeWidth={1.75} />{tr(`Back to the cart (${items.length})`, `কার্টে ফিরুন (${formatNumber(items.length, 'bn')})`)}</button>
-          {p.error && <p role="alert" className="border-l-2 border-chili bg-chili-soft px-4 py-3 text-chili">{p.error}</p>}
+          <button type="button" onClick={() => p.setStep('cart')} className="rounded-lg -ml-2 -mt-2 inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-ink-2 hover:bg-sunken hover:text-ink"><ArrowLeft className="size-4" strokeWidth={1.75} />{tr(`Back to the cart (${items.length})`, `কার্টে ফিরুন (${formatNumber(items.length, 'bn')})`)}</button>
+          {p.error && <p role="alert" className="rounded-lg bg-chili-soft px-4 py-3 text-chili">{p.error}</p>}
 
           <Choice
             legend={tr('Where to', 'কোথায় যাবে')}
@@ -270,7 +270,7 @@ function Choice({ legend, name, value, onChange, options, error }: { legend: str
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
       <div className="border-y border-line">
         {options.map((o, i) => (
-          <label key={o.id} className={`flex min-h-12 cursor-pointer items-start gap-3 px-2 py-3 transition-colors hover:bg-sunken has-checked:bg-leaf-soft has-focus-visible:outline-2 has-focus-visible:outline-grain ${i ? 'border-t border-line' : ''}`}>
+          <label key={o.id} className={`rounded-lg flex min-h-12 cursor-pointer items-start gap-3 px-2 py-3 transition-colors hover:bg-sunken has-checked:bg-leaf-soft has-focus-visible:outline-2 has-focus-visible:outline-leaf ${i ? 'border-t border-line' : ''}`}>
             <input type="radio" name={name} value={o.id} checked={value === o.id} onChange={() => onChange(o.id)} {...(error && !i ? { 'data-invalid': true, 'aria-describedby': `${name}-e` } : {})} className="mt-0.5 size-[18px] shrink-0 accent-leaf outline-none" />
             <span className="min-w-0 flex-1">
               <span className="font-semibold">{o.label}</span>
@@ -306,22 +306,22 @@ function Done({ order, close, openInvoice, signedInEmail }: { order: OrderItem; 
   };
   return (
     <div>
-      <div data-theme="dark" className="furrows -mx-5 -mt-5 bg-canvas px-5 pb-6 pt-7 text-ink">
+      <div className="-mx-5 -mt-5 bg-canvas px-5 pb-6 pt-7 text-ink">
         <motion.svg viewBox="0 0 48 48" className="size-12 text-leaf" aria-hidden="true">
           <motion.path d="M5 26 L18 39 L43 9" fill="none" stroke="currentColor" strokeWidth={3} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, delay: 0.1, ease: [0.6, 0, 0.2, 1] }} />
         </motion.svg>
         <p className="mt-4 text-ink-2">{tr('Your order number', 'আপনার অর্ডার নম্বর')}</p>
         <button type="button" onClick={copy} className="group mt-0.5 min-h-11 text-left">
           <span className="font-mono text-2xl font-semibold tabular-nums">{order.orderNumber}</span>
-          <span className="ml-3 text-sm text-grain">{copied ? tr('Copied', 'কপি হয়েছে') : tr('Copy', 'কপি')}</span>
+          <span className="ml-3 text-sm text-leaf">{copied ? tr('Copied', 'কপি হয়েছে') : tr('Copy', 'কপি')}</span>
         </button>
-        <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3"><span className="text-ink-2">{formatPaymentMethodLabel(order.paymentMethod, language)}</span><span className="display text-3xl">{total}</span></p>
+        <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3"><span className="text-ink-2">{formatPaymentMethodLabel(order.paymentMethod, language)}</span><span className="display text-2xl">{total}</span></p>
       </div>
 
       <ol className="relative mt-6 border-l border-line">
         {steps.map(([t, d], i) => (
           <motion.li key={t} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + i * 0.12, duration: 0.45 }} className="relative pb-5 pl-5">
-            <span aria-hidden className={`absolute -left-[5px] top-1.5 size-[9px] rotate-45 ${i ? 'border border-ink-3 bg-surface' : 'bg-mustard'}`} />
+            <span aria-hidden className={`absolute -left-[5px] top-1.5 size-[9px] rounded-full ${i ? 'border border-ink-3 bg-surface' : 'bg-bright'}`} />
             <p className="font-semibold">{t}</p>
             <p className="text-ink-2">{d}</p>
           </motion.li>

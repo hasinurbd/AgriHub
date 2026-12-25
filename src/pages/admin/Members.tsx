@@ -154,7 +154,7 @@ function MemberSheet({ user: u, me, onClose, onEdit, onPassword, onDelete }: { u
       {u.role !== 'admin' && <SheetTitle>{u.role === 'farmer' ? tr('Lots', 'লট') : u.role === 'buyer' ? tr('Orders', 'অর্ডার') : tr('Loads', 'চালান')}</SheetTitle>}
       {lines.length ? (
         <ul className="divide-y divide-line border-y border-line text-sm">
-          {lines.map((l) => <li key={l.key}><button type="button" onClick={() => navigate(l.to)} className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left hover:bg-sunken/50"><span className="min-w-0"><span className="block truncate font-semibold">{l.title}</span><span className="block truncate text-xs text-ink-3">{l.sub}</span></span><span className="shrink-0 text-ink-2">{l.end}</span></button></li>)}
+          {lines.map((l) => <li key={l.key}><button type="button" onClick={() => navigate(l.to)} className="rounded-lg flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left hover:bg-sunken/50"><span className="min-w-0"><span className="block truncate font-semibold">{l.title}</span><span className="block truncate text-xs text-ink-3">{l.sub}</span></span><span className="shrink-0 text-ink-2">{l.end}</span></button></li>)}
         </ul>
       ) : u.role !== 'admin' && <p className="text-sm text-ink-3">{tr('None yet.', 'এখনও নেই।')}</p>}
     </Dialog>
@@ -204,7 +204,7 @@ function MemberForm({ user: u, role, me, onClose }: { user?: OfflineUser; role?:
         <Field label={tr('Address', 'ঠিকানা')} error={f.errors.address} className="sm:col-span-2">{(p) => <input {...p} {...f.text('address')} className="agri-input" maxLength={250} />}</Field>
         {!u && (local ? (
           <Field label={tr('First password', 'প্রথম পাসওয়ার্ড')} error={f.errors.password} hint={<PasswordStrength value={f.values.password} />} className="sm:col-span-2">{(p) => <PasswordInput {...p} {...f.text('password')} autoComplete="new-password" />}</Field>
-        ) : <p className="border-l-2 border-river bg-river-soft px-3 py-2 text-sm sm:col-span-2">{tr('The server makes the first password. It is shown here once, right after the member is added.', 'সার্ভার প্রথম পাসওয়ার্ড তৈরি করবে। সদস্য যোগ হলেই এখানে একবার দেখানো হবে।')}</p>)}
+        ) : <p className="rounded-lg bg-river-soft px-3 py-2 text-sm sm:col-span-2">{tr('The server makes the first password. It is shown here once, right after the member is added.', 'সার্ভার প্রথম পাসওয়ার্ড তৈরি করবে। সদস্য যোগ হলেই এখানে একবার দেখানো হবে।')}</p>)}
         <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2"><input type="checkbox" className="size-5 accent-leaf" disabled={me} checked={f.values.verified} onChange={(e) => f.set('verified', e.target.checked)} />{tr('I have checked their licence or NID', 'লাইসেন্স বা এনআইডি যাচাই করেছি')}</label>
         <div className="empty:hidden sm:col-span-2"><FormError text={f.errors.form} /></div>
       </form>

@@ -22,7 +22,7 @@ export function Marked({ text, find }: { text: string; find?: string }): ReactNo
   if (low.length !== text.length) return text; // a letter that changes length would shift the marks
   let from = 0;
   for (let at = low.indexOf(q); at >= 0; at = low.indexOf(q, from)) {
-    out.push(text.slice(from, at), <mark key={at} className="bg-mustard text-night">{text.slice(at, at + q.length)}</mark>);
+    out.push(text.slice(from, at), <mark key={at} className="bg-bright text-night">{text.slice(at, at + q.length)}</mark>);
     from = at + q.length;
   }
   out.push(text.slice(from));
@@ -99,7 +99,7 @@ export default function DocsMarkdown({ markdown, find, blocks = {} }: { markdown
     } else if (/^>\s?/.test(line)) {
       const quote = take(i, (l) => /^>/.test(l));
       i += quote.length;
-      out.push(<blockquote key={key} className="display my-6 border-l border-grain pl-5 text-xl leading-snug text-ink"><Inline text={quote.map((q) => q.replace(/^>\s?/, '')).join(' ')} find={find} /></blockquote>);
+      out.push(<blockquote key={key} className="display my-6 border-l border-leaf pl-5 text-lg leading-snug text-ink"><Inline text={quote.map((q) => q.replace(/^>\s?/, '')).join(' ')} find={find} /></blockquote>);
     } else if (/^[-*]\s/.test(line)) {
       const items = take(i, (l) => /^[-*]\s/.test(l));
       i += items.length;
@@ -115,7 +115,7 @@ export default function DocsMarkdown({ markdown, find, blocks = {} }: { markdown
         <ol key={key} className="my-5 divide-y divide-line border-y border-line">
           {items.map((t, n) => (
             <li key={n} className="flex gap-4 py-3 leading-relaxed text-ink-2">
-              <span className="display w-6 shrink-0 text-xl leading-7 text-grain">{language === 'bn' ? toBanglaDigits(n + 1) : n + 1}</span>
+              <span className="display w-6 shrink-0 text-lg leading-7 text-leaf">{language === 'bn' ? toBanglaDigits(n + 1) : n + 1}</span>
               <span className="min-w-0"><Inline text={t.replace(/^\d+[.)]\s+/, '')} find={find} /></span>
             </li>
           ))}

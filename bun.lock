@@ -5,11 +5,9 @@
     "": {
       "name": "react-example",
       "dependencies": {
-        "@fontsource-variable/anek-bangla": "^5.3.1",
-        "@fontsource-variable/anek-latin": "^5.3.1",
-        "@fontsource-variable/newsreader": "^5.3.1",
+        "@fontsource-variable/montserrat": "^5.3.1",
+        "@fontsource/hind-siliguri": "^5.3.1",
         "@fontsource/jetbrains-mono": "^5.3.1",
-        "@fontsource/tiro-bangla": "^5.3.1",
         "@google/genai": "^2.4.0",
         "@tailwindcss/vite": "^4.3.3",
         "@vitejs/plugin-react": "^6.1.1",
@@ -104,15 +102,11 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@fontsource-variable/anek-bangla": ["@fontsource-variable/anek-bangla@5.3.1", "", {}, "sha512-kSHmEFRDcEFzOrytG9kNvt7nhTd3bEKVlzG1BrlfD05/GaRU9j6zW/9DRps/JK7tMSA+KwXnPOHmS2/XcPg2Lg=="],
+    "@fontsource-variable/montserrat": ["@fontsource-variable/montserrat@5.3.1", "", {}, "sha512-KlgXE1upHkZ4oVuzjI1RgIvHweICnltgti0Z5UA+Yq9bUuHb/1KL9NSeQlqNWLFNmvyfoeffak00DBmW1XfQRg=="],
 
-    "@fontsource-variable/anek-latin": ["@fontsource-variable/anek-latin@5.3.1", "", {}, "sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw=="],
-
-    "@fontsource-variable/newsreader": ["@fontsource-variable/newsreader@5.3.1", "", {}, "sha512-4Q0C5ZKVhL2s6H89ZGsbqdSkA7mc4mcbjw1281TLggSU5ukNrCmF4Ut+4FQmirV/uXzqJ8bw68oe6xRs+tDf3A=="],
+    "@fontsource/hind-siliguri": ["@fontsource/hind-siliguri@5.3.1", "", {}, "sha512-Y8NnJ/D6AYcskDVc8piwhZfWwFRCyZ3hz5urOX1KuaJrbEPzxKZQrEezvSRdlq4W95OZF1n1AFewruRH76Fv+A=="],
 
     "@fontsource/jetbrains-mono": ["@fontsource/jetbrains-mono@5.3.1", "", {}, "sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ=="],
-
-    "@fontsource/tiro-bangla": ["@fontsource/tiro-bangla@5.3.1", "", {}, "sha512-YglSSNeciu9ok6Ovy8fKdb6INVr4JCKPeRMHpCOXPGTW1NvLANnmR3T29r00ZdxZLkCnqPy1eYkuqSSnoSSXUQ=="],
 
     "@google/genai": ["@google/genai@2.32.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"], "hasInstallScript": true }, "sha512-60c79uXpR0a47bmGqDxbXEBuQUalNmwo5mx5kqb91jIW4FoqpsLSt86DeVhRhtH5+s/16Wqxt3sXzFQn2U1OHQ=="],
 

@@ -24,7 +24,7 @@ export default function StageLine({ status, late = false }: { status: OrderItem[
   return (
     <ol aria-label={tr('Order progress', 'অর্ডারের অগ্রগতি')} className="grid grid-cols-5 gap-1">
       {STEPS.map((s, i) => {
-        const at = i === now, tone = at && late ? 'bg-chili' : at && s !== 'delivered' ? 'bg-grain' : i <= now ? 'bg-leaf' : 'bg-line';
+        const at = i === now, tone = at && late ? 'bg-chili' : at && s !== 'delivered' ? 'bg-bright' : i <= now ? 'bg-leaf' : 'bg-line';
         return (
           <li key={s} aria-current={at ? 'step' : undefined}>
             <span aria-hidden className="block h-[3px] overflow-hidden bg-line"><span className={`block h-full origin-left transition-transform duration-700 ${tone}`} style={{ transform: `scaleX(${i <= now ? 1 : 0})` }} /></span>

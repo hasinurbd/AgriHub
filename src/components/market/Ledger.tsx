@@ -20,7 +20,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
     const at = sort === down ? 'descending' : sort === up ? 'ascending' : undefined;
     const next = (sort === down ? up : down) ?? down ?? up;
     return (
-      <th scope="col" aria-sort={next ? at ?? 'none' : undefined} className={`border-b border-ink p-0 text-sm font-semibold ${className}`}>
+      <th scope="col" aria-sort={next ? at ?? 'none' : undefined} className={`border-b border-line p-0 text-sm font-semibold ${className}`}>
         {next ? (
           <button type="button" onClick={() => onSort(next)} className={`inline-flex min-h-11 w-full items-center gap-1 px-3 hover:text-leaf ${/text-right/.test(className) ? 'justify-end' : ''}`}>
             {label}
@@ -42,7 +42,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
             {head(tr('Keep at', 'তাপমাত্রা'), null, null, 'text-right')}
             {head(tr('In stock', 'মজুত'), 'stock', null, 'text-right')}
             {head(tr('Price', 'দাম'), 'price_desc', 'price_asc', 'text-right')}
-            <th scope="col" className="border-b border-ink"><span className="sr-only">{tr('Add', 'যোগ')}</span></th>
+            <th scope="col" className="border-b border-line"><span className="sr-only">{tr('Add', 'যোগ')}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +53,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
               <tr key={lot.id} onPointerEnter={() => onHot(lot.id)} onPointerLeave={() => onHot(null)} className={`transition-colors ${hot(lot) ? 'bg-sunken' : ''} ${left <= 0 ? 'text-ink-3' : ''}`}>
                 <td className={`${td} pl-0`}>
                   <div className="flex items-center gap-3">
-                    <span className="size-11 shrink-0 overflow-hidden"><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></span>
+                    <span className="size-11 shrink-0 overflow-hidden rounded-lg"><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></span>
                     <span className="min-w-0">
                       <Link to={lotPath(lot)} className="text-[15px] font-semibold hover:underline">{name}</Link>
                       {lot.isOrganic && <span className="ml-2 text-leaf">{tr('organic', 'অর্গানিক')}</span>}
@@ -71,7 +71,7 @@ function Ledger({ lots, hot, cart, sort, onSort, onHot, onAdd }: { lots: Product
                 <td className={`${td} whitespace-nowrap text-right`}><span className="text-[15px] font-semibold tabular-nums">{formatCurrency(lot.unitPrice, language)}</span> <span className="text-ink-3">/ {formatUnit(lot.unitType, language)}</span></td>
                 <td className={`${td} pr-0 text-right`}>
                   {left > 0 && (
-                    <button type="button" onClick={() => onAdd(lot, q)} aria-label={tr(`Add ${formatQuantity(q, lot.unitType, 'en')} of ${name}${had ? `, ${formatQuantity(had, lot.unitType, 'en')} in your cart` : ''}`, `${name}, ${formatQuantity(q, lot.unitType, 'bn')} যোগ করুন`)} className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap border px-3 font-semibold tabular-nums hover:border-leaf hover:bg-leaf hover:text-on-leaf ${had ? 'border-leaf text-leaf' : 'border-ink/30'}`}>
+                    <button type="button" onClick={() => onAdd(lot, q)} aria-label={tr(`Add ${formatQuantity(q, lot.unitType, 'en')} of ${name}${had ? `, ${formatQuantity(had, lot.unitType, 'en')} in your cart` : ''}`, `${name}, ${formatQuantity(q, lot.unitType, 'bn')} যোগ করুন`)} className={`rounded-xl inline-flex min-h-11 items-center gap-1 whitespace-nowrap border px-3 font-semibold tabular-nums hover:border-leaf hover:bg-leaf hover:text-on-leaf ${had ? 'border-leaf text-leaf' : 'border-ink/30'}`}>
                       <Plus className="size-4" strokeWidth={1.75} />{formatQuantity(q, lot.unitType, language)}
                     </button>
                   )}

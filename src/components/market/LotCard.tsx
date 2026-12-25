@@ -66,11 +66,11 @@ const LotCard = memo(function LotCard({ lot, wide = false, hot, inCart, lowStock
       onPointerLeave={() => onHot(null)}
       onFocus={() => onHot(lot.id)}
       onBlur={() => onHot(null)}
-      className={`group relative flex min-w-0 flex-col border bg-surface transition-colors duration-200 ${hot ? 'border-ink' : 'border-line'} ${wide ? 'sm:col-span-2' : ''}`}
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-200 hover:shadow-[var(--lift)] ${hot ? 'border-bright' : 'border-line'} ${wide ? 'sm:col-span-2' : ''}`}
     >
-      <div className={`relative overflow-hidden ${wide ? 'aspect-[4/3] sm:aspect-[8/3.6]' : 'aspect-[4/3]'}`}>
+      <div className={`rounded-xl relative overflow-hidden ${wide ? 'aspect-[4/3] sm:aspect-[8/3.6]' : 'aspect-[4/3]'}`}>
         <div className={`size-full transition-transform duration-700 ease-out group-hover:scale-[1.045] ${soldOut ? 'opacity-45 grayscale' : ''}`}><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></div>
-        <div className="absolute left-0 top-0 flex flex-wrap">
+        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
           {lot.isOrganic && <Chip tone="leaf" className="py-1!">{tr('Organic', 'অর্গানিক')}</Chip>}
           {soldOut ? <Chip tone="chili" className="py-1!">{tr('Sold out', 'শেষ')}</Chip> : left <= lowStock && <Chip tone="grain" className="py-1!">{tr('Running low', 'কমে আসছে')}</Chip>}
         </div>
@@ -81,7 +81,7 @@ const LotCard = memo(function LotCard({ lot, wide = false, hot, inCart, lowStock
 
       <div className="flex flex-1 flex-col p-4">
         <h3 className={`display text-balance ${wide ? 'text-[1.7rem] sm:text-[2.1rem]' : 'text-[1.5rem]'} leading-[1.12]!`}>
-          <Link to={lotPath(lot)} className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-grain">{name}</Link>
+          <Link to={lotPath(lot)} className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-leaf">{name}</Link>
         </h3>
         <p className="mt-1 text-sm text-ink-2">{farm.farm || farm.person}{district && <span className="text-ink-3">, {districtName(district, language)}</span>}</p>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
@@ -96,7 +96,7 @@ const LotCard = memo(function LotCard({ lot, wide = false, hot, inCart, lowStock
               <p className={`text-sm ${inCart ? 'font-semibold text-leaf' : 'text-ink-3'}`}>{inCart ? tr(`${formatQuantity(inCart, lot.unitType, 'en')} in your cart`, `কার্টে ${formatQuantity(inCart, lot.unitType, 'bn')}`) : soldOut ? tr('None left', 'আর নেই') : tr(`${formatQuantity(left, lot.unitType, 'en')} left`, `আছে ${formatQuantity(left, lot.unitType, 'bn')}`)}</p>
             </div>
             {!soldOut && (
-              <button type="button" aria-expanded={open} aria-label={open ? tr(`Close quantity for ${name}`, `${name}: পরিমাণ বন্ধ করুন`) : tr(`Add ${name} to the cart`, `${name} কার্টে যোগ করুন`)} onClick={() => setOpen(!open)} className={`relative z-10 grid size-11 shrink-0 place-items-center border transition-colors ${open ? 'border-ink bg-ink text-canvas' : 'border-ink/35 hover:border-leaf hover:bg-leaf hover:text-on-leaf'}`}>
+              <button type="button" aria-expanded={open} aria-label={open ? tr(`Close quantity for ${name}`, `${name}: পরিমাণ বন্ধ করুন`) : tr(`Add ${name} to the cart`, `${name} কার্টে যোগ করুন`)} onClick={() => setOpen(!open)} className={`rounded-xl relative z-10 grid size-11 shrink-0 place-items-center border transition-colors ${open ? 'border-leaf bg-leaf text-on-leaf' : 'border-line hover:border-leaf hover:bg-leaf hover:text-on-leaf'}`}>
                 <Plus className={`size-5 transition-transform duration-300 ${open ? 'rotate-45' : ''}`} strokeWidth={1.75} />
               </button>
             )}

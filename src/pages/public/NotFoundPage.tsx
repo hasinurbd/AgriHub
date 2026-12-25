@@ -20,7 +20,7 @@ export default function NotFoundPage() {
   return (
     <div data-testid="not-found" className="flex min-h-[calc(100dvh-4rem)] flex-col justify-between overflow-hidden">
       <div className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-20">
-        <h1 className="display max-w-4xl text-balance text-[clamp(2.8rem,8vw,6rem)]">{tr('Nothing was planted', 'এখানে কিছু')} <em className="text-grain">{tr('here.', 'বোনা হয়নি।')}</em></h1>
+        <h1 className="display max-w-4xl text-balance text-3xl sm:text-5xl">{tr('Nothing was planted', 'এখানে কিছু')} {tr('here.', 'বোনা হয়নি।')}</h1>
         <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-ink-2">
           {tr('There is no page at', 'এই ঠিকানায় কোনো পাতা নেই:')} <code className="break-all bg-sunken px-1.5 py-0.5 text-ink">{pathname}</code>{tr('. The link may be old, or a letter is out of place.', '। লিংকটি পুরোনো হতে পারে, অথবা কোনো অক্ষর ভুল।')}
         </p>
@@ -28,7 +28,7 @@ export default function NotFoundPage() {
           {ways.map(([to, label, say], i) => (
             <li key={to} className="border-b border-line">
               <Link to={to} className={`group block min-h-11 py-4 sm:pr-5 ${i ? 'sm:pl-5' : ''}`}>
-                <span className="display block text-2xl underline-offset-8 group-hover:underline">{label}</span>
+                <span className="display block text-xl underline-offset-8 group-hover:underline">{label}</span>
                 <span className="text-sm text-ink-2">{say}</span>
               </Link>
             </li>

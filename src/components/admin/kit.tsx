@@ -12,7 +12,7 @@ export const TONE_FILL: Record<Tone, string> = { leaf: 'bg-leaf', grain: 'bg-gra
 /** A ruled block with its name on the top line. */
 export function Panel({ title, note, action, children, className = '', flush = false }: { title: ReactNode; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={`flex min-w-0 flex-col border border-line bg-surface ${className}`}>
+    <section className={`rounded-xl flex min-w-0 flex-col border border-line bg-surface ${className}`}>
       <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2">
         <h2 className="label min-w-0 text-ink">{title}</h2>
         {note && <p className="text-xs text-ink-3">{note}</p>}
@@ -66,7 +66,7 @@ export function Choices<K extends string>({ items, value, onChange, label }: { i
   return (
     <div ref={row} role="group" aria-label={label} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none]">
       {items.map((c) => (
-        <button key={c.key} type="button" onClick={() => onChange(c.key)} aria-pressed={value === c.key} className={`flex min-h-11 shrink-0 items-center gap-2 border px-3 text-sm transition-colors sm:min-h-9 ${value === c.key ? 'border-ink bg-ink text-canvas' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`}>
+        <button key={c.key} type="button" onClick={() => onChange(c.key)} aria-pressed={value === c.key} className={`rounded-xl flex min-h-11 shrink-0 items-center gap-2 border px-3 text-sm transition-colors sm:min-h-9 ${value === c.key ? 'border-leaf bg-leaf text-on-leaf' : 'border-line text-ink-2 hover:border-ink-3 hover:text-ink'}`}>
           {c.label}
           {c.count !== undefined && <span className={`font-mono text-xs ${value === c.key ? '' : 'text-ink-3'}`}>{formatNumber(c.count, language)}</span>}
         </button>
@@ -131,7 +131,7 @@ export function DataTable<T>({ rows, columns, idOf, onOpen, nameOf, card, empty,
   if (!rows.length) return <>{empty}</>;
 
   return (
-    <div ref={top} className="min-w-0 scroll-mt-28 border border-line bg-surface">
+    <div ref={top} className="rounded-xl min-w-0 scroll-mt-28 border border-line bg-surface">
       {wide ? (
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
@@ -154,7 +154,7 @@ export function DataTable<T>({ rows, columns, idOf, onOpen, nameOf, card, empty,
           </thead>
           <tbody>
             {shown.map((row) => (
-              <tr key={idOf(row)} onClick={(e) => !(e.target as HTMLElement).closest('button,a,input,label') && onOpen?.(row)} className={`border-b border-line transition-colors last:border-b-0 ${onOpen ? 'cursor-pointer hover:bg-sunken/60' : ''}`}>
+              <tr key={idOf(row)} onClick={(e) => !(e.target as HTMLElement).closest('button,a,input,label') && onOpen?.(row)} className={`rounded-lg border-b border-line transition-colors last:border-b-0 ${onOpen ? 'cursor-pointer hover:bg-sunken/60' : ''}`}>
                 {columns.map((c, i) => (
                   <td key={c.key} className={`h-14 px-3 py-2 align-middle first:pl-4 last:pr-4 ${c.right ? 'text-right tabular-nums' : ''} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
                     {i === 0 && onOpen ? (
@@ -180,9 +180,9 @@ export function DataTable<T>({ rows, columns, idOf, onOpen, nameOf, card, empty,
         <nav aria-label={tr('Pages', 'পাতা')} className="flex items-center justify-between gap-3 border-t border-line px-4 py-1.5 text-sm text-ink-3">
           <span>{tr(`${now * PAGE + 1} to ${now * PAGE + shown.length} of ${formatNumber(sorted.length)}`, `${formatNumber(sorted.length, 'bn')}টির মধ্যে ${formatNumber(now * PAGE + 1, 'bn')}–${formatNumber(now * PAGE + shown.length, 'bn')}`)}</span>
           <span className="flex">
-            <button type="button" className="grid size-11 place-items-center text-ink-2 hover:bg-sunken disabled:opacity-35" disabled={now === 0} onClick={() => turn(now - 1)} aria-label={tr('Previous page', 'আগের পাতা')}><ChevronLeft className="size-4" /></button>
+            <button type="button" className="rounded-xl grid size-11 place-items-center text-ink-2 hover:bg-sunken disabled:opacity-35" disabled={now === 0} onClick={() => turn(now - 1)} aria-label={tr('Previous page', 'আগের পাতা')}><ChevronLeft className="size-4" /></button>
             <span className="grid min-w-14 place-items-center font-mono text-xs">{formatNumber(now + 1, language)} / {formatNumber(pages, language)}</span>
-            <button type="button" className="grid size-11 place-items-center text-ink-2 hover:bg-sunken disabled:opacity-35" disabled={now >= pages - 1} onClick={() => turn(now + 1)} aria-label={tr('Next page', 'পরের পাতা')}><ChevronRight className="size-4" /></button>
+            <button type="button" className="rounded-xl grid size-11 place-items-center text-ink-2 hover:bg-sunken disabled:opacity-35" disabled={now >= pages - 1} onClick={() => turn(now + 1)} aria-label={tr('Next page', 'পরের পাতা')}><ChevronRight className="size-4" /></button>
           </span>
         </nav>
       )}

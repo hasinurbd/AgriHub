@@ -64,9 +64,9 @@ export default function AdminLoginPage() {
       <main className={`grid flex-1 ${sample ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
         <section className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12 xl:px-20">
           <div className="mx-auto w-full max-w-md">
-            <h1 className="display text-[clamp(2.6rem,6vw,4rem)]">{language === 'bn' ? <>পরিচালনা <em className="text-grain">ডেস্ক</em></> : <>The operations <em className="text-grain">desk</em></>}</h1>
+            <h1 className="display text-3xl sm:text-5xl">{language === 'bn' ? <>পরিচালনা ডেস্ক</> : <>The operations desk</>}</h1>
             <p className="mt-3 text-ink-2">{tr('For AgriHub administrators. Farmers, buyers and carriers have their own sign-in.', 'অ্যাগ্রিহাবের অ্যাডমিনদের জন্য। কৃষক, ক্রেতা ও পরিবহনকারীদের সাইন ইন আলাদা।')}</p>
-            {currentUser && <p className="mt-6 border-l-2 border-grain bg-grain-soft px-4 py-3 text-sm">{tr(`${currentUser.full_name} is signed in here, but is not an administrator. Signing in below takes over.`, `${currentUser.full_name} সাইন ইন আছেন, তবে অ্যাডমিন নন। নিচে সাইন ইন করলে সেটি বদলে যাবে।`)}</p>}
+            {currentUser && <p className="rounded-lg mt-6 bg-grain-soft px-4 py-3 text-sm">{tr(`${currentUser.full_name} is signed in here, but is not an administrator. Signing in below takes over.`, `${currentUser.full_name} সাইন ইন আছেন, তবে অ্যাডমিন নন। নিচে সাইন ইন করলে সেটি বদলে যাবে।`)}</p>}
             <form ref={f.form} onSubmit={f.submit} noValidate className="mt-8 space-y-5">
               <FormError text={f.errors.form} />
               <Field label={tr('E-mail', 'ইমেইল')} error={f.errors.email}>{(p) => <input {...p} {...f.text('email')} type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="agri-input" />}</Field>
@@ -77,13 +77,13 @@ export default function AdminLoginPage() {
             {apiUrl && apiUrl !== getDefaultApiBaseUrl() && (
               <p className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
                 {tr('Someone set this browser to use the server at', 'এই ব্রাউজারে সার্ভার ঠিক করা আছে:')} <span className="break-all font-mono">{apiUrl}</span>
-                <button type="button" onClick={() => void setApiUrl('')} className="flex min-h-11 items-center font-semibold underline decoration-line underline-offset-4 hover:text-grain">{tr('Stop using it', 'আর ব্যবহার করব না')}</button>
+                <button type="button" onClick={() => void setApiUrl('')} className="flex min-h-11 items-center font-semibold underline decoration-line underline-offset-4 hover:text-leaf">{tr('Stop using it', 'আর ব্যবহার করব না')}</button>
               </p>
             )}
           </div>
         </section>
         {sample && (
-          <section data-theme="dark" aria-labelledby="sample-h" className="flex flex-col bg-canvas text-ink">
+          <section aria-labelledby="sample-h" className="flex flex-col bg-canvas text-ink">
             <CountryMap label={tr('Trucks in the sample console', 'নমুনা কনসোলের ট্রাক')} className="h-[17rem] sm:h-[22rem] lg:h-auto lg:min-h-[20rem] lg:flex-1" focus={[at('rangpur'), at('rajshahi'), at('sylhet'), at('chattogram')]} pad={28}>
               {loads.map(({ s, route, t }) => {
                 const p = along(route, t);
@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
               })}
             </CountryMap>
             <div className="border-t border-line px-4 pb-10 pt-7 sm:px-8 lg:px-12">
-              <h2 id="sample-h" className="display text-3xl">{tr('Or try it with sample records', 'অথবা নমুনা তথ্য দিয়ে দেখুন')}</h2>
+              <h2 id="sample-h" className="display text-2xl">{tr('Or try it with sample records', 'অথবা নমুনা তথ্য দিয়ে দেখুন')}</h2>
               <p className="mt-2 max-w-lg text-ink-2">{tr(`No password. ${formatNumber(waiting)} orders are waiting and ${late === 1 ? 'one truck is' : `${late} trucks are`} late. Whatever you change stays in this browser.`, `পাসওয়ার্ড লাগে না। ${formatNumber(waiting, 'bn')}টি অর্ডার অপেক্ষায়, ${formatNumber(late, 'bn')}টি ট্রাক দেরি করছে। যা বদলাবেন তা শুধু এই ব্রাউজারে থাকবে।`)}</p>
               <button type="button" onClick={() => { loginDemoRole('admin'); navigate(target, { replace: true }); }} className="agri-btn agri-btn-accent agri-btn-lg mt-5 w-full sm:w-auto">{tr('Open the sample console', 'নমুনা কনসোল খুলুন')}</button>
             </div>

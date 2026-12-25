@@ -84,7 +84,7 @@ export default function AgriAssistantWidget() {
 
 const CONTROL = 'a[href],button,input,select,textarea,label,[role="button"],[role="slider"],[role="tab"],summary';
 /** Pages composed to the edges of the screen, where the button may not cover text or drawings either. */
-const COMPOSED = ['/', '/how-it-works', '/farmer', '/buyer', '/logistics'];
+const COMPOSED = /^\/(how-it-works|farmer|buyer|logistics|track|network)(\/|$)/;
 
 const hasOwnText = (el: Element) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
 
@@ -112,23 +112,11 @@ function under(box: DOMRect, self: Element, composed: boolean): 'free' | 'blocke
   return bar ?? 'free';
 }
 
-/** On the story: during the hero, and while a chapter is pinned and uses the whole screen. */
-function storyNeedsTheScreen(): boolean {
-  const height = window.innerHeight;
-  const hero = document.getElementById('top');
-  if (!hero || hero.getBoundingClientRect().bottom > 0) return true;
-  return [...document.querySelectorAll('[data-story]')].some((el) => {
-    const r = el.getBoundingClientRect();
-    return r.height > height * 1.4 && r.top < height - 60 && r.bottom > height - 60 && [...el.children].some((c) => getComputedStyle(c).position === 'sticky');
-  });
-}
-
 function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElement | null>; open: boolean; onOpen: () => void }) {
   const { tr } = useLanguage();
   const { pathname } = useLocation();
-  const story = pathname === '/';
   // Small where a label would sit on the page's own text.
-  const small = story || ['/docs', '/farmer', '/buyer', '/logistics'].includes(pathname);
+  const small = /^\/(docs|farmer|buyer|logistics|track)(\/|$)/.test(pathname);
   const [place, setPlace] = useState<{ away: boolean; lift: number }>({ away: true, lift: 0 });
 
   // Steps aside for the page's own controls, and while someone is typing on a phone.
@@ -140,9 +128,9 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
       const gap = parseFloat(getComputedStyle(el).bottom) || 0;
       const width = el.offsetWidth, height = el.offsetHeight;
       const boxAt = (lift: number) => new DOMRect(document.documentElement.clientWidth - gap - width, window.innerHeight - gap - lift - height, width, height);
-      const composed = COMPOSED.includes(pathname);
+      const composed = COMPOSED.test(pathname);
       const typing = window.innerWidth < 640 && document.activeElement?.matches('input,textarea,select');
-      let away = Boolean(typing) || (story && storyNeedsTheScreen()), lift = 0;
+      let away = Boolean(typing), lift = 0;
       if (!away) {
         let found = under(boxAt(0), el, composed);
         if (typeof found === 'number') {
@@ -159,25 +147,20 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
       timer = window.setTimeout(check, 80);
       again = window.setTimeout(check, 500); // a bar that slides in is only in place by then
     };
-    // The story hides it at once, because a pinned chapter can start between two checks.
-    const onScroll = () => {
-      if (story && storyNeedsTheScreen()) setPlace((now) => (now.away ? now : { ...now, away: true }));
-      soon();
-    };
     soon();
     const others = ['resize', 'focusin', 'focusout', 'load'] as const;
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('scroll', soon, { passive: true, capture: true });
     for (const name of others) window.addEventListener(name, soon, { passive: true, capture: true });
     const grown = new ResizeObserver(soon);
     grown.observe(document.body);
     return () => {
       clearTimeout(timer);
       clearTimeout(again);
-      window.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('scroll', soon, { capture: true });
       for (const name of others) window.removeEventListener(name, soon, { capture: true });
       grown.disconnect();
     };
-  }, [ref, pathname, story]);
+  }, [ref, pathname]);
 
   const hidden = place.away || open;
   return (
@@ -189,8 +172,8 @@ function Launcher({ ref, open, onOpen }: { ref: React.RefObject<HTMLButtonElemen
       aria-expanded={open}
       aria-label={tr('Ask AgriHub', 'অ্যাগ্রিহাবকে জিজ্ঞাসা করুন')}
       style={{ transform: `translateY(${hidden ? 8 - place.lift : -place.lift}px)` }}
-      className={`no-print fixed z-40 flex items-center justify-center gap-2.5 border border-canvas/30 bg-ink text-canvas shadow-[0_6px_24px_-8px_rgb(0_0_0/0.45)] transition-[transform,opacity,background-color] duration-200 hover:bg-leaf hover:text-on-leaf focus-visible:opacity-100 ${small ? 'bottom-2 right-2 size-11' : 'bottom-3 right-3 h-12 min-w-12 sm:bottom-5 sm:right-5 sm:px-4'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}
-      tabIndex={open || (story && place.away) ? -1 : 0}
+      className={`rounded-xl no-print fixed z-40 flex items-center justify-center gap-2.5 border border-canvas/30 bg-leaf text-on-leaf shadow-[0_6px_24px_-8px_rgb(0_0_0/0.45)] transition-[transform,opacity,background-color] duration-200 hover:bg-leaf hover:text-on-leaf focus-visible:opacity-100 ${small ? 'bottom-2 right-2 size-11' : 'bottom-3 right-3 h-12 min-w-12 sm:bottom-5 sm:right-5 sm:px-4'} ${hidden ? 'pointer-events-none opacity-0' : ''}`}
+      tabIndex={open ? -1 : 0}
     >
       <AskMark />
       {!small && <span className="hidden text-sm font-semibold sm:inline">{tr('Ask AgriHub', 'জিজ্ঞাসা করুন')}</span>}
@@ -327,7 +310,7 @@ function Panel({ onClose }: { onClose: () => void }) {
     >
       <header className="flex items-center gap-3 border-b border-line py-2 pl-5 pr-2">
         <h2 id="ask-title" className="display min-w-0 flex-1 text-[1.6rem]">
-          {language === 'bn' ? <>অ্যাগ্রিহাবকে <em className="text-leaf">জিজ্ঞাসা</em></> : <>Ask <em className="text-leaf">AgriHub</em></>}
+          {language === 'bn' ? <>অ্যাগ্রিহাবকে জিজ্ঞাসা</> : <>Ask AgriHub</>}
         </h2>
         {turns.length > 0 && (
           <button type="button" onClick={clear} className="agri-btn agri-btn-ghost agri-btn-sm min-h-11" aria-label={tr('Clear the conversation', 'কথোপকথন মুছুন')}>
@@ -335,7 +318,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             {tr('Clear', 'মুছুন')}
           </button>
         )}
-        <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink" aria-label={tr('Close', 'বন্ধ করুন')}>
+        <button type="button" onClick={onClose} className="rounded-xl grid size-11 shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink" aria-label={tr('Close', 'বন্ধ করুন')}>
           <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </header>
@@ -462,7 +445,7 @@ function Reply({ turn, live, onGrow, onAsk, onRetry, onVisit }: { turn: Extract<
             <ul className="mt-3 flex flex-wrap gap-2" aria-label={tr('Ask next', 'এরপর জিজ্ঞাসা করুন')}>
               {a.followUps.map((q) => (
                 <li key={q}>
-                  <button type="button" onClick={() => onAsk(q)} className="min-h-11 border border-line px-3 py-1.5 text-left text-sm text-ink-2 hover:border-ink hover:bg-ink hover:text-canvas">{q}</button>
+                  <button type="button" onClick={() => onAsk(q)} className="rounded-xl min-h-11 border border-line px-3 py-1.5 text-left text-sm text-ink-2 hover:border-leaf hover:bg-leaf hover:text-on-leaf">{q}</button>
                 </li>
               ))}
             </ul>

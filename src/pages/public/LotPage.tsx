@@ -100,12 +100,12 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
 
       <div className="mt-2 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h1 className="display text-balance text-[clamp(2.5rem,6vw,4.9rem)]">{name}</h1>
+          <h1 className="display text-balance text-3xl sm:text-5xl">{name}</h1>
           <p className="mt-3 text-[1.1rem] text-ink-2">
             {tr('from', 'খামার:')} <a href="#farm" className="font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-leaf">{farm.farm || farm.person}</a>{district && `, ${districtName(district, language)}`}
           </p>
           <motion.div className="relative mt-6 overflow-hidden" initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }} transition={{ duration: 0.8, ease: [0.6, 0, 0.15, 1] }}>
-            <div className={`aspect-[4/3] sm:aspect-[16/10] ${soldOut ? 'opacity-60 grayscale' : ''}`}><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} label={tr(`Drawing of ${name}`, `${name}-এর আঁকা ছবি`)} /></div>
+            <div className={`aspect-[4/3] sm:aspect-[16/10] ${soldOut ? 'opacity-60 grayscale' : ''}`}><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} eager label={tr(`Photo of ${name}`, `${name}-এর ছবি`)} /></div>
             <div className="absolute left-0 top-0 flex">
               {lot.isOrganic && <Chip tone="leaf" className="px-3! py-1.5! text-sm!">{tr('Organic', 'অর্গানিক')}</Chip>}
               {soldOut ? <Chip tone="chili" className="px-3! py-1.5! text-sm!">{tr('Sold out', 'শেষ')}</Chip> : left <= lowStock && <Chip tone="grain" className="px-3! py-1.5! text-sm!">{tr('Running low', 'কমে আসছে')}</Chip>}
@@ -121,7 +121,7 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
           </dl>
         </div>
 
-        <aside ref={panel} aria-label={tr('Buy this lot', 'এই লট কিনুন')} className="self-start border border-ink bg-surface p-5 sm:p-6 lg:sticky lg:top-24">
+        <aside ref={panel} aria-label={tr('Buy this lot', 'এই লট কিনুন')} className="rounded-2xl self-start border border-line shadow-[var(--lift)] bg-surface p-5 sm:p-6 lg:sticky lg:top-24">
           <div className="flex items-end justify-between gap-4">
             <p><span className="display text-[2.7rem] tabular-nums">{formatCurrency(lot.unitPrice, language)}</span> <span className="text-ink-2">/ {formatUnit(unit, language)}</span></p>
           </div>
@@ -138,9 +138,9 @@ function Lot({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
               <QtyStepper className="mt-5" value={qty} max={left} unit={unit} name={name} onChange={setWanted} />
               <fieldset className="mt-4">
                 <legend className="sr-only">{tr('Delivery to', 'ডেলিভারি')}</legend>
-                <div className="grid grid-cols-2 border border-line">
+                <div className="rounded-xl grid grid-cols-2 border border-line">
                   {(['dhaka', 'regional'] as const).map((z) => (
-                    <label key={z} className="flex min-h-12 cursor-pointer flex-col justify-center px-3 py-1.5 text-sm transition-colors hover:bg-sunken has-checked:bg-leaf-soft has-focus-visible:outline-2 has-focus-visible:outline-grain [&+label]:border-l [&+label]:border-line">
+                    <label key={z} className="rounded-lg flex min-h-12 cursor-pointer flex-col justify-center px-3 py-1.5 text-sm transition-colors hover:bg-sunken has-checked:bg-leaf-soft has-focus-visible:outline-2 has-focus-visible:outline-leaf [&+label]:border-l [&+label]:border-line">
                       <input type="radio" name="lot-zone" checked={deliveryZone === z} onChange={() => setDeliveryZone(z)} className="sr-only" />
                       <span className="font-semibold">{z === 'dhaka' ? tr('Inside Dhaka', 'ঢাকার ভেতরে') : tr('Outside Dhaka', 'ঢাকার বাইরে')}</span>
                       <span className="text-ink-2">{price.shipping === 0 ? tr('Free delivery', 'ডেলিভারি ফ্রি') : formatCurrency(DELIVERY_FEES[z], language)}</span>
@@ -240,13 +240,13 @@ function History({ lot }: { lot: ProductItem }) {
 
   return (
     <section aria-labelledby="record" className="mt-20 sm:mt-28">
-      <h2 id="record" className="display max-w-3xl text-balance text-[clamp(2.1rem,4.4vw,3.6rem)]">{language === 'bn' ? <>লটের <em className="text-leaf">রেকর্ডে যা আছে</em></> : <>What the record <em className="text-leaf">says so far</em></>}</h2>
+      <h2 id="record" className="display max-w-3xl text-balance text-2xl sm:text-4xl">{tr('The story of this lot', 'এই লটের পথচলা')}</h2>
       <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <ol className="relative self-start lg:sticky lg:top-24">
           <Thread />
           {events.map((e, i) => (
             <li key={e.key} className="relative pb-7 pl-8 last:pb-0">
-              <span aria-hidden className={`absolute left-0 top-1.5 size-[11px] rotate-45 ${e.ahead ? 'border border-ink-3 bg-canvas' : e.key === 'stock' ? 'bg-mustard' : 'bg-leaf'}`} />
+              <span aria-hidden className={`absolute left-0 top-1.5 size-[11px] rounded-full ${e.ahead ? 'border border-ink-3 bg-canvas' : e.key === 'stock' ? 'bg-bright' : 'bg-leaf'}`} />
               <Reveal delay={Math.min(i, 5) * 0.06}>
                 <p className="text-sm tabular-nums text-ink-3">{e.when}</p>
                 <p className="text-[1.1rem] font-semibold leading-snug">{e.what}</p>
@@ -261,7 +261,7 @@ function History({ lot }: { lot: ProductItem }) {
             <>
               {data.runs.length > 1 && (
                 <div role="group" aria-label={tr('Trucks that carried this lot', 'যেসব ট্রাক এই লট বয়েছে')} className="mb-4 flex flex-wrap gap-2">
-                  {data.runs.map((r) => <button key={r.trackingCode} type="button" aria-pressed={r === run} onClick={() => setPicked(r.trackingCode)} className={`min-h-11 border px-3 font-mono text-sm ${r === run ? 'border-ink bg-ink text-canvas' : 'border-ink/35 hover:bg-sunken'}`}>{r.trackingCode}</button>)}
+                  {data.runs.map((r) => <button key={r.trackingCode} type="button" aria-pressed={r === run} onClick={() => setPicked(r.trackingCode)} className={`rounded-xl min-h-11 border px-3 font-mono text-sm ${r === run ? 'border-leaf bg-leaf text-on-leaf' : 'border-ink/35 hover:bg-sunken'}`}>{r.trackingCode}</button>)}
                 </div>
               )}
               <Trip key={run.trackingCode} run={run} />
@@ -303,7 +303,7 @@ function Trip({ run }: { run: Run }) {
         <Link to={`/track/${encodeURIComponent(run.trackingCode)}`} className="inline-flex min-h-11 items-center font-mono text-sm font-semibold text-leaf underline underline-offset-4">{run.trackingCode}</Link>
       </div>
       <p className="text-ink-2">{placeText(run.originHub, language)} {tr('to', 'থেকে')} {placeText(run.destinationHub, language)}{run.status !== 'delivered' && etaText(run, language) && <>{tr('. Due', '। পৌঁছাবে')} {etaText(run, language).replace(/^T/, 't')}</>}</p>
-      <div ref={host} className="mt-4 border border-line bg-canvas"><RouteMap run={run} route={route} t={t} className="h-72 sm:h-[24rem]" /></div>
+      <div ref={host} className="rounded-xl mt-4 border border-line bg-canvas"><RouteMap run={run} route={route} t={t} className="h-72 sm:h-[24rem]" /></div>
       <ol className="mt-4">
         {run.checkpoints.map((c, i) => (
           <li key={i} className="grid grid-cols-[4rem_1fr] gap-x-3 border-b border-line py-2.5">
@@ -331,7 +331,7 @@ function Waiting({ lot }: { lot: ProductItem }) {
   return (
     <div className={`grid gap-6 py-6 ${at ? 'sm:grid-cols-[1.2fr_1fr] sm:items-center' : ''}`}>
       {at && (
-        <CountryMap className="h-72 border border-line bg-canvas" focus={[at]} label={tr(`The farm is in ${d}`, `খামারটি ${districtName(d!, 'bn')} জেলায়`)}>
+        <CountryMap className="rounded-xl h-72 border border-line bg-canvas" focus={[at]} label={tr(`The farm is in ${d}`, `খামারটি ${districtName(d!, 'bn')} জেলায়`)}>
           <Pin at={at} name={districtName(d!, language)} />
         </CountryMap>
       )}
@@ -349,7 +349,7 @@ function Waiting({ lot }: { lot: ProductItem }) {
 
 function Pin({ at, name }: { at: [number, number]; name: string }) {
   const k = useScale();
-  return <g><rect x={-7} y={-7} width={14} height={14} fill="var(--color-mustard)" stroke="var(--ink)" strokeWidth={1.5} transform={`translate(${at[0]} ${at[1]}) scale(${k}) rotate(45)`} /><MapLabel x={at[0]} y={at[1]} dx={16} dy={5} size={15}>{name}</MapLabel></g>;
+  return <g><rect x={-7} y={-7} width={14} height={14} rx={7} fill="var(--leaf)" stroke="var(--surface)" strokeWidth={1.5} transform={`translate(${at[0]} ${at[1]}) scale(${k}) rotate(45)`} /><MapLabel x={at[0]} y={at[1]} dx={16} dy={5} size={15}>{name}</MapLabel></g>;
 }
 
 /* ---------- The farm, and what else to buy ---------- */
@@ -364,10 +364,10 @@ function Farm({ lot, lots }: { lot: ProductItem; lots: ProductItem[] }) {
   const like = selling.filter((l) => l.category === lot.category && !own.includes(l)).slice(0, 4);
   return (
     <>
-      <section id="farm" aria-labelledby="farm-name" data-theme="dark" className="furrows -mx-4 mt-20 scroll-mt-20 bg-canvas px-4 py-12 text-ink sm:-mx-6 sm:mt-28 sm:px-10 sm:py-16 lg:mx-0">
+      <section id="farm" aria-labelledby="farm-name" className="-mx-4 mt-20 scroll-mt-20 bg-canvas px-4 py-12 text-ink sm:-mx-6 sm:mt-28 sm:px-10 sm:py-16 lg:mx-0">
         <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <h2 id="farm-name" className="display text-balance text-[clamp(2rem,4vw,3.2rem)]">{farm.farm || farm.person}</h2>
+            <h2 id="farm-name" className="display text-balance text-2xl sm:text-4xl">{farm.farm || farm.person}</h2>
             <dl className="mt-6 max-w-md text-[15px]">
               {farm.farm && farm.person && <Row k={tr('Grower', 'চাষি')}>{farm.person}</Row>}
               {lot.farmLocation && <Row k={tr('Farm', 'খামার')}>{language === 'bn' && district ? districtName(district, 'bn') : lot.farmLocation}</Row>}
@@ -402,7 +402,7 @@ function Line({ lot }: { lot: ProductItem }) {
   return (
     <li className="border-b border-line">
       <Link to={lotPath(lot)} className="group flex items-center gap-4 py-3">
-        <span className="size-16 shrink-0 overflow-hidden"><span className="block size-full transition-transform duration-500 group-hover:scale-110"><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></span></span>
+        <span className="size-16 shrink-0 overflow-hidden rounded-lg"><span className="block size-full transition-transform duration-500 group-hover:scale-110"><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></span></span>
         <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug group-hover:underline">{lotTitle(lot.title, language)}</span><span className="text-sm text-ink-3">{age(lot)}</span></span>
         <span className="shrink-0 text-right font-semibold tabular-nums">{formatCurrency(lot.unitPrice, language)}<span className="block text-sm font-normal text-ink-3">/ {formatUnit(lot.unitType, language)}</span></span>
       </Link>

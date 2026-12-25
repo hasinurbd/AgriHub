@@ -54,7 +54,7 @@ export default function Activity() {
       {rows.length ? (
         <div className="space-y-3">
           {[...days].map(([key, lines]) => (
-            <section key={key} className="border border-line bg-surface">
+            <section key={key} className="rounded-xl border border-line bg-surface">
               <h2 className="label border-b border-line px-4 py-3">{dayName(key)}</h2>
               <ol className="divide-y divide-line">
                 {lines.map((a) => {
@@ -70,7 +70,7 @@ export default function Activity() {
                   const grid = 'grid w-full grid-cols-[3rem_0.5rem_minmax(0,1fr)_1rem] items-start gap-3 px-4 py-3 text-left';
                   return (
                     <li key={a.key}>
-                      {details.length ? <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : a.key)} className={`${grid} hover:bg-sunken/50`}>{line}<ChevronDown aria-hidden className={`mt-1 size-4 text-ink-3 transition-transform ${on ? 'rotate-180' : ''}`} strokeWidth={1.6} /></button> : <div className={grid}>{line}</div>}
+                      {details.length ? <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : a.key)} className={`rounded-lg ${grid} hover:bg-sunken/50`}>{line}<ChevronDown aria-hidden className={`mt-1 size-4 text-ink-3 transition-transform ${on ? 'rotate-180' : ''}`} strokeWidth={1.6} /></button> : <div className={grid}>{line}</div>}
                       {on && (
                         <dl className="mb-4 ml-[5.75rem] mr-4 grid gap-x-8 gap-y-1 border-l-2 border-line pl-4 text-sm sm:grid-cols-2">
                           {details.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="text-ink-3">{detailText(k, language)}</dt><dd className="min-w-0 break-words font-medium">{language === 'bn' ? toBanglaDigits(String(v)) : String(v)}</dd></div>)}

@@ -10,7 +10,7 @@ A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts
 
 | Page | For | What happens there |
 | :--- | :--- | :--- |
-| `/` | Everyone | The story of one load of tomatoes, from Bogura to Dhaka |
+| `/` | Everyone | Search, what is on sale this week, how it works in four steps |
 | `/marketplace` | Buyers | Search and filter lots, open a lot, fill the cart, order, get a PDF invoice |
 | `/track` | Anyone with a code | The route, each stop and its temperature |
 | `/network` | Everyone | Farmers, cold stores and routes on a map |
@@ -109,7 +109,6 @@ npx tsx scripts/check-pricing.mjs # website and PHP work out the same prices (ne
 ## Where things are
 
 ```
-src/story/        the home page
 src/pages/        one file per page; admin/ is the office console
 src/components/   parts, grouped by the pages that use them
 src/lib/          order rules, saving and sending, the assistant, the docs
@@ -125,4 +124,4 @@ React 19, TypeScript, Vite, Tailwind CSS, Motion and Dexie on the page; PHP and 
 
 ## Credits
 
-Map outline from [Natural Earth](https://www.naturalearthdata.com/), public domain. Typefaces: Newsreader, Anek Latin and Anek Bangla, Tiro Bangla, JetBrains Mono, all under the SIL Open Font License. Icons by [Lucide](https://lucide.dev), ISC licence.
+Map outline from [Natural Earth](https://www.naturalearthdata.com/), public domain. Typefaces: Montserrat, Hind Siliguri, JetBrains Mono, all under the SIL Open Font License. Icons by [Lucide](https://lucide.dev), ISC licence. Photographs are under Creative Commons licences; `src/data/photos.ts` and the `/credits` page name each photographer. A lot without its own picture shows the crop photo in `public/photos/crops/`.

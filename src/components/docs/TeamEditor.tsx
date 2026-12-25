@@ -37,10 +37,10 @@ export default function TeamEditor() {
       setPhotoError(id);
     }
   };
-  const icon = 'grid size-11 place-items-center text-ink-3 hover:text-ink disabled:opacity-30';
+  const icon = 'rounded-xl grid size-11 place-items-center text-ink-3 hover:text-ink disabled:opacity-30';
 
   return (
-    <div className="border border-line bg-surface">
+    <div className="rounded-xl border border-line bg-surface">
       <div className="grid gap-5 border-b border-line p-4 sm:p-6 lg:grid-cols-3">
         <Field label={tr('Team name', 'দলের নাম')}>{(p) => <input {...p} className="agri-input" value={team.name} onChange={(e) => editTeam({ name: e.target.value })} />}</Field>
         <Field label={tr('One line about the team', 'দল নিয়ে একটি কথা')}>{(p) => <input {...p} className="agri-input" value={team.line} onChange={(e) => editTeam({ line: e.target.value })} />}</Field>
@@ -52,7 +52,7 @@ export default function TeamEditor() {
             <div className="flex gap-4 sm:block">
               <TeamPhoto member={m} className="w-24 sm:w-full" />
               <div className="flex-1 sm:mt-2">
-                <label className="agri-btn agri-btn-secondary agri-btn-sm w-full cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-grain">
+                <label className="agri-btn agri-btn-secondary agri-btn-sm w-full cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-leaf">
                   <Upload className="size-4" />{tr('Photo', 'ছবি')}
                   <input type="file" accept="image/*" className="sr-only" aria-label={tr(`Photo of ${m.fullName}`, `${m.fullName}-এর ছবি`)} onChange={(e) => void photo(m.id, e.currentTarget)} />
                 </label>

@@ -59,10 +59,10 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
     const truck = truckOf(o), lines = linesOf(o), first = lines[0];
     return (
       <li key={o.id} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-5 border-b border-line py-7 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="aspect-square overflow-hidden"><CropArt title={first.title} /></div>
+        <div className="rounded-xl aspect-square overflow-hidden"><CropArt title={first.title} /></div>
         <div className="min-w-0">
           <p className="flex flex-wrap gap-x-3 text-sm text-ink-3"><span className="font-mono">{o.orderNumber}</span><span>{formatDate(o.createdAt, language)}</span></p>
-          <h3 className="display mt-1 text-2xl leading-tight">{lines.length > 1 ? tr(`${lotTitle(first.title, 'en')} and ${lines.length - 1} more`, `${lotTitle(first.title, 'bn')} ও আরও ${formatNumber(lines.length - 1, 'bn')}টি`) : lotTitle(first.title, language)}</h3>
+          <h3 className="display mt-1 text-xl leading-tight">{lines.length > 1 ? tr(`${lotTitle(first.title, 'en')} and ${lines.length - 1} more`, `${lotTitle(first.title, 'bn')} ও আরও ${formatNumber(lines.length - 1, 'bn')}টি`) : lotTitle(first.title, language)}</h3>
           <p className="mt-1 text-ink-2">{lines.map((l) => formatQuantity(l.quantity, l.unitType, language)).join(' + ')}, <span className="font-semibold text-ink">{formatCurrency(o.totalAmount, language)}</span></p>
           <p className="text-sm text-ink-3">{formatPaymentMethodLabel(o.paymentMethod, language)}, {formatPaymentStatusLabel(o.paymentStatus, language)}</p>
         </div>
@@ -86,8 +86,8 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
   ) : (
     <div className="space-y-12">
       {moving.length > 0 && <OnTheRoad trips={moving} />}
-      {open.length > 0 && <section aria-labelledby="open-h"><h2 id="open-h" className="display text-3xl">{tr('Under way', 'চলছে')}</h2><ul className="mt-4 border-t border-line">{open.map(card)}</ul></section>}
-      {past.length > 0 && <section aria-labelledby="past-h"><h2 id="past-h" className="display text-3xl">{tr('Finished', 'শেষ হয়েছে')}</h2><ul className="mt-4 border-t border-line">{past.map(card)}</ul></section>}
+      {open.length > 0 && <section aria-labelledby="open-h"><h2 id="open-h" className="display text-2xl">{tr('Under way', 'চলছে')}</h2><ul className="mt-4 border-t border-line">{open.map(card)}</ul></section>}
+      {past.length > 0 && <section aria-labelledby="past-h"><h2 id="past-h" className="display text-2xl">{tr('Finished', 'শেষ হয়েছে')}</h2><ul className="mt-4 border-t border-line">{past.map(card)}</ul></section>}
     </div>
   );
 
@@ -98,7 +98,7 @@ export default function BuyerDesk({ user, records }: { user: any; records: Recor
         user={user}
         run={run}
         busy={busy}
-        title={n ? <>{tr(n === 1 ? 'One truck is' : `${n} trucks are`, `${formatNumber(n, 'bn')}টি ট্রাক`)} <em className="text-grain">{tr('on its way'.replace('its', n === 1 ? 'its' : 'their'), 'আসছে')}</em></> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'order' : 'orders'}`, `${formatNumber(open.length, 'bn')}টি অর্ডার`)} <em className="text-grain">{tr('being prepared', 'তৈরি হচ্ছে')}</em></> : <>{tr('What do you need', 'এবার কী')} <em className="text-grain">{tr('next?', 'লাগবে?')}</em></>}
+        title={n ? <>{tr(n === 1 ? 'One truck is' : `${n} trucks are`, `${formatNumber(n, 'bn')}টি ট্রাক`)} {tr('on its way'.replace('its', n === 1 ? 'its' : 'their'), 'আসছে')}</> : open.length ? <>{tr(`${open.length} ${open.length === 1 ? 'order' : 'orders'}`, `${formatNumber(open.length, 'bn')}টি অর্ডার`)} {tr('being prepared', 'তৈরি হচ্ছে')}</> : <>{tr('What do you need', 'এবার কী')} {tr('next?', 'লাগবে?')}</>}
         tabs={[
           { id: 'orders', label: tr('Orders', 'অর্ডার'), count: open.length, panel },
           { id: 'delivery', label: tr('Delivery details', 'ডেলিভারির ঠিকানা'), panel: <Delivery run={run} /> },
@@ -133,17 +133,17 @@ function OnTheRoad({ trips }: { trips: OfflineShipment[] }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <section data-theme="dark" className="grid border border-line bg-canvas text-ink lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" aria-label={tr('On the road now', 'এখন পথে')}>
+    <section className="rounded-xl grid border border-line bg-canvas text-ink lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" aria-label={tr('On the road now', 'এখন পথে')}>
       <div ref={stage}><RouteMap run={trip} route={route} t={t} className="h-72 lg:h-[24rem]" /></div>
       <div className="flex flex-col justify-between border-t border-line p-5 sm:p-7 lg:border-l lg:border-t-0">
         <div>
-          {trips.length > 1 && <div className="mb-4 flex flex-wrap gap-2">{trips.map((q) => <button key={q.trackingCode} type="button" aria-pressed={q === trip} onClick={() => setCode(q.trackingCode)} className={`min-h-11 border px-3 font-mono text-sm ${q === trip ? 'border-mustard text-mustard' : 'border-line text-ink-2'}`}>{q.trackingCode.slice(-4)}</button>)}</div>}
-          <p className="display text-3xl">{goodsName(trip.product, language)}</p>
+          {trips.length > 1 && <div className="mb-4 flex flex-wrap gap-2">{trips.map((q) => <button key={q.trackingCode} type="button" aria-pressed={q === trip} onClick={() => setCode(q.trackingCode)} className={`rounded-xl min-h-11 border px-3 font-mono text-sm ${q === trip ? 'border-bright text-leaf' : 'border-line text-ink-2'}`}>{q.trackingCode.slice(-4)}</button>)}</div>}
+          <p className="display text-2xl">{goodsName(trip.product, language)}</p>
           <p className={`mt-1 ${warm || trip.status === 'delayed' ? 'text-chili' : 'text-ink-2'}`}>{tr(...RUN_STATUS[trip.status])}{warm && `, ${tr('warmer than it should be', 'যতটা থাকার কথা তার চেয়ে গরম')}`}</p>
         </div>
         <dl className="mt-6 grid grid-cols-2 border-y border-line">
-          <div className="py-3"><dt className="text-sm text-ink-3">{tr('Due', 'পৌঁছানোর কথা')}</dt><dd className="display mt-1 text-2xl">{etaText(trip, language)}</dd></div>
-          <div className="border-l border-line py-3 pl-5"><dt className="text-sm text-ink-3">{tr('Inside', 'ভেতরে')}</dt><dd className={`display mt-1 text-2xl ${warm ? 'text-chili' : ''}`}>{temp(trip.currentTempCelsius)}</dd></div>
+          <div className="py-3"><dt className="text-sm text-ink-3">{tr('Due', 'পৌঁছানোর কথা')}</dt><dd className="display mt-1 text-xl">{etaText(trip, language)}</dd></div>
+          <div className="border-l border-line py-3 pl-5"><dt className="text-sm text-ink-3">{tr('Inside', 'ভেতরে')}</dt><dd className={`display mt-1 text-xl ${warm ? 'text-chili' : ''}`}>{temp(trip.currentTempCelsius)}</dd></div>
         </dl>
         <Link to={`/track/${trip.trackingCode}`} className="agri-btn agri-btn-accent mt-6 self-start">{tr('Follow this truck', 'ট্রাকটি দেখুন')}</Link>
       </div>
@@ -171,7 +171,7 @@ function Delivery({ run }: { run: Run }) {
   };
   return (
     <form ref={form} onSubmit={submit} noValidate className="max-w-2xl">
-      <h2 className="display text-3xl">{tr('Where your orders go', 'আপনার অর্ডার যেখানে যায়')}</h2>
+      <h2 className="display text-2xl">{tr('Where your orders go', 'আপনার অর্ডার যেখানে যায়')}</h2>
       <p className="mt-2 text-ink-2">{tr('Checkout fills these in for you. You can still change them for a single order.', 'অর্ডারের সময় এগুলো নিজে থেকেই বসে। একটি অর্ডারের জন্য আলাদা ঠিকানাও দিতে পারবেন।')}</p>
       <div className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
         {keys.map((k) => (

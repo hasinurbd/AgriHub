@@ -51,7 +51,7 @@ function Road({ run, route, t, names }: { run: Run; route: Route; t: number; nam
   const k = useScale();
   const p = along(route, t);
   const warm = isWarm(run);
-  const tone = warm ? 'var(--chili)' : 'var(--color-mustard)';
+  const tone = warm ? 'var(--chili)' : 'var(--river)';
   const live = run.status !== 'delivered' && run.status !== 'assigned';
   const visited = new Set(run.checkpoints.map((c) => shareOf(route, c.location)));
   const last = route.stops.length - 1;

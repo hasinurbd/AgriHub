@@ -50,10 +50,11 @@ function Marks({ counts, selected, hot, onHot, onSelect }: Props) {
               y={-r}
               width={r * 2}
               height={r * 2}
-              fill={now || on ? 'var(--color-mustard)' : 'var(--leaf)'}
-              stroke={now || on ? 'var(--ink)' : 'var(--surface)'}
+              rx={r}
+              fill={now || on ? 'var(--ink)' : 'var(--leaf)'}
+              stroke={now || on ? 'var(--surface)' : 'var(--surface)'}
               strokeWidth="1.5"
-              style={{ transform: `translate(${at[0]}px, ${at[1]}px) scale(${k * (now ? 1.25 : 1)}) rotate(45deg)`, transition: 'transform 0.2s ease, fill 0.2s ease' }}
+              style={{ transform: `translate(${at[0]}px, ${at[1]}px) scale(${k * (now ? 1.25 : 1)}) `, transition: 'transform 0.2s ease, fill 0.2s ease' }}
             />
           </g>
         );

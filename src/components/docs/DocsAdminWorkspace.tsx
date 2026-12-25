@@ -27,7 +27,7 @@ export default function DocsAdminWorkspace() {
   const row = useRef<HTMLDivElement>(null);
   const n = (v: number) => formatNumber(v, language);
 
-  if (loading) return <div role="status" className="h-64 animate-pulse border border-line bg-surface"><span className="sr-only">{tr('Loading the docs', 'ডকুমেন্টেশন আসছে')}</span></div>;
+  if (loading) return <div role="status" className="rounded-xl h-64 animate-pulse border border-line bg-surface"><span className="sr-only">{tr('Loading the docs', 'ডকুমেন্টেশন আসছে')}</span></div>;
 
   const names: Record<Tab, string> = { sections: tr('Sections', 'অংশ'), team: tr('Team', 'দল'), access: tr('Who can read', 'কে পড়তে পারে'), versions: tr('Versions', 'সংস্করণ') };
   const left = docs.published.sections.filter((s) => !docs.draft.sections.some((d) => d.id === s.id)).length;
@@ -58,7 +58,7 @@ export default function DocsAdminWorkspace() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 border-b border-line">
         <div ref={row} role="tablist" aria-label={tr('Docs', 'ডকুমেন্টেশন')} onKeyDown={onKey} className="flex flex-wrap gap-x-6">
           {TABS.map((t) => (
-            <button key={t} type="button" role="tab" id={`docs-tab-${t}`} aria-selected={tab === t} aria-controls="docs-panel" tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)} className={`-mb-px min-h-11 border-b-2 text-[15px] font-semibold ${tab === t ? 'border-grain text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{names[t]}</button>
+            <button key={t} type="button" role="tab" id={`docs-tab-${t}`} aria-selected={tab === t} aria-controls="docs-panel" tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)} className={`-mb-px min-h-11 border-b-2 text-[15px] font-semibold ${tab === t ? 'border-leaf text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}>{names[t]}</button>
           ))}
         </div>
         <p role="status" className={`py-2.5 text-sm ${save === 'failed' ? 'font-semibold text-chili' : 'text-ink-3'}`}>
@@ -131,7 +131,7 @@ function Access() {
           <legend className="sr-only">{tr('Who can read', 'কে পড়তে পারে')}</legend>
           <div className="divide-y divide-line border-y border-line">
             {modes.map(([mode, name, about]) => (
-              <label key={mode} className={`flex min-h-14 cursor-pointer items-center gap-4 px-3 py-2.5 ${a.mode === mode ? 'bg-leaf-soft' : 'hover:bg-sunken'}`}>
+              <label key={mode} className={`rounded-lg flex min-h-14 cursor-pointer items-center gap-4 px-3 py-2.5 ${a.mode === mode ? 'bg-leaf-soft' : 'hover:bg-sunken'}`}>
                 <input type="radio" name="docs-access" className="size-4 accent-leaf" checked={a.mode === mode} onChange={() => choose(mode)} />
                 <span><span className="font-semibold">{name}</span><span className="block text-sm text-ink-2">{about}</span></span>
               </label>
@@ -151,7 +151,7 @@ function Access() {
           </div>
         )}
         {a.updatedBy && <p className="mt-5 text-sm text-ink-3">{tr(`Last changed by ${a.updatedBy}, ${when(new Date(a.updatedAt), language)}.`, `শেষ বদল: ${a.updatedBy}, ${when(new Date(a.updatedAt), language)}।`)}</p>}
-        <div className="mt-5 border-l-2 border-grain pl-3 text-sm leading-relaxed text-ink-2">
+        <div className="mt-5 border-l-2 border-leaf pl-3 text-sm leading-relaxed text-ink-2">
           <p>{tr('This choice is kept in this browser. To apply it for every visitor, download the site file and put it in the public folder of the website, then publish the site again.', 'এই পছন্দ শুধু এই ব্রাউজারে থাকে। সব দর্শকের জন্য চালু করতে সাইটের ফাইলটি নামিয়ে ওয়েবসাইটের public ফোল্ডারে রাখুন, তারপর সাইটটি আবার প্রকাশ করুন।')}</p>
           <SiteFile />
           <p className="mt-2">{tr('Closing the page hides it, but the text is still inside the website’s files. Do not write secrets here.', 'বন্ধ করলে পাতাটি দেখা যায় না, তবে লেখা ওয়েবসাইটের ফাইলে থেকে যায়। গোপন কিছু এখানে লিখবেন না।')}</p>
@@ -198,7 +198,7 @@ function Versions() {
           <ul className="divide-y divide-line">
             {docs.versions.map((v) => (
               <li key={v.number} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-                <span className="display w-10 text-3xl tabular-nums">{n(v.number)}</span>
+                <span className="display w-10 text-2xl tabular-nums">{n(v.number)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{v.label === 'As delivered' ? tr('As delivered', 'শুরুর সংস্করণ') : v.label || tr('No note', 'টীকা নেই')}</span>
                   <span className="block text-sm text-ink-3">{[when(new Date(v.publishedAt), language), v.author, tr(`${v.sections.length} sections`, `${n(v.sections.length)}টি অংশ`)].filter(Boolean).join(', ')}</span>
@@ -214,7 +214,7 @@ function Versions() {
           <p className="text-sm leading-relaxed text-ink-2">{tr('Edits stay in this browser. Download the file to keep a copy, to work on another computer, or to put it on the site for every visitor.', 'সম্পাদনা এই ব্রাউজারেই থাকে। কপি রাখতে, অন্য কম্পিউটারে কাজ করতে বা সব দর্শকের জন্য সাইটে দিতে ফাইলটি নামিয়ে নিন।')}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <SiteFile />
-            <label className="agri-btn agri-btn-secondary agri-btn-sm mt-2 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-grain max-sm:min-h-11">
+            <label className="agri-btn agri-btn-secondary agri-btn-sm mt-2 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-leaf max-sm:min-h-11">
               <Upload className="size-4" />{tr('Load a file', 'ফাইল খুলুন')}
               <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => void load(e.currentTarget)} />
             </label>

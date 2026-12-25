@@ -85,7 +85,7 @@ export default function ProfilePanel({ run, busy }: { run: Run; busy: string | n
   return (
     <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <form ref={form} onSubmit={submit} noValidate>
-        <h2 className="display text-3xl">{tr('Your details', 'আপনার তথ্য')}</h2>
+        <h2 className="display text-2xl">{tr('Your details', 'আপনার তথ্য')}</h2>
         <p className="mt-2 max-w-lg text-ink-2">{role === 'farmer' ? tr('Buyers see your name, farm and district on every lot.', 'প্রতিটি লটে ক্রেতারা আপনার নাম, খামার ও জেলা দেখেন।') : role === 'supplier' ? tr('Growers see your name and company when they book a truck.', 'ট্রাক বুক করার সময় চাষিরা আপনার নাম ও প্রতিষ্ঠান দেখেন।') : tr('Growers see your company and address on your orders.', 'আপনার অর্ডারে চাষিরা প্রতিষ্ঠান ও ঠিকানা দেখেন।')}</p>
         <div className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
           {KEYS.map((k) => (
@@ -106,7 +106,7 @@ export default function ProfilePanel({ run, busy }: { run: Run; busy: string | n
       </form>
 
       <div>
-        <h2 className="display text-3xl">{tr('Account', 'অ্যাকাউন্ট')}</h2>
+        <h2 className="display text-2xl">{tr('Account', 'অ্যাকাউন্ট')}</h2>
         <dl className="mt-4 border-t border-line">
           <div className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-2">{tr('Verification', 'যাচাই')}</dt><dd className="font-semibold">{(onServer ? !currentUser?.is_verified : currentUser?.is_verified === false) ? tr('Being checked', 'দেখা হচ্ছে') : tr('Verified', 'যাচাই হয়েছে')}</dd></div>
           {currentUser?.created_at && <div className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-2">{tr('Joined', 'যোগদান')}</dt><dd>{formatDate(currentUser.created_at, language)}</dd></div>}

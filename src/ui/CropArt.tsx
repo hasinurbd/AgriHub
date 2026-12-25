@@ -1,74 +1,70 @@
-/* A drawn plate for every crop. There are no product photographs, so each lot is shown by an
-   illustration of what it is; a lot that has its own image shows that instead. */
-import { memo, useEffect, useState, type ReactElement } from 'react';
-import { Banana, Coconut, Guava, Kamala, Malta, Mango, Papaya } from '../components/market/art/fruit';
-import { Brinjal, Cabbage, Chilli, FlatBean, Potato, Spinach, Tomato } from '../components/market/art/veg';
-import { Chinigura, Kataribhog, Lentil, Maize, Miniket, MustardSeed, Sesame, Wheat } from '../components/market/art/grain';
-import { Ghee, MilkCan, MustardOil, Paneer, Sprig, SunflowerOil, Yogurt } from '../components/market/art/pantry';
-
-type Plate = [words: RegExp, draw: () => ReactElement, ground: string];
-
-const LEAF = 'var(--leaf-soft)', GRAIN = 'var(--grain-soft)', CHILI = 'var(--chili-soft)', RIVER = 'var(--river-soft)', PLAIN = 'var(--sunken)';
+/* A photograph for every crop. A lot that has its own image shows that; the rest are matched by name to
+   the pictures in public/photos/crops (who took them is on /credits). */
+import { memo, useEffect, useState } from 'react';
 
 /* First match wins, so the more specific words come first. */
-const PLATES: Plate[] = [
-  [/sunflower|সূর্যমুখী/i, SunflowerOil, RIVER],
-  [/mustard.*oil|সরিষার তেল/i, MustardOil, LEAF],
-  [/mustard|rapeseed|সরিষা/i, MustardSeed, GRAIN],
-  [/sesame|\btil\b|তিল/i, Sesame, PLAIN],
-  [/guava|peyara|পেয়ারা/i, Guava, CHILI],
-  [/banana|shabri|\bkola\b|কলা/i, Banana, RIVER],
-  [/papaya|pepe|পেঁপে/i, Papaya, LEAF],
-  [/coconut|daab|নারকেল|ডাব/i, Coconut, GRAIN],
-  [/malta|lemon|\blime\b|lebu|grapefruit|pomelo|মাল্টা|লেবু/i, Malta, PLAIN],
-  [/orange|kamala|mandarin|citrus|কমলা/i, Kamala, LEAF],
-  [/mango|\baam\b|আম/i, Mango, RIVER],
-  [/tomato|টমেটো/i, Tomato, PLAIN],
-  [/potato|\balu\b|আলু/i, Potato, LEAF],
-  [/chill?i|morich|pepper|capsicum|মরিচ/i, Chilli, GRAIN],
-  [/spinach|palong|\bshak\b|lettuce|greens|পালং|শাক/i, Spinach, GRAIN],
-  [/bean|shim|\bpea|শিম|মটর/i, FlatBean, PLAIN],
-  [/cabbage|cauliflower|কপি/i, Cabbage, RIVER],
-  [/brinjal|eggplant|aubergine|begun|বেগুন/i, Brinjal, GRAIN],
-  [/lentil|\bdal\b|pulse|moshur|gram|ডাল/i, Lentil, RIVER],
-  [/maize|corn|ভুট্টা/i, Maize, LEAF],
-  [/wheat|barley|flour|গম|আটা/i, Wheat, RIVER],
-  [/chinigura|aromatic|চিনিগুঁড়া/i, Chinigura, RIVER],
-  [/kataribhog|basmati|কাটারিভোগ/i, Kataribhog, LEAF],
-  [/rice|paddy|miniket|চাল|ধান/i, Miniket, CHILI],
-  [/ghee|butter|ঘি|মাখন/i, Ghee, RIVER],
-  [/yogh?urt|\bdoi\b|curd|দই/i, Yogurt, RIVER],
-  [/paneer|cheese|chhana|পনির|ছানা/i, Paneer, CHILI],
-  [/milk|cream|দুধ/i, MilkCan, GRAIN]
+const CROPS: [words: RegExp, photo: string][] = [
+  [/sunflower|সূর্যমুখী/i, 'sunflower-oil'],
+  [/mustard.*oil|সরিষার তেল/i, 'mustard-oil'],
+  [/mustard|rapeseed|সরিষা/i, 'mustard-seed'],
+  [/guava|peyara|পেয়ারা/i, 'guava'],
+  [/banana|shabri|\bkola\b|কলা/i, 'banana'],
+  [/papaya|pepe|পেঁপে/i, 'papaya'],
+  [/coconut|daab|নারকেল|ডাব/i, 'coconut'],
+  [/malta|grapefruit|pomelo|মাল্টা/i, 'malta'],
+  [/lemon|\blime\b|lebu|লেবু/i, 'lemon'],
+  [/orange|kamala|mandarin|citrus|কমলা/i, 'orange'],
+  [/mango|\baam\b|আম/i, 'mango'],
+  [/tomato|টমেটো/i, 'tomato'],
+  [/potato|\balu\b|আলু/i, 'potato'],
+  [/chill?i|morich|pepper|capsicum|মরিচ/i, 'chilli'],
+  [/spinach|palong|\bshak\b|lettuce|greens|পালং|শাক/i, 'spinach'],
+  [/bean|shim|\bpea|শিম|মটর/i, 'bean'],
+  [/cabbage|cauliflower|কপি/i, 'cabbage'],
+  [/brinjal|eggplant|aubergine|begun|বেগুন/i, 'brinjal'],
+  [/lentil|\bdal\b|pulse|moshur|gram|ডাল/i, 'lentil'],
+  [/maize|corn|ভুট্টা/i, 'maize'],
+  [/wheat|barley|flour|গম|আটা/i, 'wheat'],
+  [/miniket|paddy|ধান/i, 'paddy'],
+  [/rice|chinigura|kataribhog|basmati|চাল|চিনিগুঁড়া|কাটারিভোগ/i, 'rice'],
+  [/ghee|butter|ঘি|মাখন/i, 'ghee'],
+  [/yogh?urt|\bdoi\b|curd|দই/i, 'yogurt'],
+  [/paneer|cheese|chhana|পনির|ছানা/i, 'paneer'],
+  [/milk|cream|দুধ/i, 'milk']
 ];
 
-const BY_CATEGORY: Plate[] = [
-  [/fruit|berr|ফল/i, Mango, RIVER],
-  [/grain|cereal|rice|শস্য|চাল/i, Wheat, RIVER],
-  [/dairy|cold|দুগ্ধ/i, MilkCan, GRAIN],
-  [/oil|seed|তেল|বীজ/i, MustardOil, LEAF],
-  [/veg|সবজি/i, Brinjal, GRAIN]
+const BY_CATEGORY: [words: RegExp, photo: string][] = [
+  [/fruit|berr|ফল/i, 'mango'],
+  [/grain|cereal|rice|শস্য|চাল/i, 'paddy'],
+  [/dairy|cold|দুগ্ধ/i, 'milk'],
+  [/oil|seed|তেল|বীজ/i, 'mustard-seed'],
+  [/veg|সবজি/i, 'brinjal']
 ];
 
-const drawn = new Map<() => ReactElement, ReactElement>();
-
-function plateFor(title: string, category?: string): Plate {
-  return PLATES.find(([re]) => re.test(title)) ?? BY_CATEGORY.find(([re]) => re.test(category ?? '')) ?? [/./, Sprig, LEAF];
+/** The photo that goes with a lot's name, or with its category when the name is not a crop we know. */
+export function cropPhoto(title: string, category?: string): string {
+  return (CROPS.find(([re]) => re.test(title)) ?? BY_CATEGORY.find(([re]) => re.test(category ?? '')) ?? [/./, 'tomato'])[1];
 }
 
 /** Fills its box and crops at the edges, so give it a size. Decorative unless `label` is set. */
-const CropArt = memo(function CropArt({ title, category, imageUrl, label, className = '' }: { title: string; category?: string; imageUrl?: string; label?: string; className?: string }) {
+const CropArt = memo(function CropArt({ title, category, imageUrl, label, eager = false, className = '' }: { title: string; category?: string; imageUrl?: string; label?: string; eager?: boolean; className?: string }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [imageUrl]);
+  const css = `block size-full bg-sunken object-cover ${className}`;
   if (imageUrl && !broken) {
-    return <img src={imageUrl} alt={label ?? ''} referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} className={`block size-full object-cover ${className}`} />;
+    return <img src={imageUrl} alt={label ?? ''} referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} className={css} />;
   }
-  const [, draw, ground] = plateFor(title, category);
-  if (!drawn.has(draw)) drawn.set(draw, draw());
+  const photo = `/photos/crops/${cropPhoto(title, category)}`;
   return (
-    <svg viewBox="0 0 480 360" preserveAspectRatio="xMidYMid slice" className={`block size-full ${className}`} style={{ background: ground }} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-      {drawn.get(draw)}
-    </svg>
+    <img
+      src={`${photo}-800.webp`}
+      srcSet={`${photo}-320.webp 320w, ${photo}-800.webp 800w`}
+      sizes={eager ? '(min-width: 1024px) 60vw, 100vw' : 'auto, (min-width: 640px) 360px, 75vw'}
+      alt={label ?? ''}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      className={css}
+    />
   );
 });
 

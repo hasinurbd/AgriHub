@@ -1,4 +1,4 @@
-/* Add or edit a lot. The drawing and the market's prices follow what is typed. */
+/* Add or edit a lot. The picture and the market's prices follow what is typed. */
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { translateCategoryName, useLanguage } from '../../context/LanguageContext';
