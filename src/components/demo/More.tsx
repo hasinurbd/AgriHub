@@ -1,41 +1,45 @@
-/* AgriHub explained to somebody who has a minute: one playable order, what it changes, and a look inside. */
-import { useMemo, useState } from 'react';
+/* What follows the demo on the front page: a pause, what changes, the four desks and the short facts. */
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { ArrowRight, FileText, Languages, MoonStar, Smartphone, Snowflake, WifiOff } from 'lucide-react';
-import Story from '../../components/demo/Story';
-import { useLots } from '../../components/market/useLots';
-import { districtOf } from '../../components/market/places';
-import { sampleSignIn } from '../../components/portal/roles';
+import { sampleSignIn } from '../portal/roles';
 import { useLanguage } from '../../context/LanguageContext';
-import { Reveal } from '../../ui';
-import { useMedia, usePageTitle } from '../../ui/hooks';
-import { formatNumber } from '../../utils/formatters';
+import Photo from '../../ui/Photo';
+import { useMedia } from '../../ui/hooks';
 
 const WIDE = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 const H2 = 'display text-balance text-2xl sm:text-4xl';
 
-export default function DemoPage() {
+/** One sentence that lights up word by word as it is scrolled past. */
+export function Pause() {
   const { tr } = useLanguage();
-  usePageTitle(tr('Demo', 'ডেমো'));
+  const reduce = useReducedMotion();
+  const box = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start 0.75', 'end 0.85'] });
+  const lit = useMotionValue(2);
+  const words = tr('The farmer knows the price. The buyer knows the farm. And nobody has to ask where the truck is.', 'কৃষক জানেন দাম কত। ক্রেতা জানেন কোন খেতের। আর ট্রাক কোথায়, কাউকে জিজ্ঞেস করতে হয় না।').split(' ');
   return (
-    <>
-      <section className="border-b border-line bg-linear-to-b from-leaf-soft/55 via-surface to-canvas">
-        <div className={`${WIDE} pb-14 pt-10 lg:pb-20 lg:pt-14`}>
-          <h1 className="display text-balance text-3xl sm:text-5xl">{tr('See AgriHub in one minute', 'এক মিনিটে অ্যাগ্রিহাব')}</h1>
-          <p className="mb-7 mt-4 max-w-2xl text-lg leading-relaxed text-ink-2">{tr('Send tomatoes from a field in Bogura to a shop in Dhaka. You play every part.', 'বগুড়ার খেত থেকে ঢাকার দোকানে টমেটো পাঠান। প্রতিটি ভূমিকায় আপনি।')}</p>
-          <Story />
-        </div>
-      </section>
-      <Chain />
-      <Inside />
-      <Facts />
-    </>
+    <section ref={box} data-theme="dark" data-stage className="relative overflow-hidden bg-canvas text-ink">
+      <div aria-hidden className="absolute inset-0 opacity-60"><Photo name="hero" /></div>
+      <div aria-hidden className="absolute inset-0 bg-linear-to-b from-canvas via-canvas/60 to-canvas/80" />
+      <div className={`${WIDE} relative py-28 lg:py-44`}>
+        <p className="display max-w-5xl text-balance text-3xl leading-[1.2]! sm:text-5xl lg:text-6xl">
+          {words.map((w, i) => <Word key={`${i}-${w}`} at={reduce ? lit : scrollYProgress} from={i / words.length} to={(i + 1.5) / words.length}>{w}</Word>)}
+        </p>
+      </div>
+    </section>
   );
 }
 
+function Word({ at, from, to, children }: { at: MotionValue<number>; from: number; to: number; children: string }) {
+  // Read through a function: a native scroll timeline would drop back to the first value at the end.
+  const opacity = useTransform(at, (v) => 0.22 + 0.78 * Math.min(1, Math.max(0, (v - from) / (to - from))));
+  return <><motion.span style={{ opacity }}>{children}</motion.span>{' '}</>;
+}
+
 /** Who stands between the farmer and the buyer, the usual way and here. */
-function Chain() {
+export function Chain() {
   const { tr } = useLanguage();
   const reduce = useReducedMotion();
   const [here, setHere] = useState(false);
@@ -81,7 +85,7 @@ function Chain() {
 }
 
 /** Pictures of the four desks, taken from this site. */
-function Inside() {
+export function Inside() {
   const { tr, language } = useLanguage();
   const reduce = useReducedMotion();
   const phone = useMedia('(max-width: 639px)');
@@ -127,10 +131,8 @@ function Inside() {
   );
 }
 
-function Facts() {
-  const { tr, language } = useLanguage();
-  const { lots } = useLots();
-  const districts = useMemo(() => new Set((lots ?? []).map((l) => districtOf(l.farmLocation)).filter(Boolean)).size, [lots]);
+export function Facts() {
+  const { tr } = useLanguage();
   const facts = [
     [Languages, tr('English and Bangla', 'বাংলা ও ইংরেজি'), tr('Every page, invoice and message, in both.', 'প্রতিটি পাতা, ইনভয়েস ও বার্তা দুই ভাষায়।')],
     [Smartphone, tr('Made for phones', 'ফোনের জন্য তৈরি'), tr('Works in the browser, with nothing to install.', 'ব্রাউজারেই চলে, কিছু নামাতে হয় না।')],
@@ -142,26 +144,14 @@ function Facts() {
   return (
     <section aria-labelledby="facts-h" className={`${WIDE} py-14 lg:py-20`}>
       <h2 id="facts-h" className={H2}>{tr('Good to know', 'জেনে রাখুন')}</h2>
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {facts.map(([Icon, title, say], i) => (
-          <li key={title}>
-            <Reveal delay={(i % 3) * 0.07} className="agri-card flex h-full gap-4 p-5">
-              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-leaf-soft text-leaf"><Icon className="size-5" strokeWidth={1.75} /></span>
-              <span><b className="block">{title}</b><span className="text-ink-2">{say}</span></span>
-            </Reveal>
+      <ul className="mt-6 grid gap-x-10 border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+        {facts.map(([Icon, title, say]) => (
+          <li key={title} className="flex gap-4 border-b border-line py-5">
+            <Icon aria-hidden className="mt-0.5 size-6 shrink-0 text-leaf" strokeWidth={1.75} />
+            <span><b className="block">{title}</b><span className="text-ink-2">{say}</span></span>
           </li>
         ))}
       </ul>
-      <div className="mt-10 flex flex-col gap-6 rounded-3xl bg-leaf-soft p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="display text-2xl text-balance">{lots?.length ? tr(`Now look around: ${lots.length} lots from ${districts} districts`, `এবার ঘুরে দেখুন: ${formatNumber(districts, language)} জেলার ${formatNumber(lots.length, language)}টি লট`) : tr('Now look around', 'এবার ঘুরে দেখুন')}</p>
-          <p className="mt-2 max-w-xl text-ink-2">{tr('The people, crops and orders on this site are sample data, and no real money moves.', 'এই সাইটের মানুষ, ফসল ও অর্ডার নমুনা তথ্য। আসল টাকা লেনদেন হয় না।')} <Link to="/docs" className="font-semibold text-leaf underline underline-offset-4">{tr('How it is built', 'কীভাবে তৈরি')}</Link></p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/marketplace" className="agri-btn agri-btn-primary agri-btn-lg">{tr('Open the market', 'বাজার খুলুন')}</Link>
-          <Link to="/login" className="agri-btn agri-btn-secondary agri-btn-lg">{tr('Try a sample login', 'নমুনা লগইন নিন')}</Link>
-        </div>
-      </div>
     </section>
   );
 }

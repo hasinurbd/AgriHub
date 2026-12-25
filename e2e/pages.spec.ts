@@ -74,7 +74,7 @@ test('home search leads to the crop, and every picture loads', async ({ page }) 
   await expect(page).toHaveURL(/\/marketplace/);
   await expect(page.getByRole('heading', { name: /guava/i }).first()).toBeVisible();
 
-  for (const path of ['/', '/marketplace', '/credits', '/demo']) {
+  for (const path of ['/', '/marketplace', '/credits']) {
     await open(page, path);
     const broken = await page.evaluate(async () => {
       const urls = [...document.querySelectorAll('img')].flatMap((i) => [i.src, ...i.srcset.split(',').map((s) => s.trim().split(' ')[0])]).filter(Boolean);

@@ -13,7 +13,7 @@ export default function Footer() {
       ['/marketplace?organic=true', tr('Organic lots', 'অর্গানিক লট')]
     ]],
     [tr('AgriHub', 'অ্যাগ্রিহাব'), [
-      ['/demo', tr('One-minute demo', 'এক মিনিটের ডেমো')],
+      ['/', tr('One-minute demo', 'এক মিনিটের ডেমো')],
       ['/how-it-works', tr('How it works', 'যেভাবে চলে')],
       ['/network', tr('Hubs and routes', 'হাব ও রুট')],
       ['/track', tr('Track a shipment', 'চালান ট্র্যাক করুন')],

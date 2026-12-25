@@ -1,4 +1,12 @@
 @import "tailwindcss";
+/* The demo: words beside the map, screens with little height, and phones on their side. */
+@custom-variant side {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 35rem) {
+    @slot;
+  }
+}
+@custom-variant short (@media (max-height: 43.75rem));
+@custom-variant tiny (@media (max-height: 30rem));
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ------------------------------------------------------------------ *

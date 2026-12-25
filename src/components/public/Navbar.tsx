@@ -63,9 +63,23 @@ export default function Navbar() {
     };
   }, []);
 
+  // Over the dark opening of the front page the bar goes dark with it.
+  const [dark, setDark] = useState(pathname === '/');
+  useEffect(() => {
+    if (pathname !== '/') return setDark(false);
+    const look = () => {
+      const stages = [...document.querySelectorAll('[data-stage]')];
+      // none yet: the page is still loading, and it opens dark
+      setDark(!stages.length || stages.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 65 && r.bottom > 40; }));
+    };
+    look();
+    window.addEventListener('scroll', look, { passive: true });
+    return () => window.removeEventListener('scroll', look);
+  }, [pathname]);
+
   const links: [string, string][] = [
     ['/marketplace', tr('Market', 'বাজার')],
-    ['/demo', tr('Demo', 'ডেমো')],
+    ['/', tr('Demo', 'ডেমো')],
     ['/how-it-works', tr('How it works', 'যেভাবে চলে')],
     ['/network', tr('Network', 'নেটওয়ার্ক')],
     ['/track', tr('Track', 'ট্র্যাক')],
@@ -78,7 +92,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
+    <header data-theme={dark ? 'dark' : undefined} className="sticky top-0 z-40 border-b border-line bg-surface/95 text-ink backdrop-blur-md transition-colors duration-300">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="shrink-0 text-ink" aria-label={tr('AgriHub, home', 'অ্যাগ্রিহাব, হোম')}>
           <Logo size={32} />
@@ -86,7 +100,7 @@ export default function Navbar() {
 
         <nav aria-label={tr('Main', 'প্রধান')} className="hidden items-center lg:flex">
           {links.map(([to, label]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `relative flex h-16 items-center px-2.5 text-[15px] xl:px-3.5 font-semibold transition-colors after:absolute after:inset-x-2.5 xl:after:inset-x-3.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:origin-left after:bg-leaf after:transition-transform after:duration-300 ${isActive ? 'text-leaf after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `relative flex h-16 items-center px-2.5 text-[15px] xl:px-3.5 font-semibold transition-colors after:absolute after:inset-x-2.5 xl:after:inset-x-3.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:origin-left after:bg-leaf after:transition-transform after:duration-300 ${isActive ? 'text-leaf after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'}`}>
               {label}
             </NavLink>
           ))}
@@ -133,7 +147,7 @@ export default function Navbar() {
         <div id="mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface px-4 pb-6 lg:hidden">
           <nav aria-label={tr('Mobile', 'মোবাইল')} className="divide-y divide-line">
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => `display flex min-h-14 items-center text-xl ${isActive ? 'text-leaf' : ''}`}>{label}</NavLink>
+              <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `display flex min-h-14 items-center text-xl ${isActive ? 'text-leaf' : ''}`}>{label}</NavLink>
             ))}
             {currentUser && <Link to={portal} className="display flex min-h-14 items-center text-xl">{tr('My workspace', 'আমার ওয়ার্কস্পেস')}</Link>}
           </nav>

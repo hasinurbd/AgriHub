@@ -629,6 +629,7 @@ npm start
       'Releases',
       'What changed, newest first.',
       `
+- **2.3** The [demo](/demo) is now the front page: a live map of the country, one order you play by scrolling, and a truck you can drag along the road.
 - **2.2** A one-minute [demo](/demo) you can play. Sample accounts fill in the sign-in form instead of signing in at once. Lots past their sell-by date can no longer be ordered, and only buyers can order.
 - **2.1** A shorter home page with search, real crop photos, and the original colours and typeface again.
 - **2.0** New design, a page for every lot, live maps on tracking, a rebuilt office console, and stricter rules on the PHP server.
@@ -642,6 +643,7 @@ npm start
       'সংস্করণ',
       'কী বদলেছে, নতুনটি আগে।',
       `
+- **২.৩** [ডেমো](/demo) এখন প্রথম পাতাতেই: দেশের জীবন্ত মানচিত্র, স্ক্রল করে চালানো একটি অর্ডার, আর রাস্তা ধরে টেনে নেওয়ার মতো ট্রাক।
 - **২.২** এক মিনিটের [ডেমো](/demo), নিজে চালিয়ে দেখা যায়। নমুনা অ্যাকাউন্ট এখন ফর্ম পূরণ করে, নিজে থেকে সাইন ইন করে না। বিক্রির তারিখ পেরোনো লট আর অর্ডার করা যায় না, আর অর্ডার দিতে পারেন শুধু ক্রেতা।
 - **২.১** ছোট হোম পাতা, খোঁজার ঘর, ফসলের আসল ছবি, আর আগের রং ও হরফ।
 - **২.০** নতুন নকশা, হোম পাতার গল্প, প্রতিটি লটের আলাদা পাতা, ট্র্যাকিংয়ে সরাসরি মানচিত্র, নতুন অফিস কনসোল এবং পিএইচপি সার্ভারে কড়া নিয়ম।
