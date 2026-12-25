@@ -14,15 +14,16 @@ export function watch(page: Page) {
   return () => problems.filter((p) => !/\/api\//.test(p) && !/console: Failed to load resource/.test(p));
 }
 
-export async function prefs(page: Page, { theme = 'light', lang = 'en' } = {}) {
+export async function prefs(page: Page, { theme = 'light', lang = 'en', view = 'flat' } = {}) {
   await page.addInitScript(
-    ([t, l]) => {
+    ([t, l, v]) => {
       if (sessionStorage.getItem('e2e_prefs')) return;
       sessionStorage.setItem('e2e_prefs', '1');
       localStorage.setItem('agrihub_theme', t);
       localStorage.setItem('agrihub_lang', l);
+      localStorage.setItem('agrihub_view', v); // drawing in 3D is slow without a graphics card
     },
-    [theme, lang]
+    [theme, lang, view]
   );
 }
 

@@ -92,6 +92,7 @@ function OnSale({ lots, ready }: { lots: ProductItem[]; ready: boolean }) {
   );
 }
 
+/** Three doors, and they open. */
 function Start() {
   const { tr } = useLanguage();
   const doors = [
@@ -102,15 +103,24 @@ function Start() {
   return (
     <section aria-labelledby="start-h" className={`${WIDE} py-14 lg:py-20`}>
       <h2 id="start-h" className={H2}>{tr('Where do you want to start?', 'কোথা থেকে শুরু করবেন?')}</h2>
-      <ul className="mt-8 grid gap-4 md:grid-cols-3">
+      <ul className="mt-8 grid gap-6 md:grid-cols-3">
         {doors.map((d) => (
           <li key={d.to}>
-            <Link to={d.to} className="agri-card agri-card-interactive group flex h-full flex-col overflow-hidden">
-              <span className="block aspect-[16/10] overflow-hidden"><Photo name={d.photo} sizes="(min-width: 768px) 33vw, 100vw" className="transition-transform duration-500 group-hover:scale-105" /></span>
-              <span className="flex flex-1 flex-col p-5">
-                <span className="text-xl font-bold">{d.title}</span>
-                <span className="mt-1 text-ink-2">{d.say}</span>
-                <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-leaf">{d.go}<ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" strokeWidth={2} /></span>
+            <Link to={d.to} className="group block rounded-2xl outline-offset-4">
+              <span className="relative block aspect-[4/3] rounded-2xl bg-leaf-deep [perspective:1100px] md:aspect-[4/5]">
+                <span aria-hidden className="absolute inset-0 flex flex-col items-end justify-center gap-3 rounded-2xl bg-linear-to-l from-leaf to-leaf-deep pr-[7%] text-right text-on-leaf">
+                  <ArrowRight className="size-10 transition-transform delay-100 duration-500 group-hover:translate-x-1" strokeWidth={2.2} />
+                </span>
+                <span className="absolute inset-0 origin-left overflow-hidden rounded-2xl shadow-[var(--lift)] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:[transform:rotateY(-38deg)] group-focus-visible:[transform:rotateY(-38deg)] group-active:[transform:rotateY(-38deg)] motion-reduce:transition-none">
+                  <Photo name={d.photo} sizes="(min-width: 768px) 33vw, 100vw" />
+                  <span className="absolute inset-0 bg-linear-to-t from-night/90 via-night/25 to-transparent" />
+                  <span aria-hidden className="absolute right-4 top-1/2 size-4 rounded-full bg-grain-soft shadow-[0_2px_6px_rgb(0_0_0/.5)]" />
+                  <span className="absolute inset-x-0 bottom-0 p-5 text-paper">
+                    <span className="display block text-2xl">{d.title}</span>
+                    <span className="mt-1 block">{d.say}</span>
+                    <span className="mt-3 inline-flex items-center gap-1.5 font-semibold underline underline-offset-4">{d.go}</span>
+                  </span>
+                </span>
               </span>
             </Link>
           </li>

@@ -121,6 +121,61 @@ test('the truck can be dragged along the map, and a district opens its lots', as
   await expect(page).toHaveURL(/district=Sylhet/);
 });
 
+test('the country can be turned in 3D, and the story plays on it', async ({ page }) => {
+  test.setTimeout(75_000);
+  const problems = watch(page);
+  await prefs(page, { view: '3d' });
+  await open(page, '/');
+  const sylhet = page.getByRole('button', { name: /^Sylhet: \d+ on sale/ });
+  await expect(sylhet).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(800);
+  const before = (await sylhet.boundingBox())!;
+  await page.mouse.move(1050, 640);
+  await page.mouse.down();
+  await page.mouse.move(850, 640, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await sylhet.boundingBox())!.x - before.x)).toBeGreaterThan(60);
+
+  await chapter(page, 'Buyer');
+  await page.getByLabel('How much?').fill('400');
+  await chapter(page, 'Truck');
+  await page.getByRole('button', { name: 'Leave the door open' }).click();
+  await expect(page.getByText(/Too warm!/)).toBeVisible({ timeout: 15_000 });
+  await chapter(page, 'Done');
+  await page.getByRole('button', { name: 'Flat map' }).click();
+  await expect(page.getByRole('button', { name: '3D map' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '3D map' })).toBeAttached(); // the choice is kept
+  expect(problems()).toEqual([]);
+});
+
+test('everything below the demo can be tried', async ({ page }) => {
+  const problems = watch(page);
+  await prefs(page);
+  await open(page, '/');
+  const pass = page.getByRole('button', { name: 'Pass it on' });
+  for (let i = 0; i < 5; i++) await pass.click();
+  await expect(page.getByText('Five hands the usual way, two with AgriHub.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Previous desk' }).click();
+  await expect(page.getByRole('heading', { name: 'Administrator' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next desk' }).click();
+  await expect(page.getByRole('heading', { name: 'Farmer', exact: true }).last()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cut the signal' }).click();
+  await page.getByRole('button', { name: 'Write an entry' }).click();
+  await expect(page.getByText('1 entry waiting on this device.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bring it back' }).click();
+  await expect(page.getByText('Signal is back. 1 entry sent.')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20_000 }), page.getByRole('button', { name: 'Download a sample' }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^AgriHub-Invoice-.*\.pdf$/);
+  await page.getByRole('button', { name: 'Make it night' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'বাংলায় দেখুন' }).click();
+  await expect(page.getByRole('heading', { name: 'নিজে চালিয়ে দেখুন' })).toBeVisible();
+  expect(problems()).toEqual([]);
+});
+
 test('farmers and carriers cannot order', async ({ page }) => {
   await prefs(page);
   await as(page, 'farmer');

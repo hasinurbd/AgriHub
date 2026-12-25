@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowDown, ArrowRight, Banknote, Check, MapPin, Pause, Play, RotateCcw, ShoppingBasket, Snowflake, Sprout, TriangleAlert, Truck as Lorry } from 'lucide-react';
+import { ArrowDown, ArrowRight, Banknote, Box, Check, Map as MapIcon, Move3d, MapPin, Pause, Play, RotateCcw, ShoppingBasket, Snowflake, Sprout, TriangleAlert, Truck as Lorry } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsoleSettings } from '../../lib/consoleSettings';
 import type { ProductItem } from '../../mockData';
@@ -14,8 +14,8 @@ import { formatCurrency, formatNumber, formatQuantity, formatTemp, formatUnit } 
 import { calculateOrderBreakdown } from '../../utils/pricing';
 import { lotTitle } from '../market/names';
 import { districtName, districtOf } from '../market/places';
-import { STOPS, at, type StopId } from '../network/geo';
-import { CHAPTERS, ROUTE, runScene, type Live, type Pin, type Scene } from './scene';
+import { STOPS, at, type Pt, type StopId } from '../network/geo';
+import { CHAPTERS, ROUTE, pillarHeight, runScene, type Live, type Pin, type Scene } from './scene';
 
 const TARGET = 11;
 const CRATE = 20; // kilos
@@ -27,6 +27,22 @@ const TOTAL = LENGTH.reduce((a, b) => a + b, 0);
 /** The part of the road chapter in which the truck moves. */
 const SET_OFF = 0.12, ARRIVE = 0.86;
 const HERO_STOPS: StopId[] = ['rangpur', 'dinajpur', 'bogura', 'rajshahi', 'natore', 'mymensingh', 'sylhet', 'jashore', 'khulna', 'barishal', 'cumilla', 'chattogram'];
+
+/** Above the tomatoes, a little west of the town. */
+const BY_THE_FIELD: Pt = [at('bogura')[0] - 48, at('bogura')[1] - 34];
+const VIEW_KEY = 'agrihub_view';
+type View = '3d' | 'flat';
+function storedView(): string | null {
+  try { return localStorage.getItem(VIEW_KEY); } catch { return null; /* storage is blocked */ }
+}
+/** The view the visitor chose before, or 3D wherever the graphics can carry it. */
+function firstView(): View {
+  const chosen = storedView();
+  if (chosen === 'flat') return 'flat';
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: chosen !== '3d' });
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return gl ? '3d' : 'flat';
+}
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -46,10 +62,10 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
 
   const section = useRef<HTMLElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const pins = useRef(new Set<Pin>()).current;
-  const live = useRef<Live>({ s: 0, t: 0, hot: false, paid: false, bn: false }).current;
+  const live = useRef<Live>({ s: 0, t: 0, hot: false, paid: false, bn: false, open: false, crates: 5, price: 45, hubs: [], hub: 0 }).current;
 
   const money = (v: number) => formatCurrency(v, language);
   const n = (v: number) => formatNumber(v, language);
@@ -62,6 +78,9 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
   live.hot = hot && chapter === 3;
   live.paid = settled;
   live.bn = language === 'bn';
+  live.open = open;
+  live.crates = Math.round(kilos / CRATE);
+  live.price = price;
 
   /* ---------- Scrolling is the clock ---------- */
 
@@ -97,11 +116,32 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
     };
   }, [live]);
 
+  const [view, setView] = useState<View>(firstView);
+  const [ready, setReady] = useState(false);
+  const chosen = useRef(storedView() === '3d'); // then a slow device keeps what its owner asked for
   useEffect(() => {
-    const s = runScene(canvas.current!, box.current!, live, pins, reduce);
-    scene.current = s;
-    return () => { s.end(); scene.current = null; };
-  }, [live, pins, reduce]);
+    // A canvas keeps the first kind of drawing it is asked for, so every view gets a new one.
+    const canvas = document.createElement('canvas');
+    canvas.className = 'absolute inset-0 size-full';
+    host.current!.append(canvas);
+    let gone = false;
+    const flat = () => { if (!gone) setView('flat'); };
+    const begin = (s: Scene) => { scene.current = s; setReady(true); };
+    if (view === 'flat') begin(runScene(canvas, box.current!, live, pins, reduce));
+    else import('./world').then(({ runWorld }) => { if (!gone) begin(runWorld(canvas, box.current!, live, pins, reduce, { onLost: flat, onSlow: chosen.current ? undefined : flat })); }).catch(flat);
+    return () => {
+      gone = true;
+      scene.current?.end();
+      scene.current = null;
+      canvas.remove();
+      setReady(false);
+    };
+  }, [live, pins, reduce, view]);
+  const choose = (v: View) => {
+    chosen.current = true;
+    setView(v);
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage is blocked */ }
+  };
   useEffect(() => { scene.current?.redraw(); });
 
   // Going back to the order starts a new one.
@@ -311,26 +351,26 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
   return (
     <section ref={section} id="top" data-theme="dark" data-stage aria-label={tr('AgriHub in one minute', 'এক মিনিটে অ্যাগ্রিহাব')} className="relative bg-canvas text-ink" style={{ height: `calc(${100 + TOTAL * 100}svh - 4rem)` }}>
       <div ref={box} className="sticky top-16 h-[calc(100svh-4rem)] touch-pan-y [--words:max(53%,21.75rem)] overflow-hidden">
-        <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+        <div ref={host} aria-hidden className={`absolute inset-0 ${view === '3d' ? 'cursor-grab' : ''}`} />
         <p className="sr-only">{tr('A map of Bangladesh with trucks on the roads to Dhaka.', 'বাংলাদেশের মানচিত্র, ঢাকার পথে ট্রাক চলছে।')}</p>
 
-        <HubPins lots={lots} pins={pins} show={chapter === 0 || chapter === 5} still={reduce} />
+        <HubPins lots={lots} pins={pins} live={live} show={ready && (chapter === 0 || chapter === 5)} still={reduce} deep={view === '3d'} />
 
-        <Pinned pins={pins} at={at('bogura')} card show={chapter === 1}>
-          <div data-theme="light" className="w-40 overflow-hidden rounded-2xl bg-surface text-ink shadow-2xl sm:w-64">
-            <div className="h-[min(10rem,13svh)] sm:h-[min(10rem,24svh)]"><CropArt title="Red Tomatoes" eager /></div>
+        <Pinned pins={pins} at={view === '3d' ? BY_THE_FIELD : at('bogura')} card up={view === '3d' ? 0.4 : 0} show={ready && chapter === 1}>
+          <div data-theme="light" className={`${view === '3d' ? 'w-max sm:w-52' : 'w-40 sm:w-64'} overflow-hidden rounded-2xl bg-surface text-ink shadow-2xl`}>
+            <div className={view === '3d' ? 'max-sm:hidden sm:h-24 short:hidden' : 'h-[min(10rem,13svh)] sm:h-[min(10rem,24svh)]'}><CropArt title="Red Tomatoes" eager /></div>
             <div className="px-3.5 py-2.5 sm:p-4">
               <p className="font-bold leading-tight">{tr('Red tomatoes', 'লাল টমেটো')}</p>
               <p className="text-sm text-ink-2 max-sm:hidden">{tr('Bogura. Picked this morning', 'বগুড়া। আজ সকালে তোলা')}</p>
-              <p className="mt-1 flex items-baseline gap-1.5"><motion.span key={price} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.18 }} className="display text-xl tabular-nums text-leaf sm:text-3xl">{money(price)}</motion.span><span className="text-sm text-ink-2">{tr('a kilo', 'কেজি')}</span></p>
+              <p className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap"><motion.span key={price} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.18 }} className="display text-xl tabular-nums text-leaf sm:text-3xl">{money(price)}</motion.span><span className="text-sm text-ink-2">{tr('a kilo', 'কেজি')}</span></p>
             </div>
           </div>
         </Pinned>
-        <Pinned pins={pins} at={at('dhaka')} card show={chapter === 2}><Crates count={Math.round(kilos / CRATE)} /></Pinned>
-        <Pinned pins={pins} at="money" show={chapter === 4}>
+        <Pinned pins={pins} at={at('dhaka')} card show={ready && view === 'flat' && chapter === 2}><Crates count={Math.round(kilos / CRATE)} /></Pinned>
+        <Pinned pins={pins} at="money" show={ready && chapter === 4}>
           <span className="flex -translate-x-1/2 -translate-y-[170%] items-center gap-1.5 whitespace-nowrap rounded-full bg-bright px-4 py-2 font-bold text-night shadow-xl"><Banknote aria-hidden className="size-5" />{settled ? money(bill.subtotal) : tr(`${money(bill.grandTotal)}, held`, `${money(bill.grandTotal)}, আটকে রাখা`)}</span>
         </Pinned>
-        <Pinned pins={pins} at="truck" show={chapter === 3} press>
+        <Pinned pins={pins} at="truck" show={ready && chapter === 3} press>
           <span
             aria-hidden
             data-truck
@@ -371,6 +411,13 @@ export default function Stage({ lots }: { lots: ProductItem[] }) {
           </ol>
         </nav>
 
+        <div className={`absolute z-10 flex flex-col items-end gap-1 transition-opacity duration-300 right-3 bottom-[calc(var(--words)+0.25rem)] side:bottom-auto side:right-5 side:top-4 ${chapter === 0 || chapter === 5 ? '' : 'invisible opacity-0'}`}>
+          <button type="button" data-play onClick={() => choose(view === '3d' ? 'flat' : '3d')} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface/80 px-4 text-sm font-semibold backdrop-blur-sm transition-colors hover:border-bright hover:text-leaf">
+            {view === '3d' ? <MapIcon aria-hidden className="size-4" /> : <Box aria-hidden className="size-4" />}{view === '3d' ? tr('Flat map', 'সমতল মানচিত্র') : tr('3D map', '৩ডি মানচিত্র')}
+          </button>
+        </div>
+        {view === '3d' && <p aria-hidden className={`pointer-events-none absolute flex items-center gap-2 text-sm text-ink-2 transition-opacity duration-500 max-lg:hidden side:bottom-5 side:left-[47%] tiny:hidden ${ready && chapter === 0 ? '' : 'opacity-0'}`}><Move3d className="size-4" />{tr('Drag to turn the country, tap it to ruffle the crop', 'টেনে দেশটি ঘোরান, চাপ দিলে ফসল দুলবে')}</p>}
+
         <AnimatePresence>
           {playing === 'story' && (
             <motion.button type="button" data-play onClick={halt} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="agri-btn agri-btn-secondary absolute right-4 top-9 shadow-lg lg:bottom-6 lg:left-1/2 lg:right-auto lg:top-auto lg:-translate-x-1/2"><Pause aria-hidden className="size-4" />{tr('Pause and take over', 'থামান, নিজে চালান')}</motion.button>
@@ -386,15 +433,15 @@ const SAY = 'max-w-lg text-ink-2 max-sm:text-[15px] max-sm:leading-snug lg:text-
 
 /* ---------- Things pinned to the map ---------- */
 
-function Pinned({ pins, at: where, card, show, press, children }: { pins: Set<Pin>; at: Pin['at']; card?: boolean; show: boolean; press?: boolean; children: ReactNode }) {
+function Pinned({ pins, at: where, card, up, show, press, children }: { pins: Set<Pin>; at: Pin['at']; card?: boolean; up?: number; show: boolean; press?: boolean; children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const key = String(where);
   useEffect(() => {
-    const pin: Pin = { el: el.current!, at: where, card };
+    const pin: Pin = { el: el.current!, at: where, card, up };
     pins.add(pin);
     return () => { pins.delete(pin); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pins, key, card]);
+  }, [pins, key, card, up]);
   return (
     <div ref={el} className={`absolute left-0 top-0 z-10 will-change-transform ${show && press ? '' : 'pointer-events-none'}`}>
       <div className={`transition-[opacity,scale] duration-300 motion-reduce:transition-none ${show ? 'opacity-100' : 'invisible scale-90 opacity-0'}`}>{children}</div>
@@ -403,7 +450,7 @@ function Pinned({ pins, at: where, card, show, press, children }: { pins: Set<Pi
 }
 
 /** Districts to tap on the opening map: what is on sale there right now. */
-function HubPins({ lots, pins, show: wanted, still }: { lots: ProductItem[]; pins: Set<Pin>; show: boolean; still: boolean }) {
+function HubPins({ lots, pins, live, show: wanted, still, deep }: { lots: ProductItem[]; pins: Set<Pin>; live: Live; show: boolean; still: boolean; deep: boolean }) {
   const { language, tr } = useLanguage();
   const places = useMemo(() => HERO_STOPS.flatMap((id) => {
     const here = lots.filter((l) => districtOf(l.farmLocation) === STOPS[id].en).sort((a, b) => b.harvestDate.localeCompare(a.harvestDate));
@@ -421,13 +468,15 @@ function HubPins({ lots, pins, show: wanted, still }: { lots: ProductItem[]; pin
     return () => clearInterval(id);
   }, [mine, still, show, places.length]);
 
-  const p = places[on % Math.max(1, places.length)];
+  live.hubs = useMemo(() => places.map(({ id, here }) => ({ at: at(id), n: here.length })), [places]);
+  live.hub = on % Math.max(1, places.length);
+  const p = places[live.hub];
   if (!p) return null;
   const lot = p.here[0], name = STOPS[p.id].en;
   return (
     <>
       {places.map(({ id, here }, i) => (
-        <Pinned key={id} pins={pins} at={at(id)} show={show} press>
+        <Pinned key={id} pins={pins} at={at(id)} up={deep ? pillarHeight(here.length) : 0} show={show} press>
           <button
             type="button"
             aria-pressed={i === on}
@@ -441,7 +490,7 @@ function HubPins({ lots, pins, show: wanted, still }: { lots: ProductItem[]; pin
           </button>
         </Pinned>
       ))}
-      <Pinned key={`card-${p.id}`} pins={pins} at={at(p.id)} card show={show} press>
+      <Pinned key={`card-${p.id}`} pins={pins} at={at(p.id)} card up={deep ? pillarHeight(p.here.length) + 0.06 : 0} show={show} press>
         <Link data-theme="light" to={`/marketplace?district=${encodeURIComponent(name)}`} className="flex w-56 items-center gap-2.5 rounded-2xl bg-surface p-1.5 pr-3 text-ink shadow-2xl transition-transform hover:-translate-y-0.5 sm:w-72 sm:gap-3 sm:p-2">
           <span className="size-11 shrink-0 overflow-hidden rounded-xl sm:size-16"><CropArt title={lot.title} category={lot.category} imageUrl={lot.imageUrl} /></span>
           <span className="min-w-0 leading-snug">

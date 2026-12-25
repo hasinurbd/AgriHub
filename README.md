@@ -10,7 +10,7 @@ A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts
 
 | Page | For | What happens there |
 | :--- | :--- | :--- |
-| `/` | Everyone | The demo: one order from the field to Dhaka over a live map, played by scrolling, by hand or by itself. Then what changes, the four desks and what is on sale this week. `/demo` leads here too |
+| `/` | Everyone | The demo: one order from the field to Dhaka over a 3D map you can turn (a flat one on weak devices), played by scrolling, by hand or by itself. Then a crate to pass on, the four desks on a turntable, what is on sale, and facts to try out. `/demo` leads here too |
 | `/marketplace` | Buyers | Search and filter lots, open a lot, fill the cart, order, get a PDF invoice |
 | `/track` | Anyone with a code | The route, each stop and its temperature |
 | `/network` | Everyone | Farmers, cold stores and routes on a map |

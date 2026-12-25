@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency, formatDate, formatNumber, formatQuantity, formatTemp, formatUnit } from '../../utils/formatters';
 import { CropArt } from '../../ui/CropArt';
 import { Chip } from '../../ui';
+import { useTilt } from '../../ui/useTilt';
 import { ageOf } from './filters';
 import { farmOf, lotTitle } from './names';
 import { districtName, districtOf } from './places';
@@ -46,6 +47,7 @@ interface CardProps {
 const LotCard = memo(function LotCard({ lot, wide = false, hot, inCart, lowStock, onHot, onAdd }: CardProps) {
   const { language, tr } = useLanguage();
   const age = useAge();
+  const tilt = useTilt(5);
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState(() => firstQty(lot.unitType, lot.quantityAvailable));
   const name = lotTitle(lot.title, language), farm = farmOf(lot.farmerName, language), district = districtOf(lot.farmLocation);
@@ -63,7 +65,9 @@ const LotCard = memo(function LotCard({ lot, wide = false, hot, inCart, lowStock
       exit={{ opacity: 0 }}
       transition={{ layout: { duration: 0.42, ease: [0.3, 0.7, 0.1, 1] }, opacity: { duration: 0.25 } }}
       onPointerEnter={(e) => e.pointerType === 'mouse' && onHot(lot.id)}
-      onPointerLeave={() => onHot(null)}
+      style={tilt.style}
+      onPointerMove={tilt.onPointerMove}
+      onPointerLeave={() => { onHot(null); tilt.level(); }}
       onFocus={() => onHot(lot.id)}
       onBlur={() => onHot(null)}
       className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-200 hover:shadow-[var(--lift)] ${hot ? 'border-bright' : 'border-line'} ${wide ? 'sm:col-span-2' : ''}`}
