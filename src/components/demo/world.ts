@@ -33,9 +33,11 @@ export interface Extra {
   onLost?: () => void;
   /** The device cannot keep up; the page should go back to the flat map. */
   onSlow?: () => void;
+  /** The first picture is up. */
+  onReady?: () => void;
 }
 
-export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live, pins: Set<Pin>, still: boolean, { onLost, onSlow }: Extra = {}): Scene {
+export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live, pins: Set<Pin>, still: boolean, { onLost, onSlow, onReady }: Extra = {}): Scene {
   const token = (name: string) => new Color(getComputedStyle(box).getPropertyValue(name).trim());
   const ink = token('--ink'), leaf = token('--leaf'), grain = token('--grain'), chili = token('--chili'), river = token('--river'), land = token('--land'), shore = token('--shore');
   const small = box.clientWidth < 700;
@@ -151,7 +153,9 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   band(ROAD, 0.075, 0.012, road);
 
   /* ---------- The crop: thousands of blades that fly in, sway, and lean away from the pointer ---------- */
-  const grains = plant(small ? 2600 : 6000).filter((g) => !ROAD.some(([u, v]) => (u - g.u) ** 2 + (v - g.v) ** 2 < 36));
+  const sown = plant(small ? 2600 : 6000).filter((g) => !ROAD.some(([u, v]) => (u - g.u) ** 2 + (v - g.v) ** 2 < 36));
+  // Every second one first, so that drawing only half still covers the whole country.
+  const grains = [...sown.filter((_, i) => i % 2 === 0), ...sown.filter((_, i) => i % 2)];
   const blade = keep(new ConeGeometry(0.0135, 0.1, 4, 2).translate(0, 0.05, 0));
   const field = keep(new InstancedBufferGeometry());
   field.index = blade.index;
@@ -576,7 +580,7 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   ];
   if (small) savings.splice(1, 1);
   if (ratio <= 1) savings.shift();
-  let frames = 0, since = 0, crawling = 0, rest = 0;
+  let frames = 0, since = 0, crawling = 0, rest = 0, up = false, over = false;
   const judge = (now: number) => {
     if (!since) since = now + 700; // the first moments belong to loading
     if (now < since) return;
@@ -601,9 +605,9 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
     if (cost > 24) rest = window.setTimeout(() => { raf = requestAnimationFrame(loop); }, cost);
     else raf = requestAnimationFrame(loop);
   };
-  const start = () => { if (!still && !raf && seen && !document.hidden) { last = performance.now(); since = frames = 0; raf = requestAnimationFrame(loop); } };
+  const start = () => { if (up && !still && !raf && seen && !document.hidden) { last = performance.now(); since = frames = 0; raf = requestAnimationFrame(loop); } };
   const stop = () => { cancelAnimationFrame(raf); clearTimeout(rest); raf = 0; };
-  const redraw = () => { if (still) draw(performance.now()); };
+  const redraw = () => { if (still && up) draw(performance.now()); };
 
   const point = (e: PointerEvent) => {
     const r = box.getBoundingClientRect();
@@ -650,8 +654,15 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
   const lost = (e: Event) => { e.preventDefault(); stop(); onLost?.(); };
   canvas.addEventListener('webglcontextlost', lost);
   layout();
-  draw(performance.now()); // so the labels are in place before they are shown
-  start();
+  // The graphics card gets its programs ready in the background; the page stays free meanwhile.
+  const open = () => {
+    if (over) return;
+    up = true;
+    draw(performance.now()); // so the labels are in place before they are shown
+    start();
+    onReady?.();
+  };
+  renderer.compileAsync(world, camera).then(open, open);
 
   return {
     redraw,
@@ -665,6 +676,7 @@ export function runWorld(canvas: HTMLCanvasElement, box: HTMLElement, live: Live
       return best;
     },
     end() {
+      over = true;
       stop();
       ro.disconnect();
       io.disconnect();
