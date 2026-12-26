@@ -68,7 +68,7 @@ const HQ: LocalAccount = {
   business_name: 'AgriHub Central HQ',
   address: 'Dhaka Central Operations Centre',
   is_verified: true,
-  secret: { salt: 'jmUMYWsFgwtsorVhGA2exg==', hash: 'QG1wgWZ1Gaa4m57nsO7hJEIJHKkKBfTlGswbYsGb0Xk=', iterations: 150000 }
+  secret: { salt: 'C9kQrl0N8nbX+mQt5ly+Dg==', hash: 'vOk/fiPfA2NMWCwj4TQa3rtquGCygyEmW/SW2r5k5uA=', iterations: 600000 }
 };
 
 /** The sample administrator of earlier versions, whose password everybody knew. It no longer opens anything. */
