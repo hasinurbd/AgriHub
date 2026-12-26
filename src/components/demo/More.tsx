@@ -127,7 +127,7 @@ export function Inside() {
     { shot: 'farmer', name: tr('Farmer', 'কৃষক'), say: tr('Puts crops on sale, confirms orders, books a truck and sees what has been paid.', 'ফসল বিক্রিতে দেন, অর্ডার নিশ্চিত করেন, ট্রাক ডাকেন, কত টাকা পেলেন দেখেন।'), to: sampleSignIn('farmer') },
     { shot: 'buyer', name: tr('Buyer', 'ক্রেতা'), say: tr('Follows every order and its temperature, downloads invoices, orders the same again.', 'প্রতিটি অর্ডার ও তাপমাত্রা দেখেন, ইনভয়েস নামান, একই অর্ডার আবার দেন।'), to: sampleSignIn('buyer') },
     { shot: 'carrier', name: tr('Carrier', 'পরিবহনকারী'), say: tr('Takes open loads and writes down each stop with its temperature.', 'খোলা লোড নেন, প্রতিটি থামা ও তাপমাত্রা লেখেন।'), to: sampleSignIn('supplier') },
-    { shot: 'console', name: tr('Administrator', 'অ্যাডমিন'), say: tr('Sees all orders, trucks, members and reports in one console.', 'সব অর্ডার, ট্রাক, সদস্য ও রিপোর্ট এক জায়গায় দেখেন।'), to: '/admin/login' }
+    { shot: 'console', name: tr('Administrator', 'অ্যাডমিন'), say: tr('Sees all orders, trucks, members and reports in one console.', 'সব অর্ডার, ট্রাক, সদস্য ও রিপোর্ট এক জায়গায় দেখেন।'), to: '' }
   ];
   const n = desks.length, d = desks[at];
   const turn = (by: number) => setAt((v) => (v + by + n) % n);
@@ -174,7 +174,9 @@ export function Inside() {
           <div aria-live="polite" className="flex min-h-36 max-w-xl flex-col items-center text-center sm:min-h-32">
             <h3 className="text-xl font-bold">{d.name}</h3>
             <p className="mt-1 text-pretty text-ink-2">{d.say}</p>
-            <Link to={d.to} className="agri-btn agri-btn-primary mt-4">{tr('Try this desk', 'এই ডেস্ক খুলে দেখুন')}<ArrowRight aria-hidden className="size-4" /></Link>
+            {d.to
+              ? <Link to={d.to} className="agri-btn agri-btn-primary mt-4">{tr('Try this desk', 'এই ডেস্ক খুলে দেখুন')}<ArrowRight aria-hidden className="size-4" /></Link>
+              : <p className="mt-4 flex min-h-11 items-center font-semibold text-ink-3">{tr('For the AgriHub team only', 'শুধু অ্যাগ্রিহাব দলের জন্য')}</p>}
           </div>
           {nudge(1, tr('Next desk', 'পরের ডেস্ক'), ArrowRight)}
         </div>

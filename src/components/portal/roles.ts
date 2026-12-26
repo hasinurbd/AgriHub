@@ -9,9 +9,8 @@ export const pathOf = (role?: string) => (role === 'admin' ? '/admin/dashboard' 
 
 export const sampleOf = (role: Role) => INITIAL_USERS.find((u) => u.role === role)!;
 
-/** The sample accounts' password is public on purpose: it is printed next to the form it fills in. */
+/** The sample members' password is public on purpose: the sign-in page fills it in. No administrator has it. */
 export const SAMPLE_PASSWORD = 'Password123!';
-export const SAMPLE_ADMIN = 'admin@agrihub.local';
 
 /** The sign-in page with a sample account filled in, ready to be pressed. */
 export const sampleSignIn = (role: Role, next?: string) => `/login?as=${role}${next ? `&next=${encodeURIComponent(next)}` : ''}`;

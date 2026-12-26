@@ -72,7 +72,6 @@ function AdminBar({ sight, setSight }: { sight: Sight; setSight: (s: Sight) => v
 /** What a visitor meets when the docs are not open. */
 function Closed() {
   const { docs, access } = useDocs();
-  const { currentUser } = useAuth();
   const { language, tr } = useLanguage();
   const a = docs.access, bn = language === 'bn';
   const title = (bn ? a.titleBn : a.title).trim(), message = (bn ? a.messageBn : a.message).trim();
@@ -90,9 +89,6 @@ function Closed() {
           <Link to="/how-it-works" className="agri-btn agri-btn-primary">{tr('See how AgriHub works', 'AgriHub কীভাবে চলে দেখুন')}</Link>
           <Link to="/contact" className="agri-btn agri-btn-secondary">{tr('Ask the team', 'দলকে লিখুন')}</Link>
         </div>
-        {currentUser?.role !== 'admin' && (
-          <p className="mt-8 text-ink-2">{tr('Do you run AgriHub?', 'আপনি কি AgriHub চালান?')} <Link to="/admin/login?redirect=/docs" className="inline-flex min-h-11 items-center font-semibold text-leaf underline underline-offset-4">{tr('Sign in to read them', 'পড়তে সাইন ইন করুন')}</Link></p>
-        )}
       </div>
     </section>
   );

@@ -20,7 +20,7 @@ A marketplace and cold-chain desk for farm produce in Bangladesh. A farmer posts
 
 An assistant on the public pages answers questions about lots, prices, delivery and tracking.
 
-The site starts with **sample records and sample accounts**. The sign-in page lists them; choosing one fills in the form, and “Sign in” opens it. No payment company is connected: an order records how the buyer will pay, and the money moves outside the site.
+The site starts with **sample records and sample accounts** for a farmer, a buyer and a carrier; the console has no sample login. The sign-in page lists them; choosing one fills in the form, and “Sign in” opens it. No payment company is connected: an order records how the buyer will pay, and the money moves outside the site.
 
 ## Run it
 
