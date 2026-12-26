@@ -162,7 +162,9 @@ export async function placeOrder(order: OrderItem, options: { checked?: boolean;
   await ensureOfflineDbSeeded();
   const { record, isNew } = await offlineDb.transaction('rw', offlineDb.orders, offlineDb.products, async () => {
     const known = (await offlineDb.orders.get(order.id)) ?? (await offlineDb.orders.where('orderNumber').equals(order.orderNumber).first());
-    if (known && (options.checked || (known.id === order.id && known.orderNumber === order.orderNumber))) return { record: known, isNew: false };
+    // Two people can press in the same millisecond, so an equal id and number do not yet make it the same order.
+    const again = known && known.id === order.id && known.orderNumber === order.orderNumber && (['buyerEmail', 'buyerPhone', 'deliveryAddress', 'totalAmount'] as const).every((k) => known[k] === order[k]);
+    if (known && (options.checked || again)) return { record: known, isNew: false };
     if (known) {
       // Another tab took this number, or this very millisecond, first.
       const orderNumber = numberAfter((await offlineDb.orders.toArray()).map((o) => o.orderNumber));

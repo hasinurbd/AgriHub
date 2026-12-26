@@ -23,7 +23,6 @@ export default function Footer() {
       ['/farmer', tr('Farmer', 'কৃষক')],
       ['/buyer', tr('Buyer', 'ক্রেতা')],
       ['/logistics', tr('Transport', 'পরিবহন')],
-      ['/admin/login', tr('Admin console', 'অ্যাডমিন কনসোল')],
       ['/forgot-password', tr('Reset password', 'পাসওয়ার্ড রিসেট')]
     ]]
   ];

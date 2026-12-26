@@ -54,9 +54,22 @@ export async function as(page: Page, who: 'farmer' | 'buyer' | 'carrier') {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
+/** The real administrator's password is not in this public code. The test browser gets a password of its own for that account. */
+const TEST_ADMIN = { id: 1, role: 'admin', full_name: 'System Administrator', email: 'admin@agrihub.com', phone: '+880 1700-000001', business_name: 'AgriHub Central HQ', address: 'Dhaka', is_verified: true, passwords: ['only-in-this-test-browser'] };
+export const giveAdmin = (page: Page) =>
+  page.addInitScript((account) => {
+    const all = JSON.parse(localStorage.getItem('agrihub_demo_users') || '[]');
+    if (!all.some((a: { email: string }) => a.email === account.email)) localStorage.setItem('agrihub_demo_users', JSON.stringify([...all, account]));
+  }, TEST_ADMIN);
+export async function fillAdmin(page: Page) {
+  await page.locator('form input[type="email"]').fill(TEST_ADMIN.email);
+  await page.locator('form input[type="password"]').fill(TEST_ADMIN.passwords[0]);
+}
+
 export async function admin(page: Page, path: string) {
+  await giveAdmin(page);
   await page.goto('/admin/login');
-  await page.getByRole('button', { name: /sample administrator|নমুনা অ্যাডমিন/i }).click();
+  await fillAdmin(page);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/admin(?!\/login)/);
   await page.goto(path);

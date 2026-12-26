@@ -8,7 +8,7 @@ import {
   setApiBaseUrl,
   setPageMember
 } from '../api';
-import { SAMPLE_ADMIN, SAMPLE_PASSWORD } from '../components/portal/roles';
+import { SAMPLE_PASSWORD } from '../components/portal/roles';
 import { INITIAL_USERS } from '../mockData';
 import { ensureOfflineDbSeeded, offlineDb, onServer } from '../lib/offlineDb';
 import { accountKeyFor } from '../lib/syncRules';
@@ -58,23 +58,26 @@ export class AuthError extends Error {
   }
 }
 
+/** The team's own administrator, the only way into the console. Its password is kept by the team; only a hash is here. */
 const HQ: LocalAccount = {
   id: 1,
   role: 'admin',
   full_name: 'System Administrator',
-  email: SAMPLE_ADMIN,
+  email: 'admin@agrihub.com',
   phone: '+880 1700-000001',
   business_name: 'AgriHub Central HQ',
   address: 'Dhaka Central Operations Centre',
   is_verified: true,
-  secret: { salt: 'jmUMYWsFgwtsorVhGA2exg==', hash: 'QG1wgWZ1Gaa4m57nsO7hJEIJHKkKBfTlGswbYsGb0Xk=', iterations: 150000 },
-  passwords: [SAMPLE_PASSWORD]
+  secret: { salt: 'C9kQrl0N8nbX+mQt5ly+Dg==', hash: 'vOk/fiPfA2NMWCwj4TQa3rtquGCygyEmW/SW2r5k5uA=', iterations: 600000 }
 };
 
-/** Sample accounts. Their password is public on purpose. */
-const SAMPLE_ACCOUNTS: LocalAccount[] = [
+/** The sample administrator of earlier versions, whose password everybody knew. It no longer opens anything. */
+const OLD_SAMPLE_ADMIN = 'admin@agrihub.local';
+const closedAdmin = (user: any) => user?.role === 'admin' && sameEmail(user.email, OLD_SAMPLE_ADMIN);
+
+/** The administrator, and the sample members, whose password is public on purpose. */
+const BUILT_IN: LocalAccount[] = [
   HQ,
-  { ...HQ, email: 'admin@agrihub.com' }, // the address this account had on the first site
   ...INITIAL_USERS.filter((u) => u.role !== 'admin').map((u) => ({
     id: u.id,
     role: u.role,
@@ -93,7 +96,7 @@ const sameEmail = (a: unknown, b: unknown) =>
   String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 function findAccount(email: string): LocalAccount | undefined {
-  return readLocalAccounts().find((a) => sameEmail(a.email, email)) || SAMPLE_ACCOUNTS.find((a) => sameEmail(a.email, email));
+  return readLocalAccounts().find((a) => sameEmail(a.email, email) && !closedAdmin(a)) || BUILT_IN.find((a) => sameEmail(a.email, email));
 }
 
 async function passwordMatches(account: LocalAccount, password: string): Promise<boolean> {
@@ -103,7 +106,7 @@ async function passwordMatches(account: LocalAccount, password: string): Promise
 
 /** A changed e-mail or NID number needs the password. The sample people share one that everybody knows, so asking for it proves nothing. */
 export function profileNeedsPassword(user: any): boolean {
-  return onServer || readLocalAccounts().some((a) => a.listed && sameEmail(a.email, user?.email));
+  return onServer || user?.role === 'admin' || readLocalAccounts().some((a) => a.listed && sameEmail(a.email, user?.email));
 }
 
 const plainRef = (value: unknown) => String(value || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -117,7 +120,7 @@ function toSessionUser(account: LocalAccount) {
 async function directoryRow(email: string) {
   try {
     await ensureOfflineDbSeeded();
-    return await offlineDb.users.filter((u) => sameEmail(u.email, email)).first();
+    return await offlineDb.users.filter((u) => sameEmail(u.email, email) || (u.id === HQ.id && sameEmail(email, HQ.email))).first();
   } catch {
     return undefined;
   }
@@ -211,7 +214,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<any | null>(() => {
     const saved = readPersistedSession();
-    if (onServer && saved?.is_demo) { // a sample account means nothing to a server
+    // A sample account means nothing to a server, and the sample administrator is gone everywhere.
+    if (saved?.is_demo && (onServer || closedAdmin(saved))) {
       writePersistedSession(null);
       return null;
     }

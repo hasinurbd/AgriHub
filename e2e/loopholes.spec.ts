@@ -44,10 +44,35 @@ test('a sample login fills in the form and waits', async ({ page }) => {
   await page.getByRole('link', { name: 'Try the sample account' }).click();
   await expect(form.getByLabel('E-mail')).toHaveValue(/@/);
   expect(await signedIn(page)).toBe(false);
-  await open(page, '/admin/login');
-  await page.getByRole('button', { name: 'Use the sample administrator' }).click();
+});
+
+test('nobody gets into the console with a sample login, and nothing public links to it', async ({ page }) => {
+  await prefs(page);
+  // Somebody who was signed in as the old sample administrator is signed out.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('old_admin')) return;
+    sessionStorage.setItem('old_admin', '1');
+    localStorage.setItem('agrihub_active_session_v1', JSON.stringify({ id: 1, role: 'admin', full_name: 'System Administrator', email: 'admin@agrihub.local', is_demo: true }));
+    localStorage.setItem('agrihub_demo_users', JSON.stringify([{ id: 1, role: 'admin', full_name: 'System Administrator', email: 'admin@agrihub.local', passwords: ['Password123!'] }]));
+  });
+  await page.goto('/admin/dashboard');
   await expect(page).toHaveURL(/\/admin\/login/);
-  expect(await signedIn(page)).toBe(false);
+  await expect(page.getByRole('button', { name: /sample/i })).toHaveCount(0);
+  for (const where of ['/admin/login', '/login']) {
+    for (const email of ['admin@agrihub.local', 'admin@agrihub.com']) {
+      await open(page, where);
+      const form = page.locator('form').filter({ has: page.locator('input[type="password"]') });
+      await form.locator('input[type="email"]').fill(email);
+      await form.locator('input[type="password"]').fill('Password123!');
+      await form.locator('button[type="submit"]').click();
+      await expect(form.getByRole('alert').first()).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(where));
+    }
+  }
+  for (const path of ['/', '/login', '/docs', '/how-it-works', '/contact', '/credits']) {
+    await open(page, path);
+    await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+  }
 });
 
 /** Clicks the button for a chapter and waits for the page to get there. */
@@ -226,6 +251,9 @@ test('two people ordering at the same moment get two numbers, and the stock adds
     await expect(tab.getByText('Your order number', { exact: true })).toBeVisible({ timeout: 10_000 });
     return (await tab.getByRole('dialog').innerText()).match(/AGRI-ORD-\d{4}-\d+/)![0];
   };
+  // The very same millisecond: both tabs come up with the same number and the same id.
+  const instant = Date.now();
+  for (const tab of [page, visitor]) await tab.evaluate((t) => { Date.now = () => t; }, instant);
   await Promise.all([page, visitor].map((tab) => tab.getByRole('button', { name: /Hold to place the order/ }).dispatchEvent('click', { detail: 0 })));
   const [a, b] = await Promise.all([number(page), number(visitor)]);
   expect(a).not.toBe(b);
